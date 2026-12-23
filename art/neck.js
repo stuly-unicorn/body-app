@@ -161,6 +161,14 @@ export function focus(step) {
   return { kind: 'color', points: step === 23 ? [[88, 62], [90, 86], [48, 64], [48, 84]] : [[74, 50], [91, 92], [35, 60], [30, 96]] };
 }
 
+// What the titanium pictures need, all in its healed place.
+export const shapes = {
+  skin: () => skinShape(0, 0), muscles: { FRONT: bent(FRONT, 1), BACK: bent(BACK, 1), STRAP, NAPE }, SKULL, JAW, COLLARBONE, skull, seeThrough, count: SPINE.length,
+  vertebra: (c, i, colors) => stamp(c, SPINE[i].parts.map((p) => place(SPINE[i].good, p)), colors, 3.4, colors === C.bone),
+  disc(c, i, colors) { const [a, b] = place(SPINE[i].good, [[-6.5, 2], [7.6, 2]]), [e, d] = place(SPINE[i + 1].good, [[-6.5, -2], [7.6, -2]]); stamp(c, [[a, b, d, e]], colors, 2.5); },
+  on: (i, x, y) => place(SPINE[i].good, [[x, y]])[0],
+};
+
 // ---- the muscle picture, which the scan sweep starts from --------------------------------
 
 export const surface = surfaceOf({

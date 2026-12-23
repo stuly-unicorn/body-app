@@ -34,13 +34,13 @@ const dropOf = (i, squash) => DISCS.reduce((n, d, k) => n + (d >= i ? squash[k] 
 const down = (pts) => pts.map(([x, y]) => [x, y + SAG]); // bones are painted in their lowest place, then lifted
 const spikeBase = (v) => turn(v.at, v.tilt)([-21, 1]);
 const spikeTip = (v, x = 0, y = 0) => turn(spikeBase(v), -v.spike)([-v.len + x, y]);
-function paintArch(c, v) { // the rear half: joints and spike
+function paintArch(c, v, solid = bone) { // the rear half: joints and spike
   const p = (...pts) => down(place(v, pts)), s = turn(spikeBase(v), -v.spike), n = v.len;
-  bone(c, B(down([[3, -5], [-6, -4.2], [-n + 5, -5], [-n + 0.5, -4.6], [-n - 1, 1], [-n - 0.5, 6.6], [-n + 5, 7.4], [-7, 5], [3, 5]].map(s))), 4.5);
-  bone(c, join(L(...p([-11, -3.5], [-19, -3]), 3.1, 3.4), L(...p([-18.5, -4], [-18.5, -11]), 3.1, 2.4), L(...p([-21, 1], [-23.5, 10]), 3.2, 2.5)), 3.5);
+  solid(c, B(down([[3, -5], [-6, -4.2], [-n + 5, -5], [-n + 0.5, -4.6], [-n - 1, 1], [-n - 0.5, 6.6], [-n + 5, 7.4], [-7, 5], [3, 5]].map(s))), 4.5);
+  solid(c, join(L(...p([-11, -3.5], [-19, -3]), 3.1, 3.4), L(...p([-18.5, -4], [-18.5, -11]), 3.1, 2.4), L(...p([-21, 1], [-23.5, 10]), 3.2, 2.5)), 3.5);
 }
-function paintBlock(c, v) { // the front half: a block with a slim waist
-  bone(c, B(down(place(v, [[-12, -8], [-5, -7.6], [5, -7.6], [12, -8], [13, -6], [11.2, 0], [13, 6], [12, 8], [5, 7.6], [-5, 7.6], [-12, 8], [-12.8, 6], [-11.2, 0], [-12.8, -6]]))), 5);
+function paintBlock(c, v, solid = bone) { // the front half: a block with a slim waist
+  solid(c, B(down(place(v, [[-12, -8], [-5, -7.6], [5, -7.6], [12, -8], [13, -6], [11.2, 0], [13, 6], [12, 8], [5, 7.6], [-5, 7.6], [-12, 8], [-12.8, 6], [-11.2, 0], [-12.8, -6]]))), 5);
 }
 const sacrum = B(place(SACRUM, [[-12, 0], [0, 0.6], [13, 0], [13.6, 3], [9.5, 11], [6, 22], [4, 34], [3, 50], [-14, 50], [-19, 36], [-20, 24], [-22, 12], [-17, 5]]));
 // The far wing of the pelvis and the far ribs sit deeper in the body, so they are dimmer.
@@ -71,12 +71,12 @@ const BELT = [
 ];
 
 const HOT_DISC = mixRamp(C.cartilage, C.torn, 0.85);
-function disc(canvas, i, drop, squash) {
+function disc(canvas, i, drop, squash, colors = mixRamp(C.cartilage, HOT_DISC, squash)) {
   const top = SPINE[i], low = SPINE[i + 1] ?? SACRUM, put = (v, dy, pts) => place(v, pts).map(([x, y]) => [x, y + dy]);
   const e = SPINE[i + 1] ? -8 : 0, back = 1.2 + 5.5 * squash, front = 1.2 + 2.6 * squash;
   const [tb, tf] = put(top, drop[i], [[-12, 7.4], [12, 7.4]]), [lb, lf] = put(low, drop[i + 1] ?? 0, [[-12, e + 0.6], [12, e + 0.6]]);
   const mid = (a, b, out) => [(a[0] + b[0]) / 2 + out, (a[1] + b[1]) / 2];
-  paint(canvas, B([tb, tf, mid(tf, lf, front), lf, lb, mid(tb, lb, -back)]), mixRamp(C.cartilage, HOT_DISC, squash), { round: 3.5 });
+  paint(canvas, B([tb, tf, mid(tf, lf, front), lf, lb, mid(tb, lb, -back)]), colors, { round: 3.5 });
 }
 
 const ghostBelt = fill(W, H, [[24, 63], [24, 84], [123, 91], [123, 70]]); // the see-through part between them, behind the bones
@@ -157,6 +157,16 @@ export function focus(step) {
   if (step === 23) return { kind: 'free', points: BELT.map(([a, b]) => [Math.max(8, Math.min(138, (a[0] + b[0]) / 2)), (a[1] + b[1]) / 2]) };
   return { kind: 'color', points: [[28, 40], [32, 116], [106, 60], [108, 110]] };
 }
+
+// What the titanium pictures need, all in its healed place.
+const FLAT = SPINE.map(() => 0);
+export const shapes = {
+  skin: () => bodyShape(0, 0), muscles: { LONG_UPPER, LONG_LOWER, PSOAS }, LINK: LINK(FLAT), SPINE, sacrum, wing: farWing, SAG, paintArch, paintBlock,
+  behind(c) { c.draw(layer('lowerBack-wing', paintWing), 0, 0); c.draw(layer('lowerBack-ribs', paintRibs), 0, -SAG); strap(c, WALL, 2.2, mixRamp(C.muscle, Array(5).fill(C.flesh), 0.4), 3); },
+  tie: (i) => ({ from: tipAt(i, 9, 2, FLAT), to: tipAt(i + 1, 9, -1, FLAT), r: 3 }),
+  disc: (c, i, colors) => disc(c, i, FLAT, 0, colors),
+  on: (i, x, y) => turn(SPINE[i].at, SPINE[i].tilt)([x, y]), tip: (i, x, y) => tipAt(i, x, y, FLAT),
+};
 
 // ---- the muscle picture, which the scan sweep starts from --------------------------------
 

@@ -5,44 +5,15 @@
 // Steps 33-40  muscles and ligaments turn into carbon fiber, which can still bend
 // Steps 41-47  the power system of that section is installed
 // Step  48     full power
-import { Canvas, curve, line, path, ramp, hex, mix, noise } from './pixel.js';
-import { W, H, C, B, L, O, join, fan, layer } from './tissue.js';
-import { M, poly, put, ring, tubeAlong, stroke, glowLine, halo, tint, bolt } from './kit.js';
+import { Canvas, curve, line, path, noise } from './pixel.js';
+import { W, H, C, B, L, O, fan, layer } from './tissue.js';
+import { poly, put, ring, tubeAlong, glowLine, halo, tint, bolt } from './kit.js';
+import { MID, CARBON, plate, sleeve, carbon, reactor, flame } from './metal.js';
+import { more } from './titanium-more.js';
 import { shapes as chestShapes } from './chest.js';
 import { shapes as coreShapes } from './core.js';
 import { shapes as backShapes } from './upperBack.js';
 import { shapes as handShapes } from './hands.js';
-
-const MID = 74, CARBON = ramp('#04060b', '#141b29', '#253046', '#3d4f6b', '#7d95b8');
-
-// ---- shared pieces -----------------------------------------------------------
-
-const plate = (c, mask, bolts = [], round = 3) => { put(c, mask, C.titan, round); for (const [x, y] of bolts) bolt(c, Math.round(x), Math.round(y)); };
-// Part of a curved bone wrapped in metal, from f to g along its length.
-function sleeve(c, pts, r, f = 0.08, g = 0.92, bolts = true) {
-  const p = curve(pts, false, 10), a = Math.round(f * (p.length - 1)), b = Math.round(g * (p.length - 1)), cut = p.slice(a, b + 1);
-  tubeAlong(c, [cut[0], cut[Math.floor(cut.length / 3)], cut[Math.floor((cut.length * 2) / 3)], cut.at(-1)], r, C.titan, r + 0.6);
-  if (bolts) for (const q of [cut[2], cut.at(-3)]) bolt(c, Math.round(q[0]), Math.round(q[1]));
-}
-// A muscle rebuilt from carbon fiber, with metal where its tendon was.
-function carbon(c, def, seed = 0) {
-  const own = new Canvas(W, H); fan(own, def, 3, seed, { colors: CARBON });
-  own.data.forEach((v, i) => {
-    if (v < 0) return;
-    const metal = C.tendon.indexOf(v), x = i % W, y = (i / W) | 0;
-    c.data[i] = metal >= 0 ? C.titan[metal] : v !== CARBON[0] && (Math.floor(x / 2) + Math.floor(y / 2)) % 2 ? mix(v, CARBON[0], 0.28) : v; // woven look
-  });
-}
-function reactor(c, x, y, r, power, t) { // a round power core
-  if (power) halo(c, x, y, r * 2.1, C.cyan[2], 0.3 + 0.25 * power);
-  put(c, O(x, y, r), C.titan, 4); put(c, ring(x, y, r - 2, 2.4), C.armor, 2, { outline: false });
-  for (let k = 0; k < 8; k++) { const a = ((k + t) / 8) * Math.PI * 2; bolt(c, Math.round(x + Math.cos(a) * (r - 2.6)), Math.round(y + Math.sin(a) * (r - 2.6))); }
-  O(x, y, r - 5).each((px, py) => {
-    const d = Math.hypot(px + 0.5 - x, py + 0.5 - y) / (r - 5), a = Math.atan2(py + 0.5 - y, px + 0.5 - x) / Math.PI / 2, blade = ((a * 6 + d * 0.9 - t * 2) % 1 + 1) % 1;
-    c.set(px, py, !power ? (blade < 0.5 ? C.carbon[1] : C.carbon[2]) : d < 0.36 ? C.cyan[4] : blade < 0.35 ? C.cyan[3] : d > 0.86 ? C.cyan[1] : C.cyan[2]);
-  });
-}
-function flame(c, x, y, wide, long, t) { for (let j = 0; j < long; j++) { const f = j / long, half = wide * (1 - f) ** 0.7 * (0.85 + 0.15 * Math.sin(j * 1.7 + t * 12.6)); for (let i = -Math.ceil(half); i <= half; i++) { const d = Math.abs(i) / (half || 1); if (d <= 1) c.set(x + i, y + j, C.cyan[d < 0.35 && f < 0.6 ? 4 : d < 0.65 && f < 0.8 ? 3 : d < 0.9 ? 2 : 1]); } } }
 
 // ---- chest: a reactor core ---------------------------------------------------
 
@@ -188,4 +159,4 @@ export function changes(a, b, many = 9) {
   const spots = []; b.data.forEach((v, i) => { if (v !== a.data[i]) spots.push([i % W, Math.floor(i / W)]); });
   return spots.length ? Array.from({ length: many }, (_, i) => spots[Math.floor(((i + 0.5) / many) * spots.length)]) : [[W / 2, H / 2]];
 }
-export const titanium = Object.fromEntries(Object.entries({ chest, core, upperBack, hands }).map(([id, drawIt]) => [id, (c, step, { t = 0 } = {}) => { drawIt(c, step, t); return c; }]));
+export const titanium = { ...Object.fromEntries(Object.entries({ chest, core, upperBack, hands }).map(([id, drawIt]) => [id, (c, step, { t = 0 } = {}) => { drawIt(c, step, t); return c; }])), ...more };
