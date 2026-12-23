@@ -1,6 +1,6 @@
 # Body
 
-A pixel-art body that heals, then upgrades, one week at a time. It is a web app for iPhone: open it in Safari, add it to the Home Screen, and it works offline.
+A pixel-art body that heals, then upgrades, one week at a time, with lungs that grow with your cardio. It is a web app for iPhone: open it in Safari, add it to the Home Screen, and it works offline.
 
 ## Try it on this computer
 
@@ -31,6 +31,7 @@ In Settings, tap the version number five times. Test mode works on a copy of you
 | `art/` | The pictures, drawn by code. `art/GUIDE.md` explains how to draw a new one |
 | `js/log.js` | Weeks and the list of sessions, shared by every area |
 | `js/body-rules.js` | Healing, titanium, levels and reinjuries |
+| `js/lungs-rules.js` | Weekly cardio target, lung levels and freezing |
 | `js/app.js` | The screens |
 | `js/store.js`, `js/saved.js` | Saving, test mode, backups, and upgrading older saved data |
 | `js/stage.js` | The animations |

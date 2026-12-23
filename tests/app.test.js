@@ -37,6 +37,15 @@ test('every part can be tapped on the body map, on the correct side', () => {
   }
 });
 
+test('every "still to do" marker sits on its own section', () => {
+  for (const view of ['front', 'back']) for (const part of PARTS) {
+    const s = sectionOf(part), side = sideOf(part), place = bodyPlace(view, s.id, side);
+    if (!place) continue;
+    const h = bodyHit(view, ...place.marker, 2);
+    assert.ok(h && h.section === s.id && h.side === side, `${view} ${part}: the marker is on ${h?.section}`);
+  }
+});
+
 test('the yellow outline goes all the way around every section you can tap', () => {
   for (const view of ['front', 'back']) for (const part of PARTS) {
     const s = sectionOf(part), side = sideOf(part), place = bodyPlace(view, s.id, side);

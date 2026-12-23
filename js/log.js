@@ -3,11 +3,12 @@
 // The list holds entries such as "level set" and "session logged". Progress is never stored as a number:
 // each area reads the list and works out where it stands. That makes undo, edit and delete exact.
 //
-// A session: { type: 'session', id, date, at, parts }
-//   date   the day it happened, YYYY-MM-DD, as the calendar read where the phone was
-//   at     when it was entered, in milliseconds
-//   parts  body parts it covered
-// Later areas add their own fields to the same entry (sport, minutes, heartRate), so one workout is logged once.
+// A session: { type: 'session', id, date, at, parts, sport, minutes, heartRate }
+//   date       the day it happened, YYYY-MM-DD, as the calendar read where the phone was
+//   at         when it was entered, in milliseconds
+//   parts      body parts it covered, maybe none
+//   sport      what kind of cardio it was, if any, with its minutes and (optional) average heart rate
+// One workout is one entry, and every area reads what it needs from it.
 
 export const WEEK_ONE = '2027-01-04'; // a Monday
 
@@ -33,22 +34,20 @@ export const daysUntilStart = (date) => Math.max(0, toDay(WEEK_ONE) - toDay(date
 // ---- sessions (each change returns a new list) ---------------------------
 
 const newId = (at) => `s${at.toString(36)}${Math.random().toString(36).slice(2, 7)}`;
-function check({ parts, date }) {
+const whole = (n, low, high) => Number.isInteger(n) && n >= low && n <= high;
+export const goodMinutes = (n) => whole(n, 1, 1440);
+export const goodHeartRate = (n) => whole(n, 30, 240);
+
+// Checks a session and keeps only the fields that belong to it.
+function shape({ type = 'session', id, date, at, parts = [], sport, minutes, heartRate }) {
   if (!isDate(date) || weekOf(date) < 1) throw new Error('Week 1 has not started yet');
-  if (!parts?.length) throw new Error('No section selected');
+  if (!parts.length && !sport) throw new Error('Nothing selected');
+  if (sport && !goodMinutes(minutes)) throw new Error('Minutes are missing');
+  if (sport && heartRate != null && !goodHeartRate(heartRate)) throw new Error('That heart rate does not look right');
+  return { type, id, date, at, parts: [...new Set(parts)], ...(sport ? { sport, minutes, ...(heartRate != null ? { heartRate } : {}) } : {}) };
 }
-export function addSession(events, { parts, date }, at = Date.now(), id = newId(at)) {
-  check({ parts, date });
-  return [...events, { type: 'session', id, date, at, parts: [...new Set(parts)] }];
-}
-export function editSession(events, id, changes) {
-  return events.map((e) => {
-    if (e.type !== 'session' || e.id !== id) return e;
-    const next = { ...e, ...changes, parts: [...new Set(changes.parts ?? e.parts)] };
-    check(next);
-    return next;
-  });
-}
+export const addSession = (events, session, at = Date.now(), id = newId(at)) => [...events, shape({ ...session, at, id })];
+export const editSession = (events, id, changes) => events.map((e) => (e.type === 'session' && e.id === id ? shape({ ...e, ...changes }) : e));
 export const deleteSession = (events, id) => events.filter((e) => e.type !== 'session' || e.id !== id);
 
 // Newest day first. On the same day, the one entered last comes first.

@@ -53,3 +53,14 @@ const BG = hex('#0a1122'), INK = hex('#dfe8f5'), DIM = hex('#7f97bd'), dir = new
   }
   savePng(dir + 'all-sections.png', c, 2);
 }
+{ // Lungs: one sample from every stage, plus the colors of an easy and a hard breath
+  const { draw } = await import('../art/lungs.js');
+  const items = [[0, 'healthy'], [4, 'capillary glow'], [8, 'alveoli bloom'], [12, 'titanium airway'], [16, 'oxygen tanks'], [20, 'twin turbos'], [24, 'storm lungs'], [0, 'breath after an easy session', 'easy'], [0, 'breath after a hard session', 'hard']];
+  const pw = AW + 8, ph = AH + 24, c = new Canvas(pw * 3 + 8, ph * 3 + 4); c.data.fill(BG);
+  items.forEach(([level, label, air], i) => {
+    const x = 8 + (i % 3) * pw, y = 6 + Math.floor(i / 3) * ph;
+    c.draw(draw(level, { air: air ?? 'calm', breath: air ? 1 : 0.4 }), x, y);
+    text(c, air ? label : `level ${level}, ${label}`, x + 2, y + AH + 5, INK);
+  });
+  savePng(dir + 'lungs.png', c, 4);
+}

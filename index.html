@@ -28,6 +28,7 @@
     <canvas id="lines" aria-hidden="true"></canvas>
     <header class="corner top left"><h1 id="week"></h1><p id="dates"></p><p id="status" class="status" aria-live="polite"></p></header>
     <button type="button" id="open-settings" class="plain corner top right">Settings</button>
+    <button type="button" id="open-lungs" class="area corner right"><canvas id="lungs-logo" aria-hidden="true"></canvas><i class="fill" aria-hidden="true"></i></button>
     <span class="lead" id="lead-left" aria-hidden="true">R</span>
     <span class="lead" id="lead-right" aria-hidden="true">L</span>
     <div class="views corner bottom left" id="views" role="group" aria-label="Side of the body">
@@ -61,6 +62,15 @@
   <header class="sheet-top"><h2 id="log-title">Log a session</h2><button type="button" class="plain" data-close>Cancel</button></header>
   <form id="log-form" class="scroll">
     <label class="day"><span>Day</span><input type="date" id="log-date" required></label>
+    <fieldset class="cardio">
+      <legend>Cardio</legend>
+      <div id="log-sports" class="chips"></div>
+      <div id="log-effort" class="effort" hidden>
+        <label><span>Minutes</span><input type="number" id="log-minutes" inputmode="numeric" min="1" max="1440" step="1"></label>
+        <label><span>Average heart rate</span><input type="number" id="log-heart" inputmode="numeric" min="30" max="240" step="1" placeholder="Optional"></label>
+      </div>
+    </fieldset>
+    <h3 class="part-title">Body sections</h3>
     <p id="log-hint" class="dim"></p><div id="log-rows"></div>
     <button type="button" id="log-delete" class="plain hurt">Delete this session</button>
   </form>
@@ -78,6 +88,21 @@
   <footer><button type="button" id="reveal-next" class="big"></button></footer>
 </dialog>
 
+<dialog id="lungs" class="sheet" aria-labelledby="lungs-title">
+  <header class="sheet-top"><h2 id="lungs-title">Lungs</h2><button type="button" class="plain" data-close>Close</button></header>
+  <div class="scroll">
+    <canvas id="lungs-art" class="closeup" role="img"></canvas>
+    <p id="lungs-level" class="step"></p>
+    <div id="lungs-bar" class="bars" aria-hidden="true"></div>
+    <p id="lungs-text"></p>
+    <div class="week-minutes"><p id="lungs-minutes" class="step small"></p><div class="meter" aria-hidden="true"><i id="lungs-meter"></i></div></div>
+    <p id="lungs-week" class="dim"></p>
+    <label id="lungs-jump" class="jump" hidden>Jump to level <output id="lungs-jump-value"></output><input type="range" id="lungs-jump-range" min="0" max="24" step="1"></label>
+    <button type="button" id="lungs-freeze" class="mid freeze"></button>
+  </div>
+  <footer><button type="button" id="lungs-log" class="big"></button></footer>
+</dialog>
+
 <dialog id="sessions" class="sheet" aria-labelledby="sessions-title">
   <header class="sheet-top"><h2 id="sessions-title">Sessions</h2><button type="button" class="plain" data-close>Done</button></header>
   <div class="scroll" id="session-weeks"></div>
@@ -91,6 +116,15 @@
       <p class="dim">How is each section today?</p>
       <div class="levels-head" aria-hidden="true"><span>Injured</span><span>Weak</span><span>Tight</span><span>Good</span></div>
       <div id="levels"></div>
+    </section>
+    <section>
+      <h3>Cardio</h3>
+      <p class="dim">Reaching your weekly minutes moves the lungs up a level.</p>
+      <label class="number"><span>Minutes a week</span><input type="number" id="set-target" inputmode="numeric" min="1" max="1440" step="1"></label>
+      <p id="set-target-note" class="dim" hidden></p>
+      <p class="dim gap">Heart rate colors the breath: blue for easy sessions, orange for hard ones.</p>
+      <label class="number"><span>Easy, up to</span><input type="number" id="set-easy" inputmode="numeric" min="30" max="239" step="1"></label>
+      <label class="number"><span>Hard, from</span><input type="number" id="set-hard" inputmode="numeric" min="31" max="240" step="1"></label>
     </section>
     <section>
       <h3>Sessions</h3>

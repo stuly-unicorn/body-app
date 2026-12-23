@@ -2,10 +2,14 @@
 import { SECTIONS, PARTS, SIDES, partsOf, sectionOf, sideOf, partName } from '../data/sections.js';
 import * as Log from './log.js';
 import * as Body from './body-rules.js';
+import * as Lungs from './lungs-rules.js';
 import { makeBackup, readBackup } from './saved.js';
+import { SPORTS, sportName } from '../data/sports.js';
+import { STAGES, stageOf, LEVEL_TEXT } from '../data/lungs.js';
+import * as LungArt from '../art/lungs.js';
 import { openStore } from './store.js';
 import { loadArt, picture } from './pictures.js';
-import { blit, fit, loop, idle, playUpgrade, twinkle, calm } from './stage.js';
+import { blit, fit, loop, idle, cycle, playUpgrade, twinkle, calm } from './stage.js';
 import { drawBody, bodyHit, bodyPlace, bodyOutline, bodyArea, bodyRows, stepColors, W as BODY_W, H as BODY_H } from '../art/body.js';
 import { hex } from '../art/pixel.js';
 import { W, H } from '../art/tissue.js';
@@ -27,6 +31,7 @@ const listed = (words) => (words.length < 2 ? words.join('') : `${words.slice(0,
 const css = (color) => `#${color.toString(16).padStart(6, '0')}`;
 // "ankles.left" + "ankles.right" reads as "ankles"; one side alone reads as "left ankle".
 const names = (parts) => SECTIONS.flatMap((s) => { const mine = partsOf(s).filter((p) => parts.includes(p)); return mine.length === partsOf(s).length ? [(s.both ?? s.name).toLowerCase()] : mine.map((p) => partName(p).toLowerCase()); });
+const describe = (s) => listed([...(s.sport ? [`${s.sport === 'other' ? 'cardio' : sportName(s.sport).toLowerCase()} for ${count(s.minutes, 'minute')}`] : []), ...names(s.parts)]);
 const stepName = (step) => (step <= Body.HEAL ? `Healing ${step} of ${Body.HEAL}` : `Titanium ${step - Body.HEAL} of ${Body.EVOLVE}`);
 function stepText(section, step) {
   if (step === 0) return 'Fully injured. Your first session starts the healing.';
@@ -145,7 +150,7 @@ function render() {
   const left = SECTIONS.filter((s) => partsOf(s).some((p) => now[p] && !Body.sessionsIn(now[p], w))).length, unset = SECTIONS.filter((s) => partsOf(s).some((p) => !now[p])).length;
   $('status').textContent = !started ? (unset ? `${unset} to set` : 'All set') : !set.length ? 'Not set' : left ? `${left} to go` : 'All done';
   $('undo').hidden = !today;
-  if (today) $('undo').setAttribute('aria-label', `Undo today's session: ${listed(names(last.parts))}`);
+  if (today) $('undo').setAttribute('aria-label', `Undo today's session: ${describe(last)}`);
   $('main-action').textContent = started && set.length ? 'Log a session' : 'Set your levels';
 
   $('section-list').replaceChildren(...PARTS.map((part) => {
@@ -155,6 +160,8 @@ function render() {
   }));
   renderBody();
   if ($('section').open) renderSection();
+  renderLungsButton();
+  resumeLungs();
   if ($('settings').open) renderSettings();
   if ($('sessions').open) renderSessions();
 }
@@ -217,15 +224,81 @@ $('sides').addEventListener('click', (e) => { const s = e.target.closest('button
 $('jump-range').addEventListener('input', (e) => { $('jump-value').textContent = e.target.value; });
 $('jump-range').addEventListener('change', (e) => change(Body.jumpTo(store.events, open, Number(e.target.value), store.today())));
 
+// ---- lungs ------------------------------------------------------------------------
+
+const lungsNow = () => Lungs.lungs(store.events, store.today());
+const lungPicture = (air, breath = 0.4) => ({ w: W, h: H, mirror: false, draw: (level) => LungArt.draw(level, { air, breath }), focus: LungArt.focus });
+let stopLungs = () => {}, seenLevel = null;
+blit($('lungs-logo'), LungArt.drawLogo());
+function renderLungsButton() {
+  const l = lungsNow(), b = $('open-lungs');
+  b.style.setProperty('--part', `${Math.min(100, (l.minutes / l.goal) * 100)}%`);
+  b.setAttribute('aria-label', `Lungs: level ${l.level} of ${Lungs.TOP}, ${l.minutes} of ${l.goal} minutes this week`);
+}
+$('open-lungs').onclick = () => { seenLevel = store.lungsSeen(); $('lungs').showModal(); $('lungs').querySelector('.scroll').scrollTop = 0; renderLungs(); };
+$('lungs').addEventListener('close', () => stopLungs());
+const resumeLungs = () => { if ($('lungs').open && !document.querySelector('#log[open], #reveal[open]')) renderLungs(); };
+$('log').addEventListener('close', resumeLungs);
+
+function lungBar(box, level, fresh) {
+  const row = el('div', { className: 'stages' }, ...Array.from({ length: Lungs.TOP }, (_, i) => {
+    const cell = el('i', { className: `${i < level ? 'on' : ''}${i + 1 === fresh ? ' new' : ''}` });
+    cell.style.setProperty('--c', STAGES[Math.floor(i / 4)].color);
+    return cell;
+  }));
+  box.replaceChildren(row);
+}
+function renderLungs() {
+  const l = lungsNow(), w = week(), canvas = $('lungs-art'), left = l.goal - l.minutes;
+  stopLungs();
+  fit(canvas, W, H, ...artRoom(520));
+  canvas.setAttribute('aria-label', `Lungs at level ${l.level}: ${stageOf(l.level).name}`);
+  const breathe = () => { stopLungs = cycle(canvas, 44, (t) => LungArt.draw(l.level, { air: l.air, breath: (1 - Math.cos(t * Math.PI * 2)) / 2, spin: t })); };
+  if (seenLevel !== null && seenLevel > l.level && !calm()) { // they slipped since the last visit: show it, gently
+    const from = seenLevel;
+    stopLungs = loop((_, t) => { const p = Math.min(1, t / 2.4); blit(canvas, LungArt.draw(from + (l.level - from) * p, { air: l.air })); if (p === 1) { breathe(); return false; } }, 12);
+  } else breathe();
+  seenLevel = null; store.noteLungsSeen(l.level);
+
+  $('lungs-level').textContent = l.level ? `Level ${l.level}: ${stageOf(l.level).name}` : stageOf(0).name;
+  lungBar($('lungs-bar'), l.level);
+  $('lungs-text').textContent = LEVEL_TEXT[l.level];
+  $('lungs-minutes').textContent = `${l.minutes} of ${l.goal} minutes this week`;
+  $('lungs-meter').style.setProperty('--part', `${Math.min(100, (l.minutes / l.goal) * 100)}%`);
+  $('lungs-meter').parentElement.classList.toggle('full', l.reached);
+  const slipped = l.last?.change < 0 ? 'No cardio last week, so the lungs slipped one level. ' : '';
+  $('lungs-week').textContent = w < 1 ? `Week 1 starts ${day(Log.WEEK_ONE)}.`
+    : l.reached ? (l.level >= Lungs.TOP ? 'Target reached. The lungs are at their best.' : 'Target reached. The next level opens on Monday.')
+    : l.minutes ? `${count(left, 'minute')} more to move up. What you have done already keeps your level.`
+    : l.frozen ? 'Frozen: an empty week will not cost a level.'
+    : `${slipped}${l.level ? `Any cardio this week keeps level ${l.level}, and ${l.goal} minutes moves you up.` : `Reach ${l.goal} minutes to move up.`}`;
+  const freeze = $('lungs-freeze');
+  freeze.setAttribute('aria-pressed', l.frozen);
+  freeze.textContent = l.frozen ? 'Frozen. Tap to unfreeze' : 'Freeze for illness or injury';
+  freeze.onclick = async () => {
+    if (l.frozen || await ask({ title: 'Freeze the lungs?', text: 'They will not lose levels, for as long as you need. Cardio still counts, and you can unfreeze at any time.', yes: 'Freeze', no: 'Cancel' })) change(Lungs.setFreeze(store.events, !l.frozen, store.today()));
+  };
+  $('lungs-jump').hidden = !store.testing;
+  $('lungs-jump-range').value = l.level; $('lungs-jump-value').textContent = l.level;
+  $('lungs-log').textContent = w < 1 ? `Starts ${day(Log.WEEK_ONE)}` : 'Log cardio';
+  $('lungs-log').disabled = w < 1;
+}
+$('lungs-log').onclick = () => openLog();
+$('lungs-jump-range').addEventListener('input', (e) => { $('lungs-jump-value').textContent = e.target.value; });
+$('lungs-jump-range').addEventListener('change', (e) => change(Lungs.jumpLungs(store.events, Number(e.target.value), store.today())));
+
 // ---- logging and editing ----------------------------------------------------------
 
 let editing = null; // the session being changed, or null while logging a new one
 function openLog(picked = [], session = null) {
+  stopLungs();
   editing = session;
   const day = $('log-date');
   day.min = Log.WEEK_ONE; day.max = store.today(); day.value = session?.date ?? store.today();
   $('log-title').textContent = session ? 'Edit session' : 'Log a session';
   $('log-delete').hidden = !session;
+  $('log-sports').replaceChildren(...SPORTS.map(({ id, name }) => el('label', {}, el('input', { type: 'checkbox', name: 'sport', value: id, checked: session?.sport === id }), name)));
+  $('log-minutes').value = session?.minutes ?? ''; $('log-heart').value = session?.heartRate ?? '';
   listSections(picked);
   $('log').showModal();
   $('log-form').scrollTop = 0;
@@ -252,24 +325,44 @@ function listSections(picked) {
   countPicked();
 }
 const picks = () => [...$('log-form').querySelectorAll('input[name=part]:checked')].map((x) => x.value);
-function countPicked() {
-  const n = SECTIONS.filter((s) => partsOf(s).some((p) => picks().includes(p))).length, date = goodDay();
-  $('log-hint').textContent = date ? 'Pick everything you worked on. Both sides are picked together.' : `Pick a day from ${day(Log.WEEK_ONE)} until today.`;
-  $('log-save').disabled = !n || !date;
-  $('log-save').textContent = !date ? 'Pick a day' : !n ? 'Pick a section' : editing ? 'Save changes' : `Log ${count(n, 'section')}`;
+const number = (id) => ($(id).value.trim() === '' ? null : Number($(id).value));
+// The cardio part of the form: null when no sport is picked, otherwise what was typed and whether it makes sense.
+function pickedCardio() {
+  const sport = $('log-form').querySelector('input[name=sport]:checked')?.value;
+  if (!sport) return null;
+  const minutes = number('log-minutes'), heartRate = number('log-heart');
+  return { sport, minutes, heartRate: heartRate ?? undefined, problem: minutes === null ? 'Enter the minutes' : !Log.goodMinutes(minutes) ? 'Check the minutes' : heartRate !== null && !Log.goodHeartRate(heartRate) ? 'Check the heart rate' : null };
 }
-$('log-form').addEventListener('change', (e) => { if (e.target.id === 'log-date') listSections(picks()); else countPicked(); });
+function countPicked() {
+  const n = SECTIONS.filter((s) => partsOf(s).some((p) => picks().includes(p))).length, date = goodDay(), cardio = pickedCardio();
+  $('log-effort').hidden = !cardio;
+  $('log-hint').textContent = date ? 'Both sides are picked together.' : `Pick a day from ${day(Log.WEEK_ONE)} until today.`;
+  $('log-save').disabled = !date || Boolean(cardio?.problem) || (!n && !cardio);
+  const what = [...(cardio ? [cardio.sport === 'other' ? 'cardio' : sportName(cardio.sport).toLowerCase()] : []), ...(n ? [count(n, 'section')] : [])];
+  $('log-save').textContent = !date ? 'Pick a day' : cardio?.problem ?? (!what.length ? 'Pick what you did' : editing ? 'Save changes' : `Log ${listed(what)}`);
+}
+$('log-form').addEventListener('change', (e) => {
+  if (e.target.name === 'sport') { // one sport at a time, and tapping it again takes it off
+    for (const x of $('log-form').querySelectorAll('input[name=sport]')) if (x !== e.target) x.checked = false;
+    countPicked();
+    if (e.target.checked && !$('log-minutes').value) $('log-minutes').focus();
+  } else if (e.target.id === 'log-date') listSections(picks()); else countPicked();
+});
+$('log-form').addEventListener('input', (e) => { if (e.target.type === 'number') countPicked(); });
 $('log-form').addEventListener('submit', (e) => {
   e.preventDefault();
-  const parts = picks(), date = goodDay(), before = store.events;
-  if (!parts.length || !date) return;
-  const after = editing ? Log.editSession(before, editing.id, { parts, date }) : Log.addSession(before, { parts, date });
+  const parts = picks(), date = goodDay(), before = store.events, cardio = pickedCardio();
+  if ($('log-save').disabled) return;
+  const { sport, minutes, heartRate } = cardio ?? {}, what = { parts, date, sport, minutes, heartRate };
+  const after = editing ? Log.editSession(before, editing.id, what) : Log.addSession(before, what);
   if (!change(after)) return;
   $('log').close();
-  if (!editing) reveal(Body.compare(before, after, parts, Log.weekOf(date)), Log.weekOf(date) === week());
+  if (editing) return;
+  const w = Log.weekOf(date);
+  reveal(Body.compare(before, after, parts, w), w === week(), cardio && { ...Lungs.compareLungs(before, after, store.today(), w), air: Lungs.airOf(heartRate, lungsNow().zones) });
 });
 $('log-delete').onclick = async () => {
-  if (!(await ask({ title: 'Delete this session?', text: `${longDay(editing.date)}: ${listed(names(editing.parts))}. Any upgrade it earned goes away.`, yes: 'Delete', no: 'Keep it' }))) return;
+  if (!(await ask({ title: 'Delete this session?', text: `${longDay(editing.date)}: ${describe(editing)}. Anything it earned goes away.`, yes: 'Delete', no: 'Keep it' }))) return;
   if (change(Log.deleteSession(store.events, editing.id))) $('log').close();
 };
 
@@ -277,7 +370,7 @@ function renderSessions() {
   const all = Log.sessions(store.events), weeks = [...new Set(all.map((s) => Log.weekOf(s.date)))];
   $('session-weeks').replaceChildren(...(all.length ? weeks.map((w) => el('section', { className: 'week-group' }, el('h3', {}, `Week ${w}`, el('span', { textContent: range(w) })),
     ...all.filter((s) => Log.weekOf(s.date) === w).map((s) => {
-      const what = listed(names(s.parts)), b = el('button', { type: 'button', className: 'entry' }, el('span', { textContent: what[0].toUpperCase() + what.slice(1) }), el('small', { textContent: longDay(s.date) }), el('b', { textContent: 'Edit' }));
+      const what = describe(s), b = el('button', { type: 'button', className: 'entry' }, el('span', { textContent: what[0].toUpperCase() + what.slice(1) }), el('small', { textContent: longDay(s.date) }), el('b', { textContent: 'Edit' }));
       b.onclick = () => openLog(s.parts, s);
       return b;
     }))) : [el('p', { textContent: 'Nothing logged yet. Every session you log shows up here, and you can change or delete it.' })]));
@@ -286,7 +379,7 @@ function renderSessions() {
 // ---- the reveal -------------------------------------------------------------------
 
 let stopReveal = () => {};
-async function reveal(results, thisWeek = true) {
+async function reveal(results, thisWeek = true, cardio = null) {
   // Left and right share one reveal when they are at the same step.
   const shows = [];
   for (const r of results) {
@@ -294,9 +387,28 @@ async function reveal(results, thisWeek = true) {
     if (twin) twin.both = true; else shows.push({ ...r });
   }
   shows.sort((a, b) => Boolean(sectionOf(b.part).art) - Boolean(sectionOf(a.part).art) || b.earned - a.earned);
+  if (cardio) shows.push({ cardio, earned: cardio.earned });
+  stopLungs();
   const box = $('reveal'), next = $('reveal-next');
   box.showModal();
   for (const [i, s] of shows.entries()) {
+    if (s.cardio) {
+      stopReveal();
+      const c = s.cardio, big = c.earned && c.to % 4 === 1, when = thisWeek ? 'this week' : 'that week';
+      $('reveal-who').textContent = `Lungs${shows.length > 1 ? `, ${i + 1} of ${shows.length}` : ''}`;
+      $('reveal-title').textContent = !c.earned ? `${c.minutes} of ${c.goal} minutes` : big ? stageOf(c.to).name : c.to === Lungs.TOP ? 'Full power' : `Level ${c.to} of ${Lungs.TOP}`;
+      $('reveal-text').textContent = c.earned ? `${LEVEL_TEXT[c.to]}. ${c.minutes} minutes ${when}.`
+        : c.reached ? `The target was already reached ${when}, so this is a bonus.${thisWeek && c.to < Lungs.TOP ? ' The next level opens on Monday.' : ''}` : `${count(c.goal - c.minutes, 'minute')} more ${when} ${thisWeek ? 'to move up a level' : 'would have moved you up'}.`;
+      box.classList.toggle('big-moment', big || (c.earned && c.to === Lungs.TOP)); box.classList.add('wait');
+      lungBar($('reveal-bar'), c.from);
+      fit($('reveal-art'), W, H, ...artRoom(360));
+      next.textContent = i < shows.length - 1 ? 'Next' : 'Done';
+      const done = () => { box.classList.remove('wait'); lungBar($('reveal-bar'), c.to, c.earned ? c.to : 0); };
+      if (c.earned) stopReveal = playUpgrade($('reveal-art'), lungPicture(c.air), { from: c.from, to: c.to, big, onDone: done });
+      else { done(); $('reveal-art').classList.remove('mirror'); stopReveal = cycle($('reveal-art'), 44, (t) => LungArt.draw(c.to, { air: c.air, breath: (1 - Math.cos(t * Math.PI * 2)) / 2, spin: t })); }
+      if (!await new Promise((resolve) => { next.onclick = () => resolve(true); box.oncancel = () => resolve(false); })) break;
+      continue;
+    }
     const section = sectionOf(s.part), pic = picture(s.part), unlocked = s.earned && s.to === Body.HEAL, big = unlocked || (s.earned && s.to === Body.TOTAL);
     stopReveal();
     $('reveal-who').textContent = `${s.both ? section.name : partName(s.part)}${shows.length > 1 ? `, ${i + 1} of ${shows.length}` : ''}`;
@@ -312,6 +424,7 @@ async function reveal(results, thisWeek = true) {
   }
   stopReveal();
   box.close();
+  resumeLungs();
 }
 
 // ---- settings ------------------------------------------------------------------------
@@ -335,7 +448,11 @@ function renderSettings() {
     return el('div', { className: 'level-group', role: 'group', ariaLabel: s.name }, only);
   }));
   const all = Log.sessions(store.events);
-  $('last-session').textContent = all.length ? `${count(all.length, 'session')} logged. Latest: ${day(all[0].date)}, ${listed(names(all[0].parts))}.` : 'Nothing logged yet.';
+  $('last-session').textContent = all.length ? `${count(all.length, 'session')} logged. Latest: ${day(all[0].date)}, ${describe(all[0])}.` : 'Nothing logged yet.';
+  const l = lungsNow();
+  $('set-target').value = l.target; $('set-easy').value = l.zones.easy; $('set-hard').value = l.zones.hard;
+  $('set-target-note').hidden = l.target === l.goal || week() < 1;
+  $('set-target-note').textContent = `The higher target starts on Monday. This week it is still ${l.goal}.`;
   const saved = store.lastBackup();
   $('last-backup').textContent = saved ? `Last backup: ${day(saved)}` : 'No backup saved yet.';
   $('backup-save').disabled = $('backup-load').disabled = store.testing;
@@ -343,6 +460,15 @@ function renderSettings() {
   if (store.testing) $('test-section').hidden = false;
   $('screen-info').textContent = `Screen ${screen.width} x ${screen.height}, window ${innerWidth} x ${innerHeight}, app ends at ${Math.round($('home').getBoundingClientRect().bottom)}${standalone ? ', Home Screen' : ', browser'}`;
 }
+$('set-target').onchange = () => {
+  const n = number('set-target');
+  if (Log.goodMinutes(n) && n !== lungsNow().target) change(Lungs.setTarget(store.events, n, store.today())); else renderSettings();
+};
+for (const id of ['set-easy', 'set-hard']) $(id).onchange = () => {
+  const easy = number('set-easy'), hard = number('set-hard');
+  if (Log.goodHeartRate(easy) && Log.goodHeartRate(hard) && easy < hard) change(Lungs.setZones(store.events, easy, hard, store.today()));
+  else ask({ title: 'Check the heart rates', text: 'Both should be between 30 and 240, and easy has to be lower than hard.', yes: 'OK' }).then(renderSettings);
+};
 $('open-sessions').onclick = () => { renderSessions(); $('sessions').showModal(); $('session-weeks').scrollTop = 0; };
 
 $('backup-save').onclick = async () => {

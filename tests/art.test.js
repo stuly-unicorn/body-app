@@ -8,7 +8,7 @@ import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { W, H } from '../art/tissue.js';
 
-const all = readdirSync(new URL('../art/', import.meta.url)).filter((f) => f.endsWith('.js')).map((f) => f.replace('.js', '')).filter((f) => !['pixel', 'tissue', 'body'].includes(f));
+const all = readdirSync(new URL('../art/', import.meta.url)).filter((f) => f.endsWith('.js')).map((f) => f.replace('.js', '')).filter((f) => !['pixel', 'tissue', 'body', 'lungs'].includes(f));
 const changed = (a, b) => a.data.reduce((n, c, i) => n + (c !== b.data[i]), 0);
 const { ART, SKIP_SPEED } = process.env;
 

@@ -4,7 +4,7 @@ import { localDate, weekStart, weekOf } from './log.js';
 import { setLevel } from './body-rules.js';
 import { VERSION, upgrade, valid } from './saved.js';
 
-const REAL = 'body-app.progress', TEST = 'body-app.test', BACKED_UP = 'body-app.last-backup';
+const REAL = 'body-app.progress', TEST = 'body-app.test', BACKED_UP = 'body-app.last-backup', SEEN = 'body-app.lungs-seen';
 
 function read(key) {
   const raw = localStorage.getItem(key);
@@ -40,6 +40,10 @@ export function openStore() {
     stopTest() { localStorage.removeItem(TEST); this.testing = false; this.events = this.real; },
     setWeek(week) { this.week = Math.max(1, week); this.save(this.events); },
     today() { return this.testing ? weekStart(this.week) : localDate(); },
+
+    // The lung level shown last time, so a slip can be seen happening. Test mode forgets it.
+    lungsSeen() { return this.testing ? this.testSeen ?? null : localStorage.getItem(SEEN) === null ? null : Number(localStorage.getItem(SEEN)); },
+    noteLungsSeen(level) { if (this.testing) this.testSeen = level; else try { localStorage.setItem(SEEN, level); } catch { /* only a nicety */ } },
 
     lastBackup: () => localStorage.getItem(BACKED_UP),
     noteBackup: () => localStorage.setItem(BACKED_UP, localDate()),

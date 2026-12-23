@@ -265,7 +265,9 @@ export function bodyPlace(view, section, side) {
     const size = (s) => s.mask.d.reduce((n, v) => n + v, 0), top = mine.reduce((a, b) => (size(b) > size(a) ? b : a)), spot = [];
     top.mask.each((x, y) => spot.push([x, y]));
     const mean = (list, k) => list.reduce((n, p) => n + p[k], 0) / list.length, xs = pixels.map((p) => p[0]), ys = pixels.map((p) => p[1]);
-    place = { pixels, box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], marker: [side ? Math.round(mean(spot, 0)) : MID, Math.round(mean(spot, 1))] };
+    place = { pixels, box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], marker: [Math.round(mean(spot, 0)), Math.round(mean(spot, 1))] };
+    // A section in the middle of the body gets its marker on the midline, unless something else is there.
+    if (!side && pixels.some(([x, y]) => Math.abs(x - MID) <= 1 && Math.abs(y - place.marker[1]) <= 1)) place.marker[0] = MID;
   }
   places.set(key, place);
   return place;

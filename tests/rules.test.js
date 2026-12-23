@@ -109,7 +109,7 @@ test('editing a session corrects everything', () => {
   const other = Log.editSession(e, 'a', { parts: ['chest', 'chest'] });
   assert.deepEqual([step(other), step(other, 'chest')], [1, 13]); // counts even though the chest got its level later
   assert.throws(() => Log.editSession(e, 'a', { date: '2027-01-03' }), /not started/);
-  assert.throws(() => Log.editSession(e, 'a', { parts: [] }), /No section/);
+  assert.throws(() => Log.editSession(e, 'a', { parts: [] }), /Nothing selected/);
   assert.deepEqual(Log.editSession(e, 'zzz', { date: '2027-01-12' }), e);
   assert.deepEqual(Log.deleteSession(e, 'zzz'), e);
 });
@@ -159,7 +159,7 @@ test('a reinjury in a week that already earned an upgrade does not earn a second
 
 test('nothing can be logged before week 1 or without a section', () => {
   assert.throws(() => log(at('red'), ['neck'], '2027-01-03'), /not started/);
-  assert.throws(() => log(at('red'), [], '2027-01-04'), /No section/);
+  assert.throws(() => log(at('red'), [], '2027-01-04'), /Nothing selected/);
 });
 
 test('progress saved by the first version of the app is upgraded without losing anything', () => {
@@ -183,7 +183,7 @@ test('backups come back exactly, and bad files are refused', () => {
   const wrap = (events, version = 2) => JSON.stringify({ format: Saved.FORMAT, version, events }), ok = { date: '2027-01-05', at: 1 };
   for (const bad of ['', 'hello', '{}', '[]', 'null', wrap([{ ...ok, type: 'level', part: 'tail', level: 'red' }]), wrap([{ ...ok, type: 'level', part: 'neck', level: 'pink' }]),
     wrap([{ ...ok, type: 'session', id: 'a', parts: ['neck'], date: '2027-02-31' }]), wrap([{ ...ok, type: 'session', parts: ['neck'] }]), wrap([1, 2].map(() => ({ ...ok, type: 'session', id: 'same', parts: ['neck'] }))),
-    wrap([{ ...ok, type: 'jump', part: 'neck', step: 99 }]), wrap([null]), wrap([null], 1), wrap([{ type: 'level', part: 'neck', level: 'red' }]), wrap([], 3)])
+    wrap([{ ...ok, type: 'jump', part: 'neck', step: 99 }]), wrap([null]), wrap([null], 1), wrap([{ type: 'level', part: 'neck', level: 'red' }]), wrap([], 4)])
     assert.throws(() => Saved.readBackup(bad, PARTS), Error, bad);
 });
 

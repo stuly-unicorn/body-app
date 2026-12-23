@@ -134,17 +134,19 @@ export function path(points, fn) {
 
 // ---- shading -----------------------------------------------------------
 
-// Distance from each covered pixel to the nearest uncovered one.
+// Distance from each covered pixel to the nearest uncovered one, up to max.
+// Works column by column, then row by row, so large soft shapes are as quick as small ones.
 function depth(mask, max) {
-  const { w, h } = mask, out = new Float32Array(w * h), R = Math.ceil(max);
+  const { w, h } = mask, out = new Float32Array(w * h), up = new Float64Array(w * h), far = Math.ceil(max) + 1;
+  for (let x = 0; x < w; x++) {
+    for (let y = 0, d = far; y < h; y++) { const i = y * w + x; d = mask.d[i] ? Math.min(far, d + 1) : 0; up[i] = d; }
+    for (let y = h - 1, d = far; y >= 0; y--) { const i = y * w + x; d = mask.d[i] ? Math.min(far, d + 1) : 0; if (d < up[i]) up[i] = d; }
+  }
+  const R = Math.ceil(max);
   mask.each((x, y) => {
-    let best = max;
-    for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) {
-      const X = x + i, Y = y + j;
-      if (X < 0 || Y < 0 || X >= w || Y >= h) continue;
-      if (!mask.d[Y * w + X]) best = Math.min(best, Math.hypot(i, j));
-    }
-    out[y * w + x] = best;
+    let best = Infinity;
+    for (let i = Math.max(-R, -x), end = Math.min(R, w - 1 - x); i <= end; i++) { const v = up[y * w + x + i]; if (v <= R) { const d = i * i + v * v; if (d < best) best = d; } }
+    out[y * w + x] = Math.min(max, Math.sqrt(best));
   });
   return out;
 }

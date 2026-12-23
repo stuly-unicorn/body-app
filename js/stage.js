@@ -1,5 +1,5 @@
 // Puts pixel pictures on the screen and plays the weekly upgrade animations.
-import { Canvas, hex, noise } from '../art/pixel.js';
+import { Canvas, hex, mix, noise } from '../art/pixel.js';
 
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const FPS = 14; // chunky on purpose, like the art
@@ -76,13 +76,14 @@ export function twinkle(c, pixels, frame, count = 5, colors = SPARK.bonus) {
 const copy = (c) => { const n = new Canvas(c.w, c.h); n.data.set(c.data); return n; };
 const solid = (c) => { const p = []; for (let i = 0; i < c.data.length; i++) if (c.data[i] >= 0) p.push([i % c.w, Math.floor(i / c.w)]); return p; };
 
-// Plays one upgrade: hold on "before", let the change happen, flash exactly the pixels that changed, then settle.
+// Plays one upgrade: hold on "before", let the change happen, light up exactly the pixels that changed, then settle.
+// The light is one soft glow that fades. It never blinks, because fast blinking is unsafe for some people.
 // Returns a function that stops it. onDone runs once, when the new picture is in place.
 export function playUpgrade(el, pic, { from, to, bonus = false, big = false, onDone }) {
   const after = pic.draw(to), before = pic.draw(from), focus = bonus ? null : pic.focus(to);
   el.classList.toggle('mirror', pic.mirror);
   if (calm()) { blit(el, after); onDone?.(); return () => {}; }
-  const hold = bonus ? 0.2 : 0.7, change = bonus ? 0 : 1.9, flash = big ? 0.5 : 0.3;
+  const hold = bonus ? 0.2 : 0.7, change = bonus ? 0 : 1.9, glow = big ? 1.1 : 0.7;
   const diff = []; for (let i = 0; i < after.data.length; i++) if (after.data[i] !== before.data[i] && after.data[i] >= 0) diff.push(i);
   const lit = solid(after), white = hex('#ffffff'), tint = SPARK[bonus ? 'bonus' : focus.kind][1];
   let finished = false;
@@ -98,8 +99,8 @@ export function playUpgrade(el, pic, { from, to, bonus = false, big = false, onD
       if (!finished) { finished = true; onDone?.(); }
       const s = t - hold - change;
       c = copy(after);
-      if (s < flash) for (const i of big ? lit.map(([x, y]) => y * c.w + x) : diff) c.data[i] = Math.floor(s * FPS) % 2 ? tint : white;
-      else if (s < 2.6 || bonus || big) twinkle(c, lit, frame, bonus || big ? 9 : 4, bonus ? SPARK.bonus : [white, tint]);
+      if (s < glow) { const left = (1 - s / glow) ** 1.5; for (const i of diff) c.data[i] = mix(c.data[i], mix(tint, white, 0.5), left * 0.85); }
+      if (s < 2.6 || bonus || big) twinkle(c, lit, frame, bonus || big ? 9 : 4, bonus ? SPARK.bonus : [white, tint]);
     }
     blit(el, c);
   });
@@ -117,4 +118,12 @@ export function idle(el, pic, step, { shine = 0 } = {}) {
     if (shine) twinkle(c, lit, frame, Math.min(9, 3 * shine));
     blit(el, c);
   }, 7);
+}
+
+// A loop that repeats exactly, such as breathing. Each frame is drawn once and then kept.
+export function cycle(el, frames, make, fps = 10) {
+  const kept = [];
+  blit(el, (kept[0] = make(0)));
+  if (calm()) return () => {};
+  return loop((n) => { const i = n % frames; blit(el, (kept[i] ??= make(i / frames))); }, fps);
 }
