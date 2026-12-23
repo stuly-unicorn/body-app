@@ -3,7 +3,7 @@ import { Canvas, mix, hex, noise } from '../art/pixel.js';
 import { W, H, C } from '../art/tissue.js';
 import { drawBody, bodyPlace, stepColors, LEVELS } from '../art/body.js';
 import { SECTIONS, sectionOf, sideOf } from '../data/sections.js';
-import { HEAL, EVOLVE } from './rules.js';
+import { HEAL, EVOLVE } from './body-rules.js';
 
 const art = {};
 // Loads the close-ups. If one is missing or broken, that section falls back to the body map.

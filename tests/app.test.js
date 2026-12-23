@@ -2,16 +2,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { appFiles, stamped } from '../tools/stamp.js';
 import { SECTIONS, PARTS, sectionOf, sideOf } from '../data/sections.js';
 import { bodyHit, bodyPlace, bodyArea, bodyOutline } from '../art/body.js';
 
 const root = new URL('../', import.meta.url), read = (f) => readFileSync(new URL(f, root), 'utf8');
 
 test('every file the app needs is saved for offline use', () => {
-  const sw = read('sw.js'), files = new Function(`${sw.slice(sw.indexOf('const FILES'), sw.indexOf('self.addEventListener'))}; return FILES;`)();
-  const needed = ['js', 'art', 'data', 'data/steps'].flatMap((d) => readdirSync(new URL(`${d}/`, root)).filter((f) => f.endsWith('.js')).map((f) => `${d}/${f}`));
+  const files = appFiles(), needed = ['js', 'art', 'data', 'data/steps'].flatMap((d) => readdirSync(new URL(`${d}/`, root)).filter((f) => f.endsWith('.js')).map((f) => `${d}/${f}`));
   assert.deepEqual(needed.filter((f) => !files.includes(f)), []);
   for (const f of files) assert.ok(existsSync(new URL(f, root)), `${f} is listed but missing`);
+});
+
+test('the version stamp is up to date, so phones notice this change', () => {
+  assert.equal(read('sw.js'), stamped(), 'Run: npm run stamp');
 });
 
 test('every section with a close-up has its picture', () => {

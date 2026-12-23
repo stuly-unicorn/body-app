@@ -59,7 +59,11 @@
 
 <dialog id="log" class="sheet" aria-labelledby="log-title">
   <header class="sheet-top"><h2 id="log-title">Log a session</h2><button type="button" class="plain" data-close>Cancel</button></header>
-  <form id="log-form" class="scroll"><p class="dim">Pick everything you worked on. Both sides are picked together.</p><div id="log-rows"></div></form>
+  <form id="log-form" class="scroll">
+    <label class="day"><span>Day</span><input type="date" id="log-date" required></label>
+    <p id="log-hint" class="dim"></p><div id="log-rows"></div>
+    <button type="button" id="log-delete" class="plain hurt">Delete this session</button>
+  </form>
   <footer><button type="submit" form="log-form" id="log-save" class="big"></button></footer>
 </dialog>
 
@@ -74,6 +78,11 @@
   <footer><button type="button" id="reveal-next" class="big"></button></footer>
 </dialog>
 
+<dialog id="sessions" class="sheet" aria-labelledby="sessions-title">
+  <header class="sheet-top"><h2 id="sessions-title">Sessions</h2><button type="button" class="plain" data-close>Done</button></header>
+  <div class="scroll" id="session-weeks"></div>
+</dialog>
+
 <dialog id="settings" class="sheet" aria-labelledby="settings-title">
   <header class="sheet-top"><h2 id="settings-title">Settings</h2><button type="button" class="plain" data-close>Done</button></header>
   <div class="scroll">
@@ -84,9 +93,9 @@
       <div id="levels"></div>
     </section>
     <section>
-      <h3>Last session</h3>
+      <h3>Sessions</h3>
       <p id="last-session"></p>
-      <button type="button" id="undo-session" class="mid">Undo last session</button>
+      <button type="button" id="open-sessions" class="mid">See and edit sessions</button>
     </section>
     <section>
       <h3>Backup</h3>
