@@ -45,9 +45,9 @@ export class Mask {
     for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) if (this.d[y * this.w + x]) fn(x, y);
   }
   map(fn) { const m = new Mask(this.w, this.h); for (let i = 0; i < m.d.length; i++) m.d[i] = fn(i) ? 1 : 0; return m; }
-  or(o) { return this.map((i) => this.d[i] || o.d[i]); }
-  and(o) { return this.map((i) => this.d[i] && o.d[i]); }
-  minus(o) { return this.map((i) => this.d[i] && !o.d[i]); }
+  or(o) { const m = new Mask(this.w, this.h), a = this.d, b = o.d; for (let i = 0; i < a.length; i++) m.d[i] = a[i] | b[i]; return m; }
+  and(o) { const m = new Mask(this.w, this.h), a = this.d, b = o.d; for (let i = 0; i < a.length; i++) m.d[i] = a[i] & b[i]; return m; }
+  minus(o) { const m = new Mask(this.w, this.h), a = this.d, b = o.d; for (let i = 0; i < a.length; i++) m.d[i] = a[i] & (b[i] ^ 1); return m; }
   grow(n = 1) {
     let m = this;
     for (let k = 0; k < n; k++) {
@@ -106,20 +106,21 @@ export function fill(w, h, poly) {
 
 export const blob = (w, h, points) => fill(w, h, curve(points));
 
+// Only looks at the pixels a shape could touch, so small shapes are quick.
+const span = (low, high, max) => [Math.max(0, Math.floor(low) - 1), Math.min(max, Math.ceil(high) + 1)];
 export function ellipse(w, h, cx, cy, rx, ry) {
-  const m = new Mask(w, h);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++)
-    if (((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2 <= 1) m.add(x, y);
+  const m = new Mask(w, h), [x0, x1] = span(cx - Math.abs(rx), cx + Math.abs(rx), w), [y0, y1] = span(cy - Math.abs(ry), cy + Math.abs(ry), h);
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++)
+    if (((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2 <= 1) m.d[y * w + x] = 1;
   return m;
 }
 
-// Thick line; r can differ at each end (r1 -> r2).
-export function limb(w, h, [x1, y1], [x2, y2], r1, r2 = r1) {
-  const m = new Mask(w, h), dx = x2 - x1, dy = y2 - y1, len = dx * dx + dy * dy || 1;
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const px = x + 0.5 - x1, py = y + 0.5 - y1;
-    const t = Math.max(0, Math.min(1, (px * dx + py * dy) / len));
-    if (Math.hypot(px - dx * t, py - dy * t) <= r1 + (r2 - r1) * t) m.add(x, y);
+// Thick line; r can differ at each end (r1 -> r2). Adds to `m` if one is given.
+export function limb(w, h, [x1, y1], [x2, y2], r1, r2 = r1, m = new Mask(w, h)) {
+  const dx = x2 - x1, dy = y2 - y1, len = dx * dx + dy * dy || 1, r = Math.max(r1, r2), [xa, xb] = span(Math.min(x1, x2) - r, Math.max(x1, x2) + r, w), [ya, yb] = span(Math.min(y1, y2) - r, Math.max(y1, y2) + r, h);
+  for (let y = ya; y < yb; y++) for (let x = xa; x < xb; x++) {
+    const px = x + 0.5 - x1, py = y + 0.5 - y1, t = Math.max(0, Math.min(1, (px * dx + py * dy) / len));
+    if (Math.hypot(px - dx * t, py - dy * t) <= r1 + (r2 - r1) * t) m.d[y * w + x] = 1;
   }
   return m;
 }
@@ -137,12 +138,13 @@ export function path(points, fn) {
 // Distance from each covered pixel to the nearest uncovered one, up to max.
 // Works column by column, then row by row, so large soft shapes are as quick as small ones.
 function depth(mask, max) {
-  const { w, h } = mask, out = new Float32Array(w * h), up = new Float64Array(w * h), far = Math.ceil(max) + 1;
-  for (let x = 0; x < w; x++) {
+  const { w, h } = mask, out = new Float32Array(w * h), up = new Uint8Array(w * h), far = Math.ceil(max) + 1, R = Math.ceil(max);
+  let xa = w, xb = -1;
+  for (let i = 0; i < mask.d.length; i++) if (mask.d[i]) { const x = i % w; if (x < xa) xa = x; if (x > xb) xb = x; }
+  for (let x = Math.max(0, xa); x <= xb; x++) {
     for (let y = 0, d = far; y < h; y++) { const i = y * w + x; d = mask.d[i] ? Math.min(far, d + 1) : 0; up[i] = d; }
     for (let y = h - 1, d = far; y >= 0; y--) { const i = y * w + x; d = mask.d[i] ? Math.min(far, d + 1) : 0; if (d < up[i]) up[i] = d; }
   }
-  const R = Math.ceil(max);
   mask.each((x, y) => {
     let best = Infinity;
     for (let i = Math.max(-R, -x), end = Math.min(R, w - 1 - x); i <= end; i++) { const v = up[y * w + x + i]; if (v <= R) { const d = i * i + v * v; if (d < best) best = d; } }
@@ -156,7 +158,7 @@ const LIGHT = (() => { const v = [-0.55, -0.6, 0.62], l = Math.hypot(...v); retu
 // Returns a brightness step (0..levels-1) for every pixel, as if the shape were rounded and lit from the top left.
 export function shade(mask, { round = 5, levels = 4, bias = 0 } = {}) {
   const { w, h } = mask, d = depth(mask, round), height = new Float32Array(w * h), out = new Int8Array(w * h).fill(-1);
-  for (let i = 0; i < d.length; i++) { const t = Math.min(1, d[i] / round); height[i] = round * Math.sqrt(1 - (1 - t) ** 2); }
+  for (let i = 0; i < d.length; i++) if (d[i]) { const t = Math.min(1, d[i] / round); height[i] = round * Math.sqrt(1 - (1 - t) ** 2); }
   const H = (x, y) => {
     let s = 0, n = 0;
     for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {

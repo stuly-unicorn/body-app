@@ -3,11 +3,13 @@
 // The list holds entries such as "level set" and "session logged". Progress is never stored as a number:
 // each area reads the list and works out where it stands. That makes undo, edit and delete exact.
 //
-// A session: { type: 'session', id, date, at, parts, sport, minutes, heartRate }
+// A session: { type: 'session', id, date, at, parts, sport, minutes, heartRate, distance, kind, notes }
 //   date       the day it happened, YYYY-MM-DD, as the calendar read where the phone was
 //   at         when it was entered, in milliseconds
 //   parts      body parts it covered, maybe none
-//   sport      what kind of cardio it was, if any, with its minutes and (optional) average heart rate
+//   sport      what kind of cardio it was, if any, with its minutes and, if entered, average heart rate,
+//              distance in kilometers and kind of session (such as "long")
+//   notes      anything you typed
 // One workout is one entry, and every area reads what it needs from it.
 
 export const WEEK_ONE = '2027-01-04'; // a Monday
@@ -37,14 +39,18 @@ const newId = (at) => `s${at.toString(36)}${Math.random().toString(36).slice(2, 
 const whole = (n, low, high) => Number.isInteger(n) && n >= low && n <= high;
 export const goodMinutes = (n) => whole(n, 1, 1440);
 export const goodHeartRate = (n) => whole(n, 30, 240);
+export const goodDistance = (n) => Number.isFinite(n) && n > 0 && n <= 2000;
+export const NOTE_LENGTH = 500;
 
 // Checks a session and keeps only the fields that belong to it.
-function shape({ type = 'session', id, date, at, parts = [], sport, minutes, heartRate }) {
+function shape({ type = 'session', id, date, at, parts = [], sport, minutes, heartRate, distance, kind, notes }) {
   if (!isDate(date) || weekOf(date) < 1) throw new Error('Week 1 has not started yet');
   if (!parts.length && !sport) throw new Error('Nothing selected');
   if (sport && !goodMinutes(minutes)) throw new Error('Minutes are missing');
   if (sport && heartRate != null && !goodHeartRate(heartRate)) throw new Error('That heart rate does not look right');
-  return { type, id, date, at, parts: [...new Set(parts)], ...(sport ? { sport, minutes, ...(heartRate != null ? { heartRate } : {}) } : {}) };
+  if (sport && distance != null && !goodDistance(distance)) throw new Error('That distance does not look right');
+  const cardio = sport ? { sport, minutes, ...(heartRate != null ? { heartRate } : {}), ...(distance != null ? { distance } : {}), ...(kind ? { kind } : {}) } : {}, text = notes?.trim().slice(0, NOTE_LENGTH);
+  return { type, id, date, at, parts: [...new Set(parts)], ...cardio, ...(text ? { notes: text } : {}) };
 }
 export const addSession = (events, session, at = Date.now(), id = newId(at)) => [...events, shape({ ...session, at, id })];
 export const editSession = (events, id, changes) => events.map((e) => (e.type === 'session' && e.id === id ? shape({ ...e, ...changes }) : e));

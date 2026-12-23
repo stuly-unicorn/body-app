@@ -5,6 +5,7 @@ old-notes/
 # Backups of real progress
 body-backup-*.json
 # This computer only
+samples/*-moving.png
 .DS_Store
 .claude/
 node_modules/

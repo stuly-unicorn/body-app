@@ -29,6 +29,7 @@
     <header class="corner top left"><h1 id="week"></h1><p id="dates"></p><p id="status" class="status" aria-live="polite"></p></header>
     <button type="button" id="open-settings" class="plain corner top right">Settings</button>
     <button type="button" id="open-lungs" class="area corner right"><canvas id="lungs-logo" aria-hidden="true"></canvas><i class="fill" aria-hidden="true"></i></button>
+    <button type="button" id="open-sports" class="area corner"><canvas id="sports-logo" aria-hidden="true"></canvas></button>
     <span class="lead" id="lead-left" aria-hidden="true">R</span>
     <span class="lead" id="lead-right" aria-hidden="true">L</span>
     <div class="views corner bottom left" id="views" role="group" aria-label="Side of the body">
@@ -44,7 +45,7 @@
 </main>
 
 <dialog id="section" class="sheet" aria-labelledby="section-name">
-  <header class="sheet-top"><h2 id="section-name"></h2><button type="button" class="plain" data-close>Close</button></header>
+  <header class="sheet-top"><h2 tabindex="-1" autofocus id="section-name"></h2><button type="button" class="plain" data-close>Close</button></header>
   <div class="scroll">
     <div class="switch" id="sides" role="group" aria-label="Left or right"><button type="button" data-side="left">Left</button><button type="button" data-side="right">Right</button></div>
     <canvas id="closeup" class="closeup" role="img"></canvas>
@@ -59,7 +60,7 @@
 </dialog>
 
 <dialog id="log" class="sheet" aria-labelledby="log-title">
-  <header class="sheet-top"><h2 id="log-title">Log a session</h2><button type="button" class="plain" data-close>Cancel</button></header>
+  <header class="sheet-top"><h2 tabindex="-1" autofocus id="log-title">Log a session</h2><button type="button" class="plain" data-close>Cancel</button></header>
   <form id="log-form" class="scroll">
     <label class="day"><span>Day</span><input type="date" id="log-date" required></label>
     <fieldset class="cardio">
@@ -68,10 +69,13 @@
       <div id="log-effort" class="effort" hidden>
         <label><span>Minutes</span><input type="number" id="log-minutes" inputmode="numeric" min="1" max="1440" step="1"></label>
         <label><span>Average heart rate</span><input type="number" id="log-heart" inputmode="numeric" min="30" max="240" step="1" placeholder="Optional"></label>
+        <label id="log-far"><span id="log-distance-name">Distance</span><input type="number" id="log-distance" inputmode="decimal" min="0" max="2000" step="any" placeholder="Optional"></label>
+        <div id="log-kinds" class="chips kinds" role="group" aria-label="Kind of session"></div>
       </div>
     </fieldset>
     <h3 class="part-title">Body sections</h3>
     <p id="log-hint" class="dim"></p><div id="log-rows"></div>
+    <label class="notes"><span>Notes</span><textarea id="log-notes" rows="3" maxlength="500" placeholder="Optional"></textarea></label>
     <button type="button" id="log-delete" class="plain hurt">Delete this session</button>
   </form>
   <footer><button type="submit" form="log-form" id="log-save" class="big"></button></footer>
@@ -81,7 +85,7 @@
   <div class="reveal-body">
     <p id="reveal-who" class="dim"></p>
     <canvas id="reveal-art" class="closeup" role="img" aria-label="The upgrade"></canvas>
-    <h2 id="reveal-title"></h2>
+    <h2 tabindex="-1" autofocus id="reveal-title"></h2>
     <div id="reveal-bar" class="bars" aria-hidden="true"></div>
     <p id="reveal-text"></p>
   </div>
@@ -89,7 +93,7 @@
 </dialog>
 
 <dialog id="lungs" class="sheet" aria-labelledby="lungs-title">
-  <header class="sheet-top"><h2 id="lungs-title">Lungs</h2><button type="button" class="plain" data-close>Close</button></header>
+  <header class="sheet-top"><h2 tabindex="-1" autofocus id="lungs-title">Lungs</h2><button type="button" class="plain" data-close>Close</button></header>
   <div class="scroll">
     <canvas id="lungs-art" class="closeup" role="img"></canvas>
     <p id="lungs-level" class="step"></p>
@@ -103,13 +107,20 @@
   <footer><button type="button" id="lungs-log" class="big"></button></footer>
 </dialog>
 
+<dialog id="sports" class="sheet" aria-labelledby="sports-title">
+  <header class="sheet-top"><h2 tabindex="-1" autofocus id="sports-title">Sports</h2><button type="button" class="plain" data-close>Close</button></header>
+  <div id="sports-dots" class="dots" role="group" aria-label="Choose a sport"></div>
+  <div id="sports-track" class="track"></div>
+  <footer><button type="button" id="sports-log" class="big"></button></footer>
+</dialog>
+
 <dialog id="sessions" class="sheet" aria-labelledby="sessions-title">
-  <header class="sheet-top"><h2 id="sessions-title">Sessions</h2><button type="button" class="plain" data-close>Done</button></header>
+  <header class="sheet-top"><h2 tabindex="-1" autofocus id="sessions-title">Sessions</h2><button type="button" class="plain" data-close>Done</button></header>
   <div class="scroll" id="session-weeks"></div>
 </dialog>
 
 <dialog id="settings" class="sheet" aria-labelledby="settings-title">
-  <header class="sheet-top"><h2 id="settings-title">Settings</h2><button type="button" class="plain" data-close>Done</button></header>
+  <header class="sheet-top"><h2 tabindex="-1" autofocus id="settings-title">Settings</h2><button type="button" class="plain" data-close>Done</button></header>
   <div class="scroll">
     <section>
       <h3>Levels</h3>
@@ -125,6 +136,15 @@
       <p class="dim gap">Heart rate colors the breath: blue for easy sessions, orange for hard ones.</p>
       <label class="number"><span>Easy, up to</span><input type="number" id="set-easy" inputmode="numeric" min="30" max="239" step="1"></label>
       <label class="number"><span>Hard, from</span><input type="number" id="set-hard" inputmode="numeric" min="31" max="240" step="1"></label>
+    </section>
+    <section>
+      <h3>Sports</h3>
+      <p class="dim">Your jiu-jitsu belt</p>
+      <div id="set-belt" class="chips" role="radiogroup" aria-label="Belt color"></div>
+      <p class="dim gap">Stripes on the belt</p>
+      <div id="set-stripes" class="chips" role="radiogroup" aria-label="Stripes"></div>
+      <p class="dim gap">Distances in</p>
+      <div id="set-unit" class="chips" role="radiogroup" aria-label="Distance unit"></div>
     </section>
     <section>
       <h3>Sessions</h3>

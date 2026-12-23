@@ -1,9 +1,13 @@
 // Turns "this part at this step" into a picture, using the section's own close-up or a zoom on the body map.
-import { Canvas, mix, hex, noise } from '../art/pixel.js';
+import { Canvas, line, mix, hex, noise } from '../art/pixel.js';
 import { W, H, C } from '../art/tissue.js';
 import { drawBody, bodyPlace, stepColors, LEVELS } from '../art/body.js';
 import { SECTIONS, sectionOf, sideOf } from '../data/sections.js';
 import { HEAL, EVOLVE } from './body-rules.js';
+import * as jiujitsu from '../art/jiujitsu.js';
+import * as running from '../art/running.js';
+import * as swimming from '../art/swimming.js';
+import * as cycling from '../art/cycling.js';
 
 const art = {};
 // Loads the close-ups. If one is missing or broken, that section falls back to the body map.
@@ -42,4 +46,53 @@ export function picture(part) {
 function energize(canvas, amount) {
   const line = H - H * amount;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (canvas.data[y * W + x] === C.rim && y >= line) canvas.data[y * W + x] = noise(x, y, 2) > 0.8 ? C.cyan[4] : C.cyan[2];
+}
+
+// ---- sports ----------------------------------------------------------------
+
+const sports = { jiujitsu, running, swimming, cycling };
+const SHADOW = hex('#0d1830'), EDGE = hex('#2a4478'), GRIME = hex('#7a6a50'), RUST = hex('#8a4a26'), WEB = hex('#c4cbd6');
+
+// A sport nobody has started yet: only its outline, waiting in the dark.
+function asleep(c) {
+  const light = (v) => (v >> 16) * 0.3 + ((v >> 8) & 255) * 0.59 + (v & 255) * 0.11, out = new Canvas(c.w, c.h);
+  for (let y = 0; y < c.h; y++) for (let x = 0; x < c.w; x++) {
+    const v = light(c.get(x, y)), step = Math.max(Math.abs(v - light(c.get(Math.min(c.w - 1, x + 1), y))), Math.abs(v - light(c.get(x, Math.min(c.h - 1, y + 1)))));
+    out.data[y * c.w + x] = mix(SHADOW, EDGE, Math.min(1, step / 70));
+  }
+  return out;
+}
+// A quiet spell: colors fade, dust or rust settles, and in the end a spider moves in. amount 0 to 1.
+function gather(c, amount, machine) {
+  if (!amount) return c;
+  for (let y = 0; y < c.h; y++) for (let x = 0; x < c.w; x++) {
+    const i = y * c.w + x, v = c.data[i], gray = Math.round((v >> 16) * 0.3 + ((v >> 8) & 255) * 0.59 + (v & 255) * 0.11), n = noise(x >> 1, y >> 1, 4);
+    let out = mix(v, (gray << 16) | (gray << 8) | gray, 0.5 * amount);
+    if (gray > 42 && n < 0.34 * amount) out = mix(out, machine ? RUST : GRIME, 0.62); else if (gray > 42 && noise(x, y, 9) < 0.2 * amount) out = mix(out, GRIME, 0.55);
+    c.data[i] = out;
+  }
+  if (amount > 0.7) for (const s of [0, 1]) { // cobwebs in the top corners
+    const X = (x) => (s ? c.w - 1 - x : x), ends = [[34, 0], [30, 13], [21, 23], [11, 29], [0, 32]];
+    for (const [x, y] of ends) line(X(0), 0, X(x), y, (a, b) => c.blend(a, b, WEB, 0.6));
+    for (const k of [0.35, 0.62, 0.9]) for (let i = 0; i + 1 < ends.length; i++) line(X(ends[i][0] * k), ends[i][1] * k, X(ends[i + 1][0] * k), ends[i + 1][1] * k, (a, b) => c.blend(a, b, WEB, 0.5));
+  }
+  return c;
+}
+// look: { tank, parts, belt, stripes, dust }
+export function drawSport(id, level, look = {}, t = 0.06) {
+  if (level <= 0) return asleep(sports[id].draw(1, { ...look, t: 0.06 }));
+  return gather(sports[id].draw(level, { ...look, t }), look.dust ?? 0, id === 'running' || id === 'cycling');
+}
+// For the reveal: the old picture turns into the new one pixel by pixel. Goes from 0 to 1.
+export function sportChange(id, from, to) {
+  const a = drawSport(id, from.level, from), b = drawSport(id, to.level, to);
+  return {
+    w: W, h: H, mirror: false, focus: () => ({ kind: 'power', points: [[50, 70], [74, 90], [98, 70]] }),
+    draw(p) {
+      if (p <= 0) return a; if (p >= 1) return b;
+      const c = new Canvas(W, H);
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; c.data[i] = noise(x >> 1, y >> 1, 6) < p ? b.data[i] : a.data[i]; }
+      return c;
+    },
+  };
 }

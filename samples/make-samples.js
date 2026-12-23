@@ -64,3 +64,14 @@ const BG = hex('#0a1122'), INK = hex('#dfe8f5'), DIM = hex('#7f97bd'), dir = new
   });
   savePng(dir + 'lungs.png', c, 4);
 }
+{ // Sports: the last level of every stage
+  const rows = [['jiujitsu', ['egg', 'hatchling', 'python', 'armored titan snake']], ['running', ['rusty engine', 'v6', 'v8', 'turbo v12']], ['swimming', ['newborn calf', 'young orca', 'full grown orca', 'armored titan orca']], ['cycling', ['moped', 'street bike', 'superbike', 'futuristic bike']]];
+  const pw = AW + 6, ph = AH + 18, c = new Canvas(pw * 4 + 6, ph * 4 + 6); c.data.fill(BG);
+  for (const [j, [sport, names]] of rows.entries()) { const { draw } = await import(`../art/${sport}.js`); names.forEach((name, i) => { const x = 6 + i * pw, y = 6 + j * ph; c.draw(draw((i + 1) * 6, { t: 0.06 }), x, y); text(c, `level ${(i + 1) * 6}, ${name}`, x + 1, y + AH + 4, INK); }); }
+  savePng(dir + 'sports.png', c, 3);
+}
+{ // The jiu-jitsu snake on its own, larger
+  const { draw } = await import('../art/jiujitsu.js'), pw = AW + 6, ph = AH + 18, c = new Canvas(pw * 2 + 6, ph * 2 + 6); c.data.fill(BG);
+  ['egg', 'hatchling', 'python', 'armored titan snake'].forEach((name, i) => { const x = 6 + (i % 2) * pw, y = 6 + Math.floor(i / 2) * ph; c.draw(draw((i + 1) * 6, { t: 0.06 }), x, y); text(c, `level ${(i + 1) * 6}, ${name}`, x + 1, y + AH + 4, INK); });
+  savePng(dir + 'snake.png', c, 5);
+}
