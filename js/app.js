@@ -43,6 +43,7 @@ const stepName = (step) => (step <= Body.HEAL ? `Healing ${step} of ${Body.HEAL}
 function stepText(section, step) {
   if (step === 0) return 'Fully injured. Your first session starts the healing.';
   if (step <= Body.HEAL) return section.steps[step - 1];
+  if (section.titanium) return section.titanium[step - Body.HEAL - 1];
   if (step >= Body.TOTAL) return `Fully evolved: ${section.power}`;
   return `One step closer to ${section.power}`;
 }
@@ -69,6 +70,9 @@ function ask({ title, text, yes, no }) {
     box.onclose = () => answer(false); // closed some other way, such as the Escape key
   });
 }
+
+// Phones report a closed screen a moment late. If it is already open again by then, there is nothing to tidy up.
+function whenClosed(id, tidy) { $(id).addEventListener('close', () => { if (!$(id).open) tidy(); }); }
 
 // ---- body map ----------------------------------------------------------------
 
@@ -180,7 +184,7 @@ $('undo').onclick = () => { const last = Log.lastEntered(store.events); if (last
 
 let open = null, stopCloseup = () => {};
 function openSection(part) { open = part; $('section').showModal(); $('section').querySelector('.scroll').scrollTop = 0; renderSection(); }
-$('section').addEventListener('close', () => { stopCloseup(); open = null; });
+whenClosed('section', () => { stopCloseup(); open = null; });
 
 function bars(box, step, fresh) {
   box.replaceChildren(...[0, Body.HEAL].map((base) => el('div', {}, ...Array.from({ length: 24 }, (_, i) => {
@@ -199,7 +203,8 @@ function renderSection() {
   stopCloseup();
   fit(canvas, W, H, ...artRoom(430));
   canvas.setAttribute('aria-label', `${partName(part)}, ${p ? stepName(p.step) : 'level not set'}`);
-  if (p) stopCloseup = idle(canvas, pic, p.step, { shine: Math.max(0, Body.sessionsIn(p, w) - 1) });
+  if (p && pic.moves?.(p.step)) { canvas.classList.toggle('mirror', pic.mirror); stopCloseup = cycle(canvas, 24, (t) => pic.draw(p.step, { t }), 9); }
+  else if (p) stopCloseup = idle(canvas, pic, p.step, { shine: Math.max(0, Body.sessionsIn(p, w) - 1) });
   else { canvas.classList.toggle('mirror', pic.mirror); blit(canvas, pic.draw(section.art ? Body.HEAL : null)); }
 
   $('section-step').textContent = p ? stepName(p.step) : 'No level yet';
@@ -243,9 +248,9 @@ function renderLungsButton() {
   b.setAttribute('aria-label', `Lungs: level ${l.level} of ${Lungs.TOP}, ${l.minutes} of ${l.goal} minutes this week`);
 }
 $('open-lungs').onclick = () => { seenLevel = store.lungsSeen(); $('lungs').showModal(); $('lungs').querySelector('.scroll').scrollTop = 0; renderLungs(); };
-$('lungs').addEventListener('close', () => stopLungs());
+whenClosed('lungs', () => stopLungs());
 const resumeLungs = () => { if ($('lungs').open && !document.querySelector('#log[open], #reveal[open]')) renderLungs(); };
-$('log').addEventListener('close', () => { resumeLungs(); resumeSports(); });
+whenClosed('log', () => { resumeLungs(); resumeSports(); });
 
 function lungBar(box, level, fresh) {
   const row = el('div', { className: 'stages' }, ...Array.from({ length: Lungs.TOP }, (_, i) => {
@@ -315,7 +320,7 @@ const panels = CHARACTERS.map((s, i) => {
 });
 function showSport(i, smooth = false) { const t = $('sports-track'); t.scrollTo({ left: i * t.clientWidth, behavior: smooth && !calm() ? 'smooth' : 'instant' }); }
 $('open-sports').onclick = () => { $('sports').showModal(); renderSports(); showSport(shown); };
-$('sports').addEventListener('close', () => stopSport());
+whenClosed('sports', () => stopSport());
 $('sports-track').addEventListener('scroll', () => { const t = $('sports-track'), i = Math.round(t.scrollLeft / (t.clientWidth || 1)); if (i !== shown && panels[i]) { shown = i; wakeSport(); } }, { passive: true });
 const resumeSports = () => { if ($('sports').open && !document.querySelector('#log[open], #reveal[open]')) renderSports(); };
 

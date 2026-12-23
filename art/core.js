@@ -179,3 +179,6 @@ export function focus(step) {
   if (step === 23) return { kind: 'free', points: [[34, 130], [74, 130], [114, 130]] };
   return { kind: 'color', points: [[54, 50], [94, 50], [34, 92], [114, 92], [74, 138]] };
 }
+
+// Shapes other pictures build on, such as the titanium upgrades.
+export const shapes = { side, tube, RIBS, HIP, HOLLOW, ABS, OBLIQUES, CREASES, skin: () => bodyShape(0, 0) };

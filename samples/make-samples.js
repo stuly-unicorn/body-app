@@ -75,3 +75,9 @@ const BG = hex('#0a1122'), INK = hex('#dfe8f5'), DIM = hex('#7f97bd'), dir = new
   ['egg', 'hatchling', 'python', 'armored titan snake'].forEach((name, i) => { const x = 6 + (i % 2) * pw, y = 6 + Math.floor(i / 2) * ph; c.draw(draw((i + 1) * 6, { t: 0.06 }), x, y); text(c, `level ${(i + 1) * 6}, ${name}`, x + 1, y + AH + 4, INK); });
   savePng(dir + 'snake.png', c, 5);
 }
+{ // Titanium upgrades for the body
+  const { titanium } = await import('../art/titanium.js'), rows = [['upperBack', 'upper back, jetpack'], ['chest', 'chest, reactor core'], ['core', 'core, energy shield'], ['hands', 'wrists and hands, grappling grip']];
+  const pw = AW + 6, ph = AH + 18, c = new Canvas(pw * 4 + 6, ph * 4 + 6); c.data.fill(BG);
+  for (const [j, [id, name]] of rows.entries()) { const { draw } = await import(`../art/${id}.js`); [30, 36, 42, 48].forEach((step, i) => { const x = 6 + i * pw, y = 6 + j * ph; c.draw(titanium[id](draw(24), step, { t: 0.1 }), x, y); text(c, i ? `titanium ${step - 24}` : `titanium ${step - 24}, ${name}`, x + 1, y + AH + 4, INK); }); }
+  savePng(dir + 'titanium.png', c, 3);
+}

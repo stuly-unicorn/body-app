@@ -154,3 +154,6 @@ export function focus(step) {
   if (step === 23) return { kind: 'move', points: [[42, 48], [36, 34], [32, 80]] };
   return { kind: 'color', points: [[56, 40], [92, 40], [58, 90], [90, 90]] };
 }
+
+// Shapes other pictures build on, such as the titanium upgrades.
+export const shapes = { flip, onSide, LEVELS, BLADE, RIDGE, ARCH, SPIKE, rib, muscles: SHEETS.map((_, i) => attached(i, slumpAt(24))), skin: () => skinShape(slumpAt(24), 0, 0) };

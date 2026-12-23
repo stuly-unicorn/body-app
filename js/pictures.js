@@ -4,6 +4,7 @@ import { W, H, C } from '../art/tissue.js';
 import { drawBody, bodyPlace, stepColors, LEVELS } from '../art/body.js';
 import { SECTIONS, sectionOf, sideOf } from '../data/sections.js';
 import { HEAL, EVOLVE } from './body-rules.js';
+import { titanium, changes } from '../art/titanium.js';
 import * as jiujitsu from '../art/jiujitsu.js';
 import * as running from '../art/running.js';
 import * as swimming from '../art/swimming.js';
@@ -20,15 +21,20 @@ const quiet = LEVELS.unset.map((c) => mix(c, NIGHT, 0.45));
 
 export function picture(part) {
   const section = sectionOf(part), side = sideOf(part), close = art[section.id];
-  if (close) return {
-    w: W, h: H, mirror: side === 'left',
-    draw(step, options) {
-      const canvas = close.draw(step, options);
-      if (step > HEAL && (section.artSteps ?? HEAL) <= HEAL) energize(canvas, (step - HEAL) / EVOLVE);
-      return canvas;
-    },
-    focus: (step) => (step <= (section.artSteps ?? HEAL) ? close.focus(step) : { kind: 'power', points: [[W / 2, H / 2]] }),
-  };
+  if (close) {
+    // Titanium steps: whole steps only. While one is being earned, the old picture turns into the new one pixel by pixel.
+    const metal = (step, t) => (titanium[section.id] ? titanium[section.id](close.draw(HEAL), step, { t }) : close.draw(step));
+    return {
+      w: W, h: H, mirror: side === 'left', moves: (step) => Boolean(titanium[section.id]) && step > HEAL + 16,
+      draw(step, { t = 0.1, ...options } = {}) {
+        if (step <= HEAL || (!section.titanium && Number.isInteger(step))) { const c = close.draw(Math.min(step, HEAL), options); if (step > HEAL) energize(c, (step - HEAL) / EVOLVE); return c; }
+        if (!section.titanium) { const c = close.draw(HEAL, options); energize(c, (step - HEAL) / EVOLVE); return c; }
+        const low = Math.floor(step), a = low <= HEAL ? close.draw(HEAL) : metal(low, t);
+        return step === low ? a : dissolve(a, metal(low + 1, t), step - low);
+      },
+      focus: (step) => (step <= HEAL ? close.focus(step) : { kind: 'power', points: section.titanium ? changes(step - 1 <= HEAL ? close.draw(HEAL) : metal(step - 1, 0.1), metal(step, 0.1)) : [[W / 2, H / 2]] }),
+    };
+  }
   // Zoom on the body map: this part in its color, everything else quiet.
   const [x1, y1, x2, y2] = bodyPlace(section.view, section.id, side).box, w = 74, h = 76, cx = Math.round((x1 + x2) / 2 - w / 2), cy = Math.round((y1 + y2) / 2 - h / 2);
   return {
@@ -46,6 +52,13 @@ export function picture(part) {
 function energize(canvas, amount) {
   const line = H - H * amount;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (canvas.data[y * W + x] === C.rim && y >= line) canvas.data[y * W + x] = noise(x, y, 2) > 0.8 ? C.cyan[4] : C.cyan[2];
+}
+
+// Turns one picture into another, pixel by pixel. p goes from 0 to 1.
+function dissolve(a, b, p) {
+  const c = new Canvas(W, H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; c.data[i] = noise(x >> 1, y >> 1, 6) < p ? b.data[i] : a.data[i]; }
+  return c;
 }
 
 // ---- sports ----------------------------------------------------------------
@@ -89,10 +102,7 @@ export function sportChange(id, from, to) {
   return {
     w: W, h: H, mirror: false, focus: () => ({ kind: 'power', points: [[50, 70], [74, 90], [98, 70]] }),
     draw(p) {
-      if (p <= 0) return a; if (p >= 1) return b;
-      const c = new Canvas(W, H);
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; c.data[i] = noise(x >> 1, y >> 1, 6) < p ? b.data[i] : a.data[i]; }
-      return c;
+      return p <= 0 ? a : p >= 1 ? b : dissolve(a, b, p);
     },
   };
 }

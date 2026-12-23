@@ -1,6 +1,6 @@
 // X-ray view of an ankle from the outer side, toes to the right.
 // Drawn in layers; each layer decides what to show from the step number (0 = untouched, 48 = fully evolved).
-import { Canvas, fill, paint, path, line, hex, mix } from './pixel.js';
+import { Canvas, fill, paint, path, line, curve, hex, mix } from './pixel.js';
 import { W, H, BG, C, B, L, O, join, done, amount, lerp, layer, skinFill, skinEdge, heat, bruise, bone, muscle, strap, band, tearPoints, crack, wrap } from './tissue.js';
 
 const GROUND = 138;
@@ -182,6 +182,9 @@ function power(canvas, skin, n) {
     [[46, 78], [53, 72], [54, 40], [55, 0]], [[46, 80], [36, 90], [34, 112], [26, 118]],
     [[48, 80], [66, 90], [82, 103], [100, 115], [122, 124]],
   ];
+  // An empty socket first, then the cables that will carry the power.
+  if (n >= 2) for (const l of lines) { const p = curve(l, false, 6); let m = L(p[0], p[1], 1.9); for (let k = 1; k + 1 < p.length; k++) m = m.or(L(p[k], p[k + 1], 1.9)); paint(canvas, m, C.carbon, { round: 2.4 }); m.each((x, y) => { if ((x + y) % 5 === 0) canvas.set(x, y, C.carbon[4]); }); }
+  if (n < 7) { paint(canvas, O(46.5, 79.5, 9, 9), C.titan, { round: 3 }); for (let k = 0; k < 6; k++) { const a = (k * Math.PI) / 3; canvas.set(46 + Math.cos(a) * 7, 79 + Math.sin(a) * 7, C.titan[0]); } O(46.5, 79.5, 5.6, 5.6).each((x, y) => canvas.set(x, y, C.carbon[(x + y) % 4 ? 0 : 1])); }
   // Armor hugs the leg in separate pieces, so the joint can still move.
   const shell = skin.grow(3).minus(skin.shrink(6)), piece = (pts, vents) => {
     const m = shell.and(fill(W, H, pts));

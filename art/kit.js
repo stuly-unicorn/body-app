@@ -1,6 +1,6 @@
 // Extra building blocks for the sports pictures: hard-edged panels, wheels, snake-like bodies, glows and materials.
 import { Canvas, limb, fill, curve, paint, path, line, ramp, hex, mix, noise } from './pixel.js';
-import { W, H, C, L, O } from './tissue.js';
+import { W, H, BG, C, L, O } from './tissue.js';
 
 export const M = {
   rust: ramp('#1d0f0c', '#5a2a1a', '#8a4526', '#b0683a', '#d39a5e'),
@@ -38,10 +38,12 @@ export function glowLine(c, pts, bright = C.cyan[3], soft = C.cyan[2]) {
   path(pts, (x, y) => { for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) c.blend(x + i, y + j, soft, 0.5); });
   path(pts, (x, y) => c.set(x, y, bright));
 }
+// Colors a pixel a little. Outside the picture it glows against the dark film.
+export const tint = (c, x, y, color, amount) => { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= W || y >= H) return; if (c.get(x, y) < 0) c.set(x, y, mix(BG, color, amount)); else c.blend(x, y, color, amount); };
 export function halo(c, x0, y0, r, color, strength, everywhere = true) {
   for (let y = Math.floor(y0 - r); y <= y0 + r; y++) for (let x = Math.floor(x0 - r); x <= x0 + r; x++) {
     const d = Math.hypot(x + 0.5 - x0, y + 0.5 - y0) / r;
-    if (d < 1 && x >= 0 && y >= 0 && x < W && y < H && (d < 0.75 || (x + y) % 2) && (everywhere || c.get(x, y) >= 0)) c.blend(x, y, color, strength * (d < 0.4 ? 1 : d < 0.7 ? 0.6 : 0.3));
+    if (d < 1 && x >= 0 && y >= 0 && x < W && y < H && (d < 0.75 || (x + y) % 2) && (everywhere || c.get(x, y) >= 0)) tint(c, x, y, color, strength * (d < 0.4 ? 1 : d < 0.7 ? 0.6 : 0.3));
   }
 }
 export function sparkle(c, x, y, color = 0xffffff, size = 2) {

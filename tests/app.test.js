@@ -56,3 +56,16 @@ test('the yellow outline goes all the way around every section you can tap', () 
     assert.ok(lines.length > 3 && [...ends.values()].every((n) => n % 2 === 0), `${view} ${part}: the outline has a gap`);
   }
 });
+
+test('every titanium level has its own text and a clear, repeatable change', async () => {
+  const { titanium, changes } = await import('../art/titanium.js'), differ = (a, b) => a.data.reduce((n, c, i) => n + (c !== b.data[i]), 0), ready = SECTIONS.filter((s) => s.titanium);
+  assert.ok(ready.length >= 5);
+  for (const s of ready) {
+    assert.equal(new Set(s.titanium).size, 24, s.id);
+    for (const t of s.titanium) assert.ok(t.length <= 48 && !t.endsWith('.'), t);
+    const { draw } = await import(`../art/${s.art}.js`), at = (step) => (step > 24 && titanium[s.id] ? titanium[s.id](draw(24), step, { t: 0.1 }) : draw(step));
+    let last = at(24);
+    for (let step = 25; step <= 48; step++) { const now = at(step); assert.ok(differ(last, now) >= 100, `${s.id} titanium ${step - 24}: ${differ(last, now)} pixels`); assert.ok(changes(last, now).every(([x, y]) => x >= 0 && x < 148 && y >= 0 && y < 152)); last = now; }
+    assert.equal(differ(at(48), at(48)), 0); assert.ok(last.data.every(Number.isInteger));
+  }
+});

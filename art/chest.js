@@ -145,3 +145,6 @@ export function focus(step) {
   if (step === 23) return { kind: 'free', points: TAPES.filter((t) => t[2] === 23).map(([a, b]) => [lerp(a[0], b[0], 0.5), lerp(a[1], b[1], 0.5)]) };
   return { kind: 'color', points: [[40, 44], [44, 66], [108, 44], [104, 66], [74, 60]] };
 }
+
+// Shapes other pictures build on, such as the titanium upgrades.
+export const shapes = { side, tube, RIBS, COLLARBONE, STERNUM, PECS, skin: () => bodyShape(0, 0) };

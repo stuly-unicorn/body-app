@@ -1,11 +1,11 @@
 // Keeps a complete copy of the app on the phone, so it opens instantly and without internet.
 // Each version has its own copy. A new version is used only once every file of it has arrived, never half old and half new.
-const VERSION = '9ef4fb261e'; // set by: npm run stamp
+const VERSION = '56ab7b638c'; // set by: npm run stamp
 const CACHE = `body-app-${VERSION}`;
 const FILES = [
   './', 'index.html', 'style.css', 'manifest.webmanifest', 'fonts/body-pixel.ttf', 'icons/icon-180.png', 'icons/icon-192.png',
-  'js/app.js', 'js/log.js', 'js/body-rules.js', 'js/lungs-rules.js', 'js/sports-rules.js', 'js/saved.js', 'js/store.js', 'js/stage.js', 'js/pictures.js', 'data/sections.js', 'data/sports.js', 'data/lungs.js',
-  'art/pixel.js', 'art/tissue.js', 'art/body.js', 'art/lungs.js', 'art/kit.js', 'art/jiujitsu.js', 'art/running.js', 'art/swimming.js', 'art/cycling.js',
+  'js/app.js', 'js/log.js', 'js/body-rules.js', 'js/lungs-rules.js', 'js/sports-rules.js', 'js/saved.js', 'js/store.js', 'js/stage.js', 'js/pictures.js', 'data/sections.js', 'data/sports.js', 'data/lungs.js', 'data/titanium.js',
+  'art/pixel.js', 'art/tissue.js', 'art/body.js', 'art/lungs.js', 'art/kit.js', 'art/titanium.js', 'art/jiujitsu.js', 'art/running.js', 'art/swimming.js', 'art/cycling.js',
   ...['neck', 'shoulders', 'upperBack', 'chest', 'arms', 'hands', 'core', 'lowerBack', 'hips', 'thighs', 'knees', 'ankles'].flatMap((id) => [`art/${id}.js`, `data/steps/${id}.js`]),
 ];
 self.addEventListener('install', (e) => e.waitUntil((async () => {

@@ -200,3 +200,6 @@ function change(step) {
   if (step <= 23) return { kind: 'free', points: [[91, 55], [94, 30], [81, 137]] };
   return { kind: 'color', points: [[81, 145], [58, 84], [83, 82]] };
 }
+
+// Shapes other pictures build on, such as the titanium upgrades.
+export const shapes = { SHIFT, DIGITS, LONG, RADIUS, ULNA, WRIST, TORN, MUSCLES, skin: () => handSkin(0, 0) };

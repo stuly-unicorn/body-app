@@ -5,7 +5,7 @@
 //   one, both  short names used in sentences, such as "Left ankle" and "Logged ankles"
 //   view    which side of the body map shows it best
 //   art     name of the close-up picture in art/, or null to zoom in on the body map instead
-//   artSteps  how many steps that picture covers (24 = healing only, 48 = healing and titanium)
+//   titanium  one line per titanium step, from data/titanium.js. Without it, the outline glows as a stand-in
 //   steps   one line per healing step (1-24), shown when that step is earned
 
 import neck from './steps/neck.js';
@@ -20,6 +20,7 @@ import hips from './steps/hips.js';
 import thighs from './steps/thighs.js';
 import knees from './steps/knees.js';
 import ankles from './steps/ankles.js';
+import { TITANIUM } from './titanium.js';
 
 export const SECTIONS = [
   { id: 'neck', name: 'Neck', paired: false, view: 'front', art: 'neck', power: 'a shock-absorbing spine', steps: neck },
@@ -33,8 +34,9 @@ export const SECTIONS = [
   { id: 'hips', name: 'Hips and glutes', one: 'hip', both: 'hips', paired: true, view: 'back', art: 'hips', power: 'a power engine', steps: hips },
   { id: 'thighs', name: 'Thighs', one: 'thigh', both: 'thighs', paired: true, view: 'front', art: 'thighs', power: 'turbo pistons', steps: thighs },
   { id: 'knees', name: 'Knees', one: 'knee', both: 'knees', paired: true, view: 'front', art: 'knees', power: 'a spring joint', steps: knees },
-  { id: 'ankles', name: 'Ankles and feet', one: 'ankle', both: 'ankles', paired: true, view: 'front', art: 'ankles', artSteps: 48, power: 'jump boosters', steps: ankles },
+  { id: 'ankles', name: 'Ankles and feet', one: 'ankle', both: 'ankles', paired: true, view: 'front', art: 'ankles', power: 'jump boosters', steps: ankles },
 ];
+for (const s of SECTIONS) s.titanium = TITANIUM[s.id] ?? null;
 
 export const SIDES = ['left', 'right'];
 
