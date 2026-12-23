@@ -1,0 +1,55 @@
+// Makes the labelled sample images. Run: node samples/make-samples.js
+import { Canvas, hex } from '../art/pixel.js';
+import * as body from '../art/body.js';
+import * as ankle from '../art/ankles.js';
+import { W as AW, H as AH } from '../art/tissue.js';
+import { savePng } from './png.js';
+
+const FONT = { A: '.#. #.# ### #.# #.#', B: '##. #.# ##. #.# ##.', C: '.## #.. #.. #.. .##', D: '##. #.# #.# #.# ##.', E: '### #.. ##. #.. ###', F: '### #.. ##. #.. #..', G: '.## #.. #.# #.# .##', H: '#.# #.# ### #.# #.#', I: '# # # # #', J: '..# ..# ..# #.# .#.', K: '#.# #.# ##. #.# #.#', L: '#.. #.. #.. #.. ###', M: '#...# ##.## #.#.# #...# #...#', N: '#..# ##.# #.## #..# #..#', O: '.#. #.# #.# #.# .#.', P: '##. #.# ##. #.. #..', Q: '.#. #.# #.# .#. ..#', R: '##. #.# ##. #.# #.#', S: '.## #.. .#. ..# ##.', T: '### .#. .#. .#. .#.', U: '#.# #.# #.# #.# ###', V: '#.# #.# #.# #.# .#.', W: '#...# #...# #.#.# ##.## #...#', X: '#.# #.# .#. #.# #.#', Y: '#.# #.# .#. .#. .#.', Z: '### ..# .#. #.. ###', 0: '### #.# #.# #.# ###', 1: '.# ## .# .# .#', 2: '##. ..# .#. #.. ###', 3: '##. ..# .#. ..# ##.', 4: '#.# #.# ### ..# ..#', 5: '### #.. ##. ..# ##.', 6: '.## #.. ### #.# ###', 7: '### ..# .#. .#. .#.', 8: '### #.# ### #.# ###', 9: '### #.# ### ..# ##.', ' ': '.. .. .. .. ..', ',': '. . . # #' };
+function text(c, str, x, y, color, s = 1) {
+  for (const ch of str.toUpperCase()) {
+    const rows = FONT[ch].split(' ');
+    rows.forEach((r, j) => [...r].forEach((p, i) => { if (p === '#') for (let a = 0; a < s; a++) for (let b = 0; b < s; b++) c.set(x + i * s + a, y + j * s + b, color); }));
+    x += (rows[0].length + 1) * s;
+  }
+  return x;
+}
+const BG = hex('#0a1122'), INK = hex('#dfe8f5'), DIM = hex('#7f97bd'), dir = new URL('.', import.meta.url).pathname;
+
+{ // Body map with example levels
+  const demo = { neck: 'red', shoulders: 'green', upperBack: 'yellow', chest: 'green', arms: 'orange', hands: 'green', core: 'evolved', lowerBack: 'orange', hips: 'yellow', thighs: 'green', knees: 'red', ankles: 'evolved' };
+  const c = new Canvas(body.W * 2 + 24, body.H + 46); c.data.fill(BG);
+  ['front', 'back'].forEach((view, i) => {
+    const x = 8 + i * (body.W + 8);
+    c.draw(body.drawBody(view, (s) => body.LEVELS[demo[s]]), x, 18);
+    text(c, view, x + 46 - (view === 'front' ? 1 : 0), 7, INK);
+    text(c, view === 'front' ? 'R' : 'L', x + 6, 40, DIM, 2); text(c, view === 'front' ? 'L' : 'R', x + 100, 40, DIM, 2);
+  });
+  let x = 18;
+  for (const [key, label] of [['red', 'injured'], ['orange', 'weak'], ['yellow', 'tight'], ['green', 'good'], ['evolved', 'evolved']]) {
+    for (let j = 0; j < 7; j++) for (let i = 0; i < 7; i++) c.set(x + i, body.H + 28 + j, body.LEVELS[key][j < 1 || i < 1 ? 4 : j > 5 || i > 5 ? 2 : 3]);
+    x = text(c, label, x + 10, body.H + 29, INK) + 8;
+  }
+  savePng(dir + 'body-map.png', c, 5);
+}
+{ // Ankle at the five sample steps
+  const items = [[1, 'swollen, torn, cracked'], [12, 'half the ligaments healed'], [24, 'healed, gold in the cracks'], [36, 'titanium plates, cables'], [48, 'full power up']];
+  const pw = AW + 8, ph = AH + 26, c = new Canvas(pw * 3 + 8, ph * 2 + 6); c.data.fill(BG);
+  items.forEach(([step, label], i) => {
+    const x = 8 + (i % 3) * pw + (i > 2 ? pw / 2 : 0), y = 6 + Math.floor(i / 3) * ph;
+    c.draw(ankle.draw(step), x, y);
+    text(c, `step ${step}`, x + 91, y + 6, INK, 2);
+    text(c, label, x + 8, y + AH + 6, DIM);
+  });
+  savePng(dir + 'ankle-steps.png', c, 4);
+}
+{ // Every section, fully injured and fully healed
+  const { SECTIONS } = await import('../data/sections.js');
+  const pw = AW * 2 + 14, ph = AH + 22, c = new Canvas(pw * 3 + 10, ph * 4 + 6); c.data.fill(BG);
+  for (const [i, s] of SECTIONS.entries()) {
+    const { draw } = await import(`../art/${s.art}.js`), x = 10 + (i % 3) * pw, y = 16 + Math.floor(i / 3) * ph;
+    text(c, s.name, x, y - 9, INK);
+    c.draw(draw(0), x, y); c.draw(draw(24), x + AW + 2, y);
+  }
+  savePng(dir + 'all-sections.png', c, 2);
+}

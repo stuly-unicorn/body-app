@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Body</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a1122">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Body">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="preload" href="fonts/body-pixel.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="home">
+  <div id="test-bar" class="test-bar" hidden>
+    <span>Test mode</span>
+    <button type="button" id="week-back" aria-label="Previous week">&lt;</button>
+    <button type="button" id="week-on" aria-label="Next week">&gt;</button>
+    <button type="button" id="test-stop">Leave</button>
+  </div>
+  <header class="top">
+    <div><h1 id="week"></h1><p id="dates"></p></div>
+    <button type="button" id="open-settings" class="plain">Settings</button>
+  </header>
+  <p id="notice" class="notice" hidden></p>
+  <div id="stage" class="stage">
+    <span class="lead" id="lead-left" aria-hidden="true">R</span>
+    <canvas id="body" role="img" aria-label="Body map. Use the list of sections to open one."></canvas>
+    <span class="lead" id="lead-right" aria-hidden="true">L</span>
+  </div>
+  <div class="switch" id="views" role="group" aria-label="Side of the body">
+    <button type="button" data-view="front">Front</button><button type="button" data-view="back">Back</button>
+  </div>
+  <nav id="section-list" class="for-readers" aria-label="Sections"></nav>
+  <p id="status" class="status" aria-live="polite"></p>
+  <button type="button" id="main-action" class="big"></button>
+</main>
+
+<dialog id="section" class="sheet" aria-labelledby="section-name">
+  <header class="sheet-top"><h2 id="section-name"></h2><button type="button" class="plain" data-close>Close</button></header>
+  <div class="scroll">
+    <div class="switch" id="sides" role="group" aria-label="Left or right"><button type="button" data-side="left">Left</button><button type="button" data-side="right">Right</button></div>
+    <canvas id="closeup" class="closeup" role="img"></canvas>
+    <p id="section-step" class="step"></p>
+    <div id="section-bar" class="bars" aria-hidden="true"></div>
+    <p id="section-text"></p>
+    <p id="section-week" class="dim"></p>
+    <label id="jump" class="jump" hidden>Jump to step <output id="jump-value"></output><input type="range" id="jump-range" min="0" max="48" step="1"></label>
+    <button type="button" id="section-injury" class="plain quiet"></button>
+  </div>
+  <footer><button type="button" id="section-log" class="big"></button></footer>
+</dialog>
+
+<dialog id="log" class="sheet" aria-labelledby="log-title">
+  <header class="sheet-top"><h2 id="log-title">Log a session</h2><button type="button" class="plain" data-close>Cancel</button></header>
+  <form id="log-form" class="scroll"><p class="dim">Pick everything you worked on. Both sides are picked together.</p><div id="log-rows"></div></form>
+  <footer><button type="submit" form="log-form" id="log-save" class="big"></button></footer>
+</dialog>
+
+<dialog id="reveal" class="sheet reveal" aria-labelledby="reveal-title">
+  <div class="reveal-body">
+    <p id="reveal-who" class="dim"></p>
+    <canvas id="reveal-art" class="closeup" role="img" aria-label="The upgrade"></canvas>
+    <h2 id="reveal-title"></h2>
+    <div id="reveal-bar" class="bars" aria-hidden="true"></div>
+    <p id="reveal-text"></p>
+  </div>
+  <footer><button type="button" id="reveal-next" class="big"></button></footer>
+</dialog>
+
+<dialog id="settings" class="sheet" aria-labelledby="settings-title">
+  <header class="sheet-top"><h2 id="settings-title">Settings</h2><button type="button" class="plain" data-close>Done</button></header>
+  <div class="scroll">
+    <section>
+      <h3>Levels</h3>
+      <p class="dim">How is each section today?</p>
+      <div class="levels-head" aria-hidden="true"><span>Injured</span><span>Weak</span><span>Tight</span><span>Good</span></div>
+      <div id="levels"></div>
+    </section>
+    <section>
+      <h3>Last session</h3>
+      <p id="last-session"></p>
+      <button type="button" id="undo-session" class="mid">Undo last session</button>
+    </section>
+    <section>
+      <h3>Backup</h3>
+      <p>Your progress is stored only on this phone. Save a backup file now and then, somewhere like iCloud Drive.</p>
+      <p id="last-backup" class="dim"></p>
+      <div class="pair"><button type="button" id="backup-save" class="mid">Save a backup</button><button type="button" id="backup-load" class="mid">Restore a backup</button></div>
+      <input type="file" id="backup-file" accept=".json,application/json" hidden>
+    </section>
+    <section id="test-section" hidden>
+      <h3>Test mode</h3>
+      <p>Works on a copy of your progress. Change the week, jump to any step, and log as much as you like. Leaving throws the copy away.</p>
+      <button type="button" id="test-start" class="mid">Start test mode</button>
+    </section>
+    <button type="button" id="version" class="plain quiet">Version 1.0</button>
+  </div>
+</dialog>
+
+<dialog id="ask" class="ask" aria-labelledby="ask-title">
+  <h2 id="ask-title"></h2><p id="ask-text"></p>
+  <div class="pair"><button type="button" id="ask-no" class="mid"></button><button type="button" id="ask-yes" class="mid strong"></button></div>
+</dialog>
+<noscript>This app needs JavaScript.</noscript>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

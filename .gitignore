@@ -1,0 +1,9 @@
+# Personal notes stay on this computer
+body-app-brief.md
+version-1-plan.md
+# Backups of real progress
+body-backup-*.json
+# This computer only
+.DS_Store
+.claude/
+node_modules/

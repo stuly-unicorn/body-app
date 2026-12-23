@@ -1,0 +1,120 @@
+// Puts pixel pictures on the screen and plays the weekly upgrade animations.
+import { Canvas, hex, noise } from '../art/pixel.js';
+
+export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const FPS = 14; // chunky on purpose, like the art
+
+export function blit(el, canvas) {
+  if (el.width !== canvas.w || el.height !== canvas.h) { el.width = canvas.w; el.height = canvas.h; }
+  const ctx = el.getContext('2d'), img = ctx.createImageData(canvas.w, canvas.h), out = new Uint32Array(img.data.buffer);
+  for (let i = 0; i < out.length; i++) { const c = canvas.data[i]; if (c >= 0) out[i] = 0xff000000 | ((c & 255) << 16) | (c & 0xff00) | (c >> 16); }
+  ctx.putImageData(img, 0, 0);
+}
+
+// Largest size that fits where every art pixel covers a whole number of screen pixels, so nothing looks uneven.
+export function fit(el, w, h, maxW, maxH) {
+  const dpr = window.devicePixelRatio || 1, scale = Math.max(1, Math.floor(Math.min(maxW / w, maxH / h) * dpr)) / dpr;
+  el.style.width = `${w * scale}px`; el.style.height = `${h * scale}px`;
+}
+
+export function loop(fn, fps = FPS) {
+  let id, last = -1, start;
+  const tick = (now) => {
+    start ??= now;
+    const frame = Math.floor(((now - start) / 1000) * fps);
+    if (frame !== last) { last = frame; if (fn(frame, (now - start) / 1000) === false) return; }
+    id = requestAnimationFrame(tick);
+  };
+  id = requestAnimationFrame(tick);
+  return () => cancelAnimationFrame(id);
+}
+
+const SPARK = {
+  cool: ['#bfe9ff', '#7fc4f0', '#ffffff'], knit: ['#ffe6da', '#f6bcb2', '#ff8d86'], gold: ['#fff7cf', '#ffe06a', '#f2b824'],
+  free: ['#fffdf5', '#cfc8bd', '#a59fa3'], move: ['#ecfbff', '#8fc0d6', '#ffffff'], color: ['#ffb8a4', '#f0a08a', '#ffffff'],
+  power: ['#ffffff', '#93f5ff', '#25cdea'], bonus: ['#ffffff', '#fff7cf', '#93f5ff'],
+};
+for (const k in SPARK) SPARK[k] = SPARK[k].map(hex);
+
+const dot = (c, x, y, color) => { if (x >= 1 && y >= 1 && x < c.w - 1 && y < c.h - 1) c.set(x, y, color); };
+function star(c, x, y, size, [bright, mid]) {
+  dot(c, x, y, bright);
+  if (size > 1) for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) dot(c, x + i, y + j, mid);
+  if (size > 2) for (const [i, j] of [[2, 0], [-2, 0], [0, 2], [0, -2]]) dot(c, x + i, y + j, mid);
+}
+
+// Sparks while the change happens. t runs 0 to 1.
+function sparks(c, { kind, points }, t) {
+  const colors = SPARK[kind];
+  for (let i = 0; i < 26; i++) {
+    const born = noise(i, 1, 4) * 0.8, age = (t - born) / 0.28;
+    if (age < 0 || age > 1) continue;
+    const [px, py] = points[Math.floor(noise(i, 2, 4) * points.length)], a = noise(i, 3, 4) * Math.PI * 2, color = colors[i % 3];
+    if (kind === 'cool') { // steam lifting off
+      const x = px + Math.cos(a) * 12 + Math.sin(age * 6 + i) * 2, y = py + Math.sin(a) * 8 - age * 26;
+      dot(c, x, y, color); if (age < 0.6) dot(c, x + 1, y, color); if (age < 0.4) dot(c, x, y + 1, color);
+    } else if (kind === 'free') { // scraps falling
+      const x = px + Math.cos(a) * (6 + age * 22), y = py + Math.sin(a) * 6 + age * age * 40;
+      dot(c, x, y, color); dot(c, x + 1, y + (i % 2), color); dot(c, x + 2, y, color);
+    } else if (kind === 'move') { // motion streaks
+      const x = px + Math.cos(a) * 14, y = py + Math.sin(a) * 14 - age * 6;
+      for (let k = 0; k < 4 - age * 3; k++) dot(c, x + k, y, color);
+    } else { // sparks thrown outward
+      const r = 3 + age * (kind === 'power' ? 34 : 18);
+      star(c, px + Math.cos(a) * r, py + Math.sin(a) * r, age < 0.35 ? 2 : 1, [color, colors[1]]);
+    }
+  }
+}
+export function twinkle(c, pixels, frame, count = 5, colors = SPARK.bonus) {
+  for (let i = 0; i < count; i++) {
+    const beat = frame + i * 5, turn = Math.floor(beat / 12), phase = beat % 12;
+    if (phase > 6) continue;
+    const [x, y] = pixels[Math.floor(noise(i, turn, 8) * pixels.length)];
+    star(c, x, y, [1, 2, 3, 3, 2, 1, 1][phase], colors);
+  }
+}
+const copy = (c) => { const n = new Canvas(c.w, c.h); n.data.set(c.data); return n; };
+const solid = (c) => { const p = []; for (let i = 0; i < c.data.length; i++) if (c.data[i] >= 0) p.push([i % c.w, Math.floor(i / c.w)]); return p; };
+
+// Plays one upgrade: hold on "before", let the change happen, flash exactly the pixels that changed, then settle.
+// Returns a function that stops it. onDone runs once, when the new picture is in place.
+export function playUpgrade(el, pic, { from, to, bonus = false, big = false, onDone }) {
+  const after = pic.draw(to), before = pic.draw(from), focus = bonus ? null : pic.focus(to);
+  el.classList.toggle('mirror', pic.mirror);
+  if (calm()) { blit(el, after); onDone?.(); return () => {}; }
+  const hold = bonus ? 0.2 : 0.7, change = bonus ? 0 : 1.9, flash = big ? 0.5 : 0.3;
+  const diff = []; for (let i = 0; i < after.data.length; i++) if (after.data[i] !== before.data[i] && after.data[i] >= 0) diff.push(i);
+  const lit = solid(after), white = hex('#ffffff'), tint = SPARK[bonus ? 'bonus' : focus.kind][1];
+  let finished = false;
+  blit(el, before);
+  return loop((frame, t) => {
+    let c;
+    if (t < hold) c = before;
+    else if (t < hold + change) {
+      const p = (t - hold) / change, ease = p * p * (3 - 2 * p);
+      c = copy(to - from === 1 ? pic.draw(from + ease) : p < 0.5 ? before : after);
+      sparks(c, focus, p);
+    } else {
+      if (!finished) { finished = true; onDone?.(); }
+      const s = t - hold - change;
+      c = copy(after);
+      if (s < flash) for (const i of big ? lit.map(([x, y]) => y * c.w + x) : diff) c.data[i] = Math.floor(s * FPS) % 2 ? tint : white;
+      else if (s < 2.6 || bonus || big) twinkle(c, lit, frame, bonus || big ? 9 : 4, bonus ? SPARK.bonus : [white, tint]);
+    }
+    blit(el, c);
+  });
+}
+
+// Quiet life for a picture that is just being looked at: sore areas throb, bonus weeks sparkle.
+export function idle(el, pic, step, { shine = 0 } = {}) {
+  el.classList.toggle('mirror', pic.mirror);
+  const still = pic.draw(step), lit = solid(still);
+  blit(el, still);
+  if (calm() || (step >= 6 && !shine)) return () => {};
+  const beat = step < 6 ? Array.from({ length: 8 }, (_, i) => pic.draw(step, { pulse: 1 + Math.sin((i / 8) * Math.PI * 2) * 0.22 })) : [still];
+  return loop((frame) => {
+    const c = copy(beat[frame % beat.length]);
+    if (shine) twinkle(c, lit, frame, Math.min(9, 3 * shine));
+    blit(el, c);
+  }, 7);
+}
