@@ -308,6 +308,7 @@ function renderSettings() {
   $('backup-save').disabled = $('backup-load').disabled = store.testing;
   $('test-start').disabled = store.testing;
   if (store.testing) $('test-section').hidden = false;
+  $('screen-info').textContent = `Screen ${screen.width} x ${screen.height}, window ${innerWidth} x ${innerHeight}, app ends at ${Math.round($('home').getBoundingClientRect().bottom)}${standalone ? ', Home Screen' : ', browser'}`;
 }
 $('undo-session').onclick = async () => {
   const last = R.lastSession(store.events);
@@ -348,9 +349,23 @@ const standalone = matchMedia('(display-mode: standalone)').matches || navigator
 if (store.damaged) { $('notice').hidden = false; $('notice').textContent = 'Your saved progress could not be read, so this is a fresh start. Restore a backup in Settings if you have one.'; }
 else if (iphone && !standalone) { $('notice').hidden = false; $('notice').textContent = 'Add this to your Home Screen first: tap Share, then Add to Home Screen. Progress saved here in Safari does not move over.'; }
 
+// Home Screen apps on iPhone can start with a wrong screen height (see style.css). Growing the page by one pixel
+// for one frame makes the phone measure again.
+if (standalone) document.documentElement.classList.add('installed');
+function remeasure() {
+  if (!standalone || !iphone) return;
+  const root = document.documentElement;
+  root.style.height = 'calc(var(--screen) + 1px)';
+  requestAnimationFrame(() => requestAnimationFrame(() => { root.style.height = ''; }));
+}
+remeasure();
+for (const ms of [400, 1200]) setTimeout(remeasure, ms);
+addEventListener('pageshow', remeasure);
+new ResizeObserver(() => renderBody()).observe($('stage'));
+
 let width = 0;
 addEventListener('resize', () => { if (innerWidth !== width || !$('section').open) { width = innerWidth; render(); } });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); }); // the week may have changed while the app was asleep
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { remeasure(); render(); } }); // the week may have changed while the app was asleep
 navigator.storage?.persist?.();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch((e) => console.error('Offline use is not available', e));
 
