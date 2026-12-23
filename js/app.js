@@ -12,7 +12,8 @@ import { openStore } from './store.js';
 import { loadArt, picture, drawSport, sportChange } from './pictures.js';
 import { drawSportsLogo } from '../art/kit.js';
 import { BELTS } from '../art/jiujitsu.js';
-import { blit, fit, loop, idle, cycle, playUpgrade, twinkle, calm } from './stage.js';
+import { blit, show, fit, loop, idle, cycle, playUpgrade, scanIn, twinkle, calm } from './stage.js';
+import { glowing } from '../art/scan.js';
 import { drawBody, bodyHit, bodyPlace, bodyOutline, bodyArea, bodyRows, stepColors, W as BODY_W, H as BODY_H } from '../art/body.js';
 import { hex } from '../art/pixel.js';
 import { W, H } from '../art/tissue.js';
@@ -87,7 +88,7 @@ function renderBody() {
   });
   drawLines(scale);
   const step = (id, side) => now[side ? `${id}.${side}` : id]?.step;
-  const still = drawBody(view, (id, side) => stepColors(step(id, side)));
+  const still = glowing(drawBody(view, (id, side) => stepColors(step(id, side))), 8);
   const places = PARTS.map((part) => ({ part, place: bodyPlace(view, sectionOf(part).id, sideOf(part)) })).filter((p) => p.place);
   const due = w >= 1 ? places.filter(({ part }) => now[part] && !Body.sessionsIn(now[part], w)) : [];
   const shiny = places.filter(({ part }) => Body.sessionsIn(now[part], w) > 1);
@@ -182,9 +183,9 @@ $('undo').onclick = () => { const last = Log.lastEntered(store.events); if (last
 
 // ---- one section --------------------------------------------------------------
 
-let open = null, stopCloseup = () => {};
-function openSection(part) { open = part; $('section').showModal(); $('section').querySelector('.scroll').scrollTop = 0; renderSection(); }
-whenClosed('section', () => { stopCloseup(); open = null; });
+let open = null, stopCloseup = () => {}, scanNext = false; // scanNext: the section was just opened, so scan it once
+function openSection(part) { open = part; scanNext = true; $('section').showModal(); $('section').querySelector('.scroll').scrollTop = 0; renderSection(); }
+whenClosed('section', () => { stopCloseup(); stopCloseup = () => {}; open = null; scanNext = false; });
 
 function bars(box, step, fresh) {
   box.replaceChildren(...[0, Body.HEAL].map((base) => el('div', {}, ...Array.from({ length: 24 }, (_, i) => {
@@ -203,9 +204,14 @@ function renderSection() {
   stopCloseup();
   fit(canvas, W, H, ...artRoom(430));
   canvas.setAttribute('aria-label', `${partName(part)}, ${p ? stepName(p.step) : 'level not set'}`);
-  if (p && pic.moves?.(p.step)) { canvas.classList.toggle('mirror', pic.mirror); stopCloseup = cycle(canvas, 24, (t) => pic.draw(p.step, { t }), 9); }
-  else if (p) stopCloseup = idle(canvas, pic, p.step, { shine: Math.max(0, Body.sessionsIn(p, w) - 1) });
-  else { canvas.classList.toggle('mirror', pic.mirror); blit(canvas, pic.draw(section.art ? Body.HEAL : null)); }
+  const settle = () => {
+    if (pic.moves?.(p.step)) { canvas.classList.toggle('mirror', pic.mirror); stopCloseup = cycle(canvas, 24, (t) => pic.draw(p.step, { t }), 9); }
+    else stopCloseup = idle(canvas, pic, p.step, { shine: Math.max(0, Body.sessionsIn(p, w) - 1) });
+  };
+  if (!p) { canvas.classList.toggle('mirror', pic.mirror); show(canvas, pic.draw(section.art ? Body.HEAL : null)); }
+  else if (scanNext && pic.surface) stopCloseup = scanIn(canvas, pic, p.step, stepColors(p.step), settle);
+  else settle();
+  scanNext = false;
 
   $('section-step').textContent = p ? stepName(p.step) : 'No level yet';
   bars($('section-bar'), p?.step ?? 0);
@@ -268,7 +274,7 @@ function renderLungs() {
   const breathe = () => { stopLungs = cycle(canvas, 44, (t) => LungArt.draw(l.level, { air: l.air, breath: (1 - Math.cos(t * Math.PI * 2)) / 2, spin: t })); };
   if (seenLevel !== null && seenLevel > l.level && !calm()) { // they slipped since the last visit: show it, gently
     const from = seenLevel;
-    stopLungs = loop((_, t) => { const p = Math.min(1, t / 2.4); blit(canvas, LungArt.draw(from + (l.level - from) * p, { air: l.air })); if (p === 1) { breathe(); return false; } }, 12);
+    stopLungs = loop((_, t) => { const p = Math.min(1, t / 2.4); show(canvas, LungArt.draw(from + (l.level - from) * p, { air: l.air })); if (p === 1) { breathe(); return false; } }, 12);
   } else breathe();
   seenLevel = null; store.noteLungsSeen(l.level);
 
@@ -356,7 +362,7 @@ function renderSports() {
       el('p', {}, el('span', { textContent: `${about.parts.name}: ${next(about.parts.sizes, s.parts, s.special, (n) => `${n} ${about.parts.kind} sessions`)}` }), pips(s.parts)),
     ] : []));
     p.jump.hidden = !store.testing; p.range.value = s.level; p.out.textContent = s.level;
-    blit(p.canvas, drawSport(about.id, s.level, look));
+    show(p.canvas, drawSport(about.id, s.level, look));
     p.play = () => (s.level ? cycle(p.canvas, 24, (t) => drawSport(about.id, s.level, look, t), 9) : () => {});
   });
   wakeSport();
@@ -655,3 +661,7 @@ if ('serviceWorker' in navigator) {
 render();
 await loadArt();
 if ($('section').open) renderSection();
+if (store.split) { // said once, right after the update that split the sections
+  let kept = true; try { store.keepUpgrade(); } catch { kept = false; }
+  if (kept && !document.querySelector('dialog[open]')) ask({ title: 'Your body has 16 sections now', text: 'Biceps, elbows, quads, hamstrings, glutes and calves each have their own. They start at the level the old section had, with this week\'s sessions included. You can change them in Settings.', yes: 'OK' });
+}

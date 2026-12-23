@@ -2,10 +2,11 @@
 
 Each section has one close-up picture in `art/<section id>.js` and 24 short lines of text in `data/steps/<section id>.js`.
 `art/ankles.js` is the finished example. `samples/ankle-steps.png` shows the approved look.
+Newer sections, such as `art/calves.js`, only describe their own anatomy. Everything they share is in `art/section.js`, so start there for a new one.
 
 ## The picture
 
-- X-ray view on a dark navy film, 148 x 152 pixels, transparent background. Use the helpers and colors in `art/tissue.js`. Do not invent new palettes.
+- X-ray view on a near-black film, 148 x 152 pixels, transparent background. Use the helpers and colors in `art/tissue.js`. Do not invent new palettes.
 - The body part fills the frame and may run off the edges. Nothing important in the outer 4 pixels.
 - Back to front: skin fill, heat and bruises under the bone, muscles and bones, cracks, torn tissue, heat again at 0.34, skin outline, tape or bandage.
 - Light comes from the top left. Every shape has a dark outline. Bones are ivory, muscle is red, tendon is pale pink, cartilage is pale blue.
@@ -26,6 +27,11 @@ Each section has one close-up picture in `art/<section id>.js` and 24 short line
 - Each step is a weekly reward, so each one must be easy to see. Put sore areas and tears where bones do not hide them.
 - Muscles start grayed out (`dull` about 0.35) and return to full color somewhere in steps 19-24.
 - Steps above 24 show the healed picture. Titanium is drawn on top of it in `art/titanium.js`: plates on bones, then carbon fiber, then the power system.
+
+## The muscle picture
+
+- `surface(step, colors)` shows the same part from the same side as muscle, in the color of its level. Opening a section starts on it, and a scan line turns it into the X-ray (`art/scan.js`).
+- It must fill exactly the same outline as the X-ray, bandages included. Build it with `surfaceOf` or `section` from `art/section.js`.
 
 ## The file
 

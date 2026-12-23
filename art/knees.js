@@ -1,5 +1,6 @@
 // X-ray view of the right knee from the outer side, slightly bent, front of the body to the right.
 import { Canvas, mix, noise, paint, shade } from './pixel.js';
+import { surfaceOf } from './section.js';
 import { W, H, C, B, L, join, done, amount, lerp, mixRamp, layer, skinFill, skinEdge, heat, bruise, bone, strap, band, fan, tearPoints, wrap } from './tissue.js';
 
 // ---- anatomy -----------------------------------------------------------
@@ -76,6 +77,11 @@ function bandage(canvas, skin, step) {
       canvas.set(x, y, mix(under < 0 ? C.flesh : under, C.gauze[Math.max(1, 1 + tone - ((x + y * 2) % 5 === 0 ? 1 : 0))], 0.86));
     }
   }
+  const hang = amount(step, 23) * (1 - amount(step, 24));
+  if (hang > 0.15) { // the loose end hangs from wherever the last turn now stops
+    const [[ax, ay], [bx, by]] = WRAPS[1], t = Math.min(1 - amount(step, 24), 0.9), x = lerp(ax, bx, t), y = lerp(ay, by, t);
+    strap(canvas, [[x - 1, y], [x + 8 * hang, y + 4], [x + 7 * hang, y + 5 + 12 * hang], [x + 13 * hang, y + 7 + 22 * hang]], 2.4, C.gauze, 9);
+  }
 }
 
 const RAW = C.cartilage.map((c, i) => mix(c, C.torn[Math.min(3, i)], [0.6, 0.35, 0.3, 0.28, 0.3][i])); // cloudy and sore
@@ -148,11 +154,6 @@ export function draw(step, { pulse = 1 } = {}) {
 
   // 7. Knee wrap above and below the joint: comes loose at step 23, gone at step 24.
   bandage(canvas, skin, step);
-  const hang = amount(step, 23) * (1 - amount(step, 24));
-  if (hang > 0.15) { // the loose end hangs from wherever the last turn now stops
-    const [[ax, ay], [bx, by]] = WRAPS[1], t = Math.min(1 - amount(step, 24), 0.9), x = lerp(ax, bx, t), y = lerp(ay, by, t);
-    strap(canvas, [[x - 1, y], [x + 8 * hang, y + 4], [x + 7 * hang, y + 5 + 12 * hang], [x + 13 * hang, y + 7 + 22 * hang]], 2.4, C.gauze, 9);
-  }
   return canvas;
 }
 
@@ -165,3 +166,27 @@ export function focus(step) {
   if (step === 23) return { kind: 'free', points: [[40, 22], [80, 16], [40, 128], [70, 134]] };
   return { kind: 'color', points: [[32, 18], [90, 14], [30, 112], [40, 60]] };
 }
+
+// ---- the muscle picture, which the scan sweep starts from --------------------------------
+
+const homeAt = (step) => 1 - done(step, 21, 22) / 2;
+const kneeSkin = (step) => legShape(1 - amount(step, 5), 1 - amount(step, 6), homeAt(step));
+export const surface = surfaceOf({
+  skinAt: kneeSkin,
+  dress: (c, step) => bandage(c, kneeSkin(step), step),
+  muscles(c, m) {
+    const at = kneecap(homeAt(m.step)), end = at([0, 11]), top = at([-1, -12]);
+    m.flesh(B([[56, 36], [92, 40], [106, 62], [100, 104], [84, 118], [58, 116], [48, 92], [50, 62]]), 80, m.deep);
+    m.flesh(B([[50, 62], [56, 76], [52, 98], [46, 118], [40, 140], [32, 180], [8, 180], [13, 132], [21, 109], [34, 88]]), 106);
+    m.flesh(B([[52, 112], [62, 116], [63, 138], [52, 180], [32, 180], [42, 142], [47, 122]]), 104);
+    m.flesh(B([[64, 114], [84, 112], [93, 120], [88, 138], [76, 180], [54, 180], [61, 146], [65, 128]]), 106);
+    m.flesh(B([[52, -28], [96, -28], [102, 8], [110, 28], [top[0] + 3, top[1] + 2], [top[0] - 6, top[1] + 4], [92, 38], [76, 28], [64, 12], [56, -6]]), 66);
+    m.flesh(B([[13, -28], [44, -28], [48, 12], [49, 42], [50, 74], [52, 102], [46, 105], [42, 80], [33, 54], [25, 34], [17, 6]]), 78);
+    m.tendon([[46, 62], [48, 82], [49.5, 102]], 2.4, 6, m.pale);
+    m.tendon([[54, -26], [62, 14], [74, 54], [89, 98]], 3.6, 4, m.pale); // the long band down the outer thigh
+    m.bone(B([[45, 103], [50, 100], [56, 104], [56, 112], [50, 117], [44, 112]]), 4);
+    m.bone(B([[86, 108], [94, 110], [95, 119], [88, 123], [82, 116]]), 4);
+    m.tendon([end, [91, 116]], 3.6, 5, m.pale);
+    m.bone(B(PATELLA.map(at)), 6);
+  },
+});

@@ -5,6 +5,7 @@ import { drawBody, bodyPlace, stepColors, LEVELS } from '../art/body.js';
 import { SECTIONS, sectionOf, sideOf } from '../data/sections.js';
 import { HEAL, EVOLVE } from './body-rules.js';
 import { titanium, changes } from '../art/titanium.js';
+import { FILM } from '../art/scan.js';
 import * as jiujitsu from '../art/jiujitsu.js';
 import * as running from '../art/running.js';
 import * as swimming from '../art/swimming.js';
@@ -16,8 +17,7 @@ export const loadArt = () => Promise.all(SECTIONS.filter((s) => s.art).map(async
   try { art[s.id] = await import(`../art/${s.art}.js`); } catch (e) { console.error(`Could not load the ${s.name} picture`, e); }
 }));
 
-const NIGHT = hex('#0f1a33');
-const quiet = LEVELS.unset.map((c) => mix(c, NIGHT, 0.45));
+const quiet = LEVELS.unset.map((c) => mix(c, FILM, 0.45));
 
 export function picture(part) {
   const section = sectionOf(part), side = sideOf(part), close = art[section.id];
@@ -25,7 +25,7 @@ export function picture(part) {
     // Titanium steps: whole steps only. While one is being earned, the old picture turns into the new one pixel by pixel.
     const metal = (step, t) => (titanium[section.id] ? titanium[section.id](close.draw(HEAL), step, { t }) : close.draw(step));
     return {
-      w: W, h: H, mirror: side === 'left', moves: (step) => Boolean(titanium[section.id]) && step > HEAL + 16,
+      w: W, h: H, mirror: side === 'left', surface: close.surface, moves: (step) => Boolean(titanium[section.id]) && step > HEAL + 16,
       draw(step, { t = 0.1, ...options } = {}) {
         if (step <= HEAL || (!section.titanium && Number.isInteger(step))) { const c = close.draw(Math.min(step, HEAL), options); if (step > HEAL) energize(c, (step - HEAL) / EVOLVE); return c; }
         if (!section.titanium) { const c = close.draw(HEAL, options); energize(c, (step - HEAL) / EVOLVE); return c; }
@@ -64,7 +64,7 @@ function dissolve(a, b, p) {
 // ---- sports ----------------------------------------------------------------
 
 const sports = { jiujitsu, running, swimming, cycling };
-const SHADOW = hex('#0d1830'), EDGE = hex('#2a4478'), GRIME = hex('#7a6a50'), RUST = hex('#8a4a26'), WEB = hex('#c4cbd6');
+const SHADOW = hex('#060a12'), EDGE = hex('#27557f'), GRIME = hex('#7a6a50'), RUST = hex('#8a4a26'), WEB = hex('#c4cbd6');
 
 // A sport nobody has started yet: only its outline, waiting in the dark.
 function asleep(c) {

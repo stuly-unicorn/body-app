@@ -1,7 +1,8 @@
 // X-ray view of the upper back from behind, from the base of the neck to below the shoulder blades.
 // Steps 1-6 calm it down, 7-18 re-knit four sheets of muscle, 19-23 straighten the slumped spine and shoulders, 24 brings the color back.
 import { Canvas, fill, paint, curve, mix, noise } from './pixel.js';
-import { W, H, C, B, join, done, amount, lerp, layer, skinFill, skinEdge, heat, bruise, bone, fan, tearPoints } from './tissue.js';
+import { surfaceOf } from './section.js';
+import { W, H, C, B, O, join, done, amount, lerp, layer, skinFill, skinEdge, heat, bruise, bone, fan, tearPoints } from './tissue.js';
 
 const MID = 74, PITCH = 12.4, LEVELS = Array.from({ length: 14 }, (_, i) => -5 + i * PITCH); // C6 at the top, then C7, T1 ... T12
 const flip = (pts) => pts.map(([x, y]) => [2 * MID - x, y]);
@@ -157,3 +158,20 @@ export function focus(step) {
 
 // Shapes other pictures build on, such as the titanium upgrades.
 export const shapes = { flip, onSide, LEVELS, BLADE, RIDGE, ARCH, SPIKE, rib, muscles: SHEETS.map((_, i) => attached(i, slumpAt(24))), skin: () => skinShape(slumpAt(24), 0, 0) };
+
+// ---- the muscle picture, which the scan sweep starts from --------------------------------
+
+export const surface = surfaceOf({
+  skinAt: (step) => skinShape(slumpAt(step), 1 - amount(step, 5), 1 - amount(step, 6)),
+  muscles(c, m) {
+    const s = slumpAt(m.step), both = (pts, angle, look) => [-1, 1].forEach((k) => m.flesh(B(hang(s, k, onSide(k, pts)).map(([x, y]) => [x + (near(x) > 0.99 && k < 0 ? s.droop * 0.6 : 0), y])), k > 0 ? angle : 180 - angle, look));
+    both([[74, 60], [104, 60], [112, 100], [100, 130], [74, 170]], 60, m.deep);
+    both([[76, 180], [80, 146], [92, 110], [105, 99], [119, 107], [137, 99], [153, 87], [166, 100], [170, 180]], 142);
+    both([[110, 88], [124, 84], [142, 77], [158, 66], [154, 83], [135, 98], [119, 106], [111, 99]], 156);
+    both([[109, 62], [126, 54], [146, 49], [164, 50], [158, 65], [140, 77], [122, 84], [110, 87], [105, 74]], 20);
+    both([[124, 53], [146, 47], [168, 40], [182, 66], [176, 92], [160, 66], [142, 54]], 40);
+    both([[74.5, -30], [92, -30], [94, 4], [105, 17], [123, 26], [145, 35], [160, 43], [144, 49], [125, 53], [109, 61], [99, 81], [91, 106], [82, 140], [74.5, 160]], 26);
+    [-1, 1].forEach((k) => m.tendon(hang(s, k, onSide(k, [[108, 58], [124, 51], [144, 46], [160, 42]])), 1.7, 3, m.pale)); // the ridge of the shoulder blade
+    for (const y of LEVELS) m.bone(O(MID + push(s, y), y + 1, 2.6, 3.4), 3);
+  },
+});

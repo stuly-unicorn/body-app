@@ -14,10 +14,10 @@ function text(c, str, x, y, color, s = 1) {
   }
   return x;
 }
-const BG = hex('#0a1122'), INK = hex('#dfe8f5'), DIM = hex('#7f97bd'), dir = new URL('.', import.meta.url).pathname;
+const BG = hex('#04060b'), INK = hex('#dfe8f5'), DIM = hex('#7f97bd'), dir = new URL('.', import.meta.url).pathname;
 
 { // Body map with example levels
-  const demo = { neck: 'red', shoulders: 'green', upperBack: 'yellow', chest: 'green', arms: 'orange', hands: 'green', core: 'evolved', lowerBack: 'orange', hips: 'yellow', thighs: 'green', knees: 'red', ankles: 'evolved' };
+  const demo = { neck: 'red', shoulders: 'green', upperBack: 'yellow', chest: 'green', biceps: 'yellow', elbows: 'orange', hands: 'green', core: 'evolved', lowerBack: 'orange', hips: 'yellow', glutes: 'orange', quads: 'green', hamstrings: 'yellow', knees: 'red', calves: 'green', ankles: 'evolved' };
   const c = new Canvas(body.W * 2 + 24, body.H + 46); c.data.fill(BG);
   ['front', 'back'].forEach((view, i) => {
     const x = 8 + i * (body.W + 8);
@@ -43,13 +43,13 @@ const BG = hex('#0a1122'), INK = hex('#dfe8f5'), DIM = hex('#7f97bd'), dir = new
   });
   savePng(dir + 'ankle-steps.png', c, 4);
 }
-{ // Every section, fully injured and fully healed
+{ // Every section: the muscle picture, then the X-ray fully injured and fully healed
   const { SECTIONS } = await import('../data/sections.js');
-  const pw = AW * 2 + 14, ph = AH + 22, c = new Canvas(pw * 3 + 10, ph * 4 + 6); c.data.fill(BG);
+  const pw = AW * 3 + 16, ph = AH + 22, c = new Canvas(pw * 2 + 10, ph * 8 + 6); c.data.fill(BG);
   for (const [i, s] of SECTIONS.entries()) {
-    const { draw } = await import(`../art/${s.art}.js`), x = 10 + (i % 3) * pw, y = 16 + Math.floor(i / 3) * ph;
+    const { draw, surface } = await import(`../art/${s.art}.js`), x = 10 + (i % 2) * pw, y = 16 + Math.floor(i / 2) * ph;
     text(c, s.name, x, y - 9, INK);
-    c.draw(draw(0), x, y); c.draw(draw(24), x + AW + 2, y);
+    c.draw(surface(24, body.stepColors(24)), x, y); c.draw(draw(0), x + AW + 2, y); c.draw(draw(24), x + (AW + 2) * 2, y);
   }
   savePng(dir + 'all-sections.png', c, 2);
 }

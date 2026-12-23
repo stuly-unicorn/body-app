@@ -1,6 +1,7 @@
 // X-ray view of the right shoulder from behind: spine on the left, arm on the right.
 // The four rotator cuff muscles re-knit, then the shoulder blade glides back into place and takes its muscles with it.
 import { Canvas, Mask, fill, paint, path, curve, mix, noise } from './pixel.js';
+import { surfaceOf } from './section.js';
 import { W, H, C, B, L, O, join, done, amount, lerp, layer, skinFill, skinEdge, heat, bruise, bone, fan, tearPoints, wrap } from './tissue.js';
 
 // ---- skin ----------------------------------------------------------------
@@ -176,3 +177,22 @@ export function focus(step) {
   if (step <= 22) return { kind: 'move', points: [[41, 42], [39, 62], [43, 90], [53, 119], [75, 95]].map(pose(1 - (step - 18) / 4).put) };
   return { kind: 'color', points: [[62, 44], [66, 72], [78, 90], [88, 99]] };
 }
+
+// ---- the muscle picture, which the scan sweep starts from --------------------------------
+
+export const surface = surfaceOf({
+  skinAt: (step) => skinShape([1 - amount(step, 5), 1 - amount(step, 6)]),
+  dress(c, step) { const skin = skinShape([1 - amount(step, 5), 1 - amount(step, 6)]); for (const [a, b, off] of TAPE) wrap(c, skin, a, b, 3.2, 1 - amount(step, off)); },
+  muscles(c, m) {
+    m.flesh(B([[30, 90], [44, 62], [62, 54], [100, 84], [100, 110], [60, 122], [30, 118]]), 60, m.deep);
+    m.flesh(B([[104, 104], [112, 98], [122, 116], [132, 110], [137, 128], [141, 180], [107, 180], [104, 140], [102, 118]]), 92); // back of the arm
+    m.flesh(B([[8, 158], [24, 122], [38, 104], [50, 112], [60, 123], [80, 116], [94, 108], [91, 130], [88, 180], [-20, 180], [-20, 160]]), 132);
+    m.flesh(B([[52, 110], [64, 99], [82, 91], [100, 91], [110, 96], [100, 107], [82, 114], [64, 121], [55, 121]]), 158);
+    m.flesh(B([[45, 66], [60, 56], [78, 62], [96, 74], [108, 91], [98, 92], [80, 90], [62, 98], [51, 109], [45, 92]]), 20);
+    m.flesh(B([[-20, -20], [32, -20], [33, -4], [37, 8], [48, 17], [66, 22], [90, 26], [110, 30], [112, 35], [98, 41], [80, 48], [62, 55], [48, 64], [38, 84], [24, 118], [9, 156], [-20, 170]]), 28);
+    m.flesh(B([[64, 55], [84, 46], [100, 39], [110, 46], [119, 70], [124, 98], [127, 121], [119, 111], [108, 91], [94, 74], [78, 62]]), 48);
+    m.flesh(B([[101, 38], [114, 30], [126, 36], [134, 49], [137, 66], [136, 88], [132, 108], [127, 122], [124, 98], [119, 70], [111, 47]]), 74);
+    m.tendon([[56, 57], [76, 49], [94, 41], [110, 33]], 2, 3, m.pale); // the bony ridge
+    for (const y of LEVELS) m.bone(O(5, y + 3, 4.4, 3), 3);
+  },
+});

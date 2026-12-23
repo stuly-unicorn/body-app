@@ -15,7 +15,7 @@ const BONE = ramp('#1f1a14', '#8d8168', '#c8bc9c', '#ece4cc', '#fffdf2'), MOUTH 
 const NIGHT = ramp('#000000', '#07090f', '#10151f', '#1d2634', '#46566e'), DARK = ramp('#04050a', '#171c2a', '#2b3446', '#47536a', '#8c9bb2'), EYE = ramp('#3a1200', '#c95a00', '#ffb000', '#ffe45c', '#fffbd0'), RAGE = ramp('#2a0006', '#a8001c', '#ff2038', '#ff7a5c', '#ffe0c0');
 
 function mats(c, stage) { // a dim training room: wall, then mats in perspective, with a red glow behind the snake
-  for (let y = 0; y < 108; y++) for (let x = 0; x < W; x++) c.set(x, y, y < 78 ? hex('#0a1122') : hex('#0d1730'));
+  for (let y = 0; y < 108; y++) for (let x = 0; x < W; x++) c.set(x, y, y < 78 ? hex('#05080e') : hex('#0a1220'));
   for (let x = 0; x < W; x++) { c.set(x, 78, hex('#1c2f55')); c.set(x, 107, hex('#060b16')); }
   for (let x = 6; x < W; x += 34) for (let y = 79; y < 107; y++) c.set(x, y, hex('#0a1226'));
   const a = [hex('#1d2f58'), hex('#22386a'), hex('#5a1624'), hex('#2a0d18')][stage - 1], b = mix(a, 0, 0.25);

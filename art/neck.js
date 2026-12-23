@@ -1,6 +1,7 @@
 // X-ray view of the neck from the side, facing right. The head is cropped at the top.
 // Steps 1-6 calm it down, 7-18 re-knit four muscles, 19-22 click the vertebrae back into their curve, 23-24 bring the color back.
 import { Canvas, fill, paint, curve, line, mix, noise } from './pixel.js';
+import { surfaceOf } from './section.js';
 import { W, H, C, B, L, O, join, done, amount, lerp, layer, skinFill, skinEdge, heat, bruise, bone, fan, tearPoints } from './tissue.js';
 
 // ---- skin ----------------------------------------------------------------
@@ -159,3 +160,21 @@ export function focus(step) {
   if (step <= 22) return { kind: 'move', points: SPINE.filter((v) => v.step === step).flatMap((v) => place(v.good, [[6, 0], [-14, 2]])) };
   return { kind: 'color', points: step === 23 ? [[88, 62], [90, 86], [48, 64], [48, 84]] : [[74, 50], [91, 92], [35, 60], [30, 96]] };
 }
+
+// ---- the muscle picture, which the scan sweep starts from --------------------------------
+
+export const surface = surfaceOf({
+  skinAt: (step) => skinShape(1 - amount(step, 5), 1 - amount(step, 6)),
+  muscles(c, m) {
+    m.flesh(B([[34, 22], [92, 38], [103, 60], [99, 90], [106, 124], [66, 146], [30, 140], [34, 90]]), 82, m.deep);
+    m.flesh(B([[52, 158], [72, 146], [94, 138], [112, 134], [128, 142], [146, 160], [150, 176], [40, 176]]), 24);
+    m.flesh(B([[36, 20], [52, 24], [62, 32], [70, 54], [74, 82], [68, 108], [54, 132], [42, 130], [40, 92], [40, 54]]), 78);
+    m.flesh(B([[58, 60], [68, 64], [80, 88], [82, 112], [76, 132], [62, 140], [64, 116], [64, 86]]), 74);
+    m.flesh(B([[25, 16], [36, 19], [40, 54], [39, 92], [42, 126], [54, 150], [58, 190], [-40, 190], [-14, 121], [2, 113], [17, 102], [26, 87], [30, 70], [30, 52], [28, 34]]), 80);
+    m.flesh(B([[92, 40], [105, 44], [101, 58], [99, 74], [97, 92], [100, 108], [107, 122], [101, 124], [94, 104], [91, 82], [92, 62]]), 88);
+    m.bone(COLLARBONE, 4);
+    m.flesh(B([[58, 27], [71, 26], [84, 42], [93, 62], [98, 90], [106, 122], [107, 128], [99, 128], [90, 106], [81, 82], [71, 60], [62, 43]]), 62);
+    skull(c);
+    m.flesh(B([[86, -20], [100, -20], [101, 4], [107, 22], [104, 36], [93, 35], [86, 22]]), 74); // jaw muscle
+  },
+});

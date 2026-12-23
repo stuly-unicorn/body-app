@@ -8,7 +8,7 @@
 //        kind is one of: cool, knit, gold, free, move, color
 import { Canvas, Mask, blob, limb, ellipse, shade, paint, path, line, curve, ramp, hex, mix, noise } from './pixel.js';
 
-export const W = 148, H = 152, BG = hex('#0a1122');
+export const W = 148, H = 152, BG = hex('#04060b');
 
 export const C = {
   bone: ramp('#2c3350', '#8f8a94', '#c6bda9', '#e8e0c8', '#fdf9e9'),

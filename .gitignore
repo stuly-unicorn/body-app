@@ -1,11 +1,13 @@
 # Personal notes stay on this computer
 body-app-brief*.md
+*-brief.md
 *-plan.md
 old-notes/
 # Backups of real progress
 body-backup-*.json
 # This computer only
 samples/*-moving.png
+samples/look-proposal.png
 .DS_Store
 .claude/
 node_modules/

@@ -137,7 +137,7 @@ export function path(points, fn) {
 
 // Distance from each covered pixel to the nearest uncovered one, up to max.
 // Works column by column, then row by row, so large soft shapes are as quick as small ones.
-function depth(mask, max) {
+export function depth(mask, max) {
   const { w, h } = mask, out = new Float32Array(w * h), up = new Uint8Array(w * h), far = Math.ceil(max) + 1, R = Math.ceil(max);
   let xa = w, xb = -1;
   for (let i = 0; i < mask.d.length; i++) if (mask.d[i]) { const x = i % w; if (x < xa) xa = x; if (x > xb) xb = x; }

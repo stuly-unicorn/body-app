@@ -1,7 +1,7 @@
 // X-ray view of the right hand and wrist from the back of the hand, fingers up, thumb on the left.
 import { Canvas, Mask, paint, mix } from './pixel.js';
-import { W, H, C, B, L, O, done, amount, lerp, dull, layer, skinFill, skinEdge, heat, bruise, bone, muscle, strap, band, fan, tearPoints, crack } from './tissue.js';
-import { bandage, settled } from './arms.js';
+import { W, H, C, B, L, O, done, amount, lerp, dull, layer, skinFill, skinEdge, heat, bruise, bone, muscle, strap, band, fan, tearPoints, crack, wrap } from './tissue.js';
+import { surfaceOf } from './section.js';
 
 // ---- anatomy -----------------------------------------------------------
 
@@ -89,6 +89,8 @@ const PALM = [
   [[101, 66]], [[107.5, 76]], [[108.5, 90]], [[107, 104], [110, 104]], [[105.4, 116], [113.5, 116]], [[104.8, 126], [111.5, 127]], [[104.2, 138], [107, 138]], [[107, 170]],
 ];
 const THUMB_WEB = B([[58, 64], [54, 77], [43, 80], [46, 96], [62, 96]]);
+// A name for a swelling state that is not changing right now, or nothing while it is moving.
+const settled = (a, b) => ([a, b].every((n) => n === 0 || n === 1) ? `${a}${b}` : '');
 const skins = new Map();
 function handSkin(fingers, wrist) { // both 0 (healthy) to 1 (swollen)
   const key = settled(fingers, wrist);
@@ -149,6 +151,24 @@ function grip(canvas, { a, b }) {
   }
 }
 
+// Same as wrap(), but a turn that is fully on is remembered by key, which keeps frames fast.
+const turns = new Map();
+function bandage(canvas, skin, key, a, b, r, keep) {
+  if (!key || keep < 1) { wrap(canvas, skin, a, b, r, keep); return; }
+  if (!turns.has(key)) { // wrap a black and a white sheet: where both agree, nothing shines through
+    const [dark, light] = [0, 0xffffff].map((sheet) => { const c = new Canvas(W, H); c.data.fill(sheet); wrap(c, skin, a, b, r); return c.data; }), list = [];
+    dark.forEach((c, i) => { if (c !== 0 || light[i] !== 0xffffff) list.push([i, c, c === light[i]]); });
+    turns.set(key, list);
+  }
+  for (const [i, c, solid] of turns.get(key)) canvas.data[i] = solid ? c : c + mix(0, canvas.data[i] < 0 ? C.flesh : canvas.data[i], 0.14);
+}
+
+function loose(canvas, step) { // the end of the bandage, hanging at step 23
+  const left = (n) => 1 - amount(step, n);
+  const tail = amount(step, 23) * Math.min(1, left(24) * 2.5), [x, y] = [lerp(57, 104, left(24)), lerp(144.5, 140.5, left(24))];
+  if (tail > 0.2) strap(canvas, [[x - 2, y], [x + 7 * tail, y - 4 * tail], [x + 13 * tail, y + 3 * tail], [x + 14 * tail, y + 14 * tail]], 2.6, C.gauze, 9);
+}
+
 export function draw(step, { pulse = 1 } = {}) {
   const canvas = new Canvas(W, H), left = (n) => 1 - amount(step, n), color = amount(step, 24), gray = WEAK * (1 - color);
   const sore = SORE.map((s, i) => ({ ...s, k: left(i + 1) })).filter((s) => s.k > 0), skin = handSkin(left(5), left(6));
@@ -182,8 +202,7 @@ export function draw(step, { pulse = 1 } = {}) {
     const under = skin.or(rod).grow(1);
     TAPES.forEach(([a, b], i) => bandage(canvas, under, still && `tape${i}-${still}`, a, b, 2.2, taped));
   }
-  const tail = amount(step, 23) * Math.min(1, left(24) * 2.5), [x, y] = [lerp(57, 104, left(24)), lerp(144.5, 140.5, left(24))];
-  if (tail > 0.2) strap(canvas, [[x - 2, y], [x + 7 * tail, y - 4 * tail], [x + 13 * tail, y + 3 * tail], [x + 14 * tail, y + 14 * tail]], 2.6, C.gauze, 9);
+  loose(canvas, step);
   const out = new Canvas(W, H);
   out.draw(canvas, SHIFT, 0);
   return out;
@@ -203,3 +222,33 @@ function change(step) {
 
 // Shapes other pictures build on, such as the titanium upgrades.
 export const shapes = { SHIFT, DIGITS, LONG, RADIUS, ULNA, WRIST, TORN, MUSCLES, skin: () => handSkin(0, 0) };
+
+// ---- the muscle picture, which the scan sweep starts from --------------------------------
+
+const handAt = (step) => handSkin(1 - amount(step, 5), 1 - amount(step, 6));
+export const surface = surfaceOf({
+  skinAt: handAt,
+  dress(c, step) {
+    const skin = handAt(step);
+    for (const [a, b, off] of WRAPS) wrap(c, skin, a, b, 3.4, 1 - amount(step, off));
+    loose(c, step);
+    if (step >= 23) return;
+    const rod = L(SPLINT[0], SPLINT[1], 1.9); paint(c, rod, C.cartilage, { round: 2 });
+    for (const [a, b] of TAPES) wrap(c, skin.or(rod).grow(1), a, b, 2.2);
+  },
+  finish(c) { const out = new Canvas(W, H); out.draw(c, SHIFT, 0); return out; },
+  muscles(c, m) {
+    m.flesh(B([[60, 132], [57, 112], [56, 94], [60, 72], [77, 62], [96, 66], [105, 78], [106, 100], [103, 130], [82, 138]]), 88, m.deep);
+    for (const { size: k, bones } of Object.values(DIGITS)) { // fingers, with a pale nail at each tip
+      for (let i = bones.length - 1; i > 0; i--) m.flesh(L(bones[i][0], bones[i][1], (i === 1 ? 4.6 : 3.8) * k, (i === 1 ? 3.9 : 2.9) * k), 90, m.colors, 4);
+      const [x, y] = bones.at(-1)[1]; m.bone(O(x, y + 2, 1.9, 2.8), 2);
+    }
+    for (const [p, angle] of MUSCLES.slice(0, 6)) m.flesh(p, angle, m.colors, 5);
+    m.flesh(B([[53, 180], [57, 148], [60, 134], [68, 136], [69, 180]]), 92); m.flesh(B([[69, 180], [68, 138], [78, 134], [84, 140], [83, 180]]), 90); m.flesh(B([[83, 180], [85, 138], [95, 134], [103, 138], [106, 180]]), 88);
+    for (const [name, { bones }] of Object.entries(DIGITS)) {
+      const from = { thumb: [66, 134], index: [74, 134], middle: [78, 134], ring: [83, 134], little: [92, 134] }[name], [[a, b], [, d]] = bones;
+      m.tendon([from, [(from[0] * 2 + a[0]) / 3, 118], [a[0] * 0.8 + b[0] * 0.2, a[1] * 0.8 + b[1] * 0.2], b, d], 1.3, b[0] | 0, m.pale);
+    }
+    m.sheet([54, 128], [106, 124], 4.4); // the strap across the wrist
+  },
+});

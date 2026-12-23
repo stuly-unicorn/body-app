@@ -1,5 +1,6 @@
 // Puts pixel pictures on the screen and plays the weekly upgrade animations.
 import { Canvas, hex, mix, noise } from '../art/pixel.js';
+import { glowing, scan } from '../art/scan.js';
 
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const FPS = 14; // chunky on purpose, like the art
@@ -10,6 +11,9 @@ export function blit(el, canvas) {
   for (let i = 0; i < out.length; i++) { const c = canvas.data[i]; if (c >= 0) out[i] = 0xff000000 | ((c & 255) << 16) | (c & 0xff00) | (c >> 16); }
   ctx.putImageData(img, 0, 0);
 }
+
+// The same, on the near-black film with light around it.
+export const show = (el, canvas) => blit(el, glowing(canvas));
 
 // Largest size that fits where every art pixel covers a whole number of screen pixels, so nothing looks uneven.
 export function fit(el, w, h, maxW, maxH) {
@@ -82,12 +86,12 @@ const solid = (c) => { const p = []; for (let i = 0; i < c.data.length; i++) if 
 export function playUpgrade(el, pic, { from, to, bonus = false, big = false, onDone }) {
   const after = pic.draw(to), before = pic.draw(from), focus = bonus ? null : pic.focus(to);
   el.classList.toggle('mirror', pic.mirror);
-  if (calm()) { blit(el, after); onDone?.(); return () => {}; }
+  if (calm()) { show(el, after); onDone?.(); return () => {}; }
   const hold = bonus ? 0.2 : 0.7, change = bonus ? 0 : 1.9, glow = big ? 1.1 : 0.7;
   const diff = []; for (let i = 0; i < after.data.length; i++) if (after.data[i] !== before.data[i] && after.data[i] >= 0) diff.push(i);
   const lit = solid(after), white = hex('#ffffff'), tint = SPARK[bonus ? 'bonus' : focus.kind][1];
   let finished = false;
-  blit(el, before);
+  show(el, before);
   return loop((frame, t) => {
     let c;
     if (t < hold) c = before;
@@ -102,7 +106,7 @@ export function playUpgrade(el, pic, { from, to, bonus = false, big = false, onD
       if (s < glow) { const left = (1 - s / glow) ** 1.5; for (const i of diff) c.data[i] = mix(c.data[i], mix(tint, white, 0.5), left * 0.85); }
       if (s < 2.6 || bonus || big) twinkle(c, lit, frame, bonus || big ? 9 : 4, bonus ? SPARK.bonus : [white, tint]);
     }
-    blit(el, c);
+    show(el, c);
   });
 }
 
@@ -110,20 +114,38 @@ export function playUpgrade(el, pic, { from, to, bonus = false, big = false, onD
 export function idle(el, pic, step, { shine = 0 } = {}) {
   el.classList.toggle('mirror', pic.mirror);
   const still = pic.draw(step), lit = solid(still);
-  blit(el, still);
+  show(el, still);
   if (calm() || (step >= 6 && !shine)) return () => {};
   const beat = step < 6 ? Array.from({ length: 8 }, (_, i) => pic.draw(step, { pulse: 1 + Math.sin((i / 8) * Math.PI * 2) * 0.22 })) : [still];
   return loop((frame) => {
     const c = copy(beat[frame % beat.length]);
     if (shine) twinkle(c, lit, frame, Math.min(9, 3 * shine));
-    blit(el, c);
+    show(el, c);
   }, 7);
 }
 
 // A loop that repeats exactly, such as breathing. Each frame is drawn once and then kept.
 export function cycle(el, frames, make, fps = 10) {
-  const kept = [];
-  blit(el, (kept[0] = make(0)));
+  const kept = [], frame = (t) => glowing(make(t));
+  blit(el, (kept[0] = frame(0)));
   if (calm()) return () => {};
-  return loop((n) => { const i = n % frames; blit(el, (kept[i] ??= make(i / frames))); }, fps);
+  return loop((n) => { const i = n % frames; blit(el, (kept[i] ??= frame(i / frames))); }, fps);
+}
+
+// Opening a section: the muscle first, then one line of light moves down and leaves the X-ray behind it.
+// Returns a function that stops it. onDone runs once, when the X-ray is complete.
+export function scanIn(el, pic, step, colors, onDone) {
+  const hold = 0.3, sweep = 0.85;
+  el.classList.toggle('mirror', pic.mirror);
+  if (calm()) { show(el, pic.draw(step)); onDone(); return () => {}; }
+  const muscle = glowing(pic.surface(step, colors));
+  blit(el, muscle);
+  let xray;
+  return loop((_, t) => {
+    if (!xray) { xray = glowing(pic.draw(step)); return true; } // worked out while the muscle is on screen
+    const p = Math.max(0, (t - hold) / sweep);
+    if (p >= 1) { blit(el, xray); onDone(); return false; }
+    if (p > 0) blit(el, scan(muscle, xray, p * 0.65 + p * p * (3 - 2 * p) * 0.35));
+    return true;
+  }, 30);
 }

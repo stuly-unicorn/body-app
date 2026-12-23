@@ -1,6 +1,7 @@
 // X-ray view of the lower back from the side, facing right: lowest ribs at the top, pelvis at the bottom.
 // The sacrum never moves. Each disc that plumps up lifts every bone above it.
 import { Canvas, fill, paint, mix } from './pixel.js';
+import { surfaceOf } from './section.js';
 import { W, H, C, B, L, join, done, amount, mixRamp, dull, layer, skinFill, skinEdge, heat, bruise, bone, muscle, strap, band, fan, tearPoints, wrap } from './tissue.js';
 
 // ---- anatomy -----------------------------------------------------------
@@ -156,3 +157,25 @@ export function focus(step) {
   if (step === 23) return { kind: 'free', points: BELT.map(([a, b]) => [Math.max(8, Math.min(138, (a[0] + b[0]) / 2)), (a[1] + b[1]) / 2]) };
   return { kind: 'color', points: [[28, 40], [32, 116], [106, 60], [108, 110]] };
 }
+
+// ---- the muscle picture, which the scan sweep starts from --------------------------------
+
+export const surface = surfaceOf({
+  skinAt: (step) => bodyShape(1 - amount(step, 5), 1 - amount(step, 6)),
+  dress(c, step) {
+    if (step >= 23) return;
+    const skin = bodyShape(1 - amount(step, 5), 1 - amount(step, 6));
+    ghostBelt.each((x, y) => c.blend(x, y, C.gauze[2], 0.24 + 0.1 * ((x + y) % 2)));
+    for (const [a, b] of BELT) wrap(c, skin, a, b, 3.6);
+  },
+  muscles(c, m) {
+    m.flesh(B([[90, 108], [124, 108], [132, 126], [128, 180], [86, 180], [92, 134]]), 96);
+    m.flesh(B([[13, 142], [24, 128], [42, 112], [64, 114], [86, 110], [95, 128], [90, 180], [4, 180]]), 36);
+    m.flesh(B([[120, -26], [138, -26], [136, 4], [135, 28], [136, 56], [139, 84], [140, 112], [136, 142], [132, 180], [118, 180], [124, 130], [123, 90], [120, 40]]), 90);
+    for (const y of [2, 32, 62, 92]) m.tendon([[121, y + 2], [130, y], [139, y + 1]], 1, y);
+    m.flesh(B([[84, -26], [118, -26], [121, 10], [121, 50], [124, 84], [122, 104], [100, 99], [76, 103], [56, 112], [42, 106], [36, 76], [48, 42], [64, 12]]), 56);
+    m.flesh(B([[28, -26], [88, -26], [72, 2], [54, 32], [42, 62], [35, 88], [30, 60], [30, 20]]), 118);
+    m.flesh(B([[13, -26], [32, -26], [33, 30], [34, 68], [33, 96], [26, 122], [13, 142], [13, 116], [18, 94], [19, 72], [18, 50], [15, 26]]), 90);
+    m.tendon([[30, 122], [44, 110], [60, 111], [80, 103], [102, 100], [124, 107]], 2.2, 3, m.pale); // top edge of the pelvis
+  },
+});

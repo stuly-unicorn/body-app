@@ -171,10 +171,51 @@ test('progress saved by the first version of the app is upgraded without losing 
   const now = Saved.upgrade(old, 1);
   assert.ok(Saved.valid(now, PARTS));
   assert.equal(Saved.valid(old, PARTS), false);
-  assert.deepEqual([step(now), step(now, 'ankles.left')], [7, 0]);
+  assert.deepEqual([step(now), step(now, 'ankles.left'), step(now, 'calves.left')], [7, 0, 0]);
   assert.equal(new Set(Log.sessions(now).map((s) => s.id)).size, 2);
-  assert.deepEqual(Saved.upgrade(now, 2), now);
+  assert.deepEqual(Saved.upgrade(now, 5), now);
   assert.deepEqual(Saved.readBackup(JSON.stringify({ format: Saved.FORMAT, version: 1, events: old }), PARTS).events, now);
+});
+
+// What a phone held before the sections were split: 12 sections, levels set, some training, one reinjury.
+const before = () => {
+  const T = Date.UTC(2026, 11, 21, 15), d = '2026-12-21';
+  return [
+    { type: 'level', part: 'arms.left', level: 'orange', date: d, at: T }, { type: 'level', part: 'arms.right', level: 'orange', date: d, at: T },
+    { type: 'level', part: 'thighs.left', level: 'yellow', date: d, at: T }, { type: 'level', part: 'hips.right', level: 'red', date: d, at: T },
+    { type: 'level', part: 'ankles.left', level: 'red', date: d, at: T }, { type: 'level', part: 'chest', level: 'green', date: d, at: T },
+    { type: 'session', id: 'a', parts: ['arms.left', 'arms.right', 'chest'], date: '2026-12-22', at: T + 1 },
+    { type: 'session', id: 'b', parts: ['ankles.left', 'hips.right'], date: '2026-12-22', at: T + 2, sport: 'running', minutes: 30, notes: 'easy' },
+    { type: 'reinjury', part: 'thighs.left', date: '2026-12-23', at: T + 3 },
+  ];
+};
+test('splitting the sections keeps every level, session and reinjury', () => {
+  const now = Saved.upgrade(before(), 4), at = (p) => step(now, p);
+  assert.ok(Saved.valid(now, PARTS));
+  assert.deepEqual(['biceps.left', 'elbows.left', 'biceps.right', 'elbows.right'].map(at), [13, 13, 13, 13]);
+  assert.deepEqual(['quads.left', 'hamstrings.left', 'hips.right', 'glutes.right', 'ankles.left', 'calves.left', 'chest'].map(at), [0, 0, 1, 1, 1, 1, 25]);
+  assert.equal(Object.keys(Body.replay(now)).length, 11);
+  assert.deepEqual(Log.sessions(now).map((s) => s.id), ['b', 'a']);
+  const { sport, minutes, notes } = Log.sessions(now)[0];
+  assert.deepEqual([sport, minutes, notes], ['running', 30, 'easy']);
+  assert.equal(Body.sessionsIn(Body.replay(now)['calves.left'], 1), 1);
+  assert.deepEqual(Saved.readBackup(JSON.stringify({ format: Saved.FORMAT, version: 4, events: before() }), PARTS).events, now);
+  assert.deepEqual(Saved.readBackup(Saved.makeBackup(now), PARTS).events, now);
+  assert.ok(Body.canUndoReinjury(now, 'quads.left'));
+  assert.deepEqual(Saved.upgrade([], 4), []);
+});
+test('a new section can pick its own level without counting as a reinjury, until it is trained again', () => {
+  const now = Saved.upgrade(before(), 4);
+  assert.equal(Body.isReinjury(now, 'calves.left', 'red'), false);
+  let e = Body.setLevel(now, 'elbows.left', 'red', '2026-12-23', 9e12); // worse than the old arm, but only a first choice
+  assert.equal(step(e, 'elbows.left'), 1); // this week's session still counts
+  e = Body.setLevel(e, 'elbows.left', 'yellow', '2026-12-23', 9e12);
+  assert.equal(step(e, 'elbows.left'), 19);
+  assert.equal(step(e, 'biceps.left'), 13);
+  e = log(e, ['elbows.left'], '2026-12-29');
+  assert.equal(step(e, 'elbows.left'), 20);
+  assert.ok(Body.isReinjury(e, 'elbows.left', 'red'));
+  assert.ok(Body.isReinjury(now, 'ankles.left', 'red') === false && Body.isReinjury(log(now, ['chest'], '2026-12-23'), 'chest', 'red'));
 });
 
 test('backups come back exactly, and bad files are refused', () => {
@@ -183,13 +224,13 @@ test('backups come back exactly, and bad files are refused', () => {
   const wrap = (events, version = 2) => JSON.stringify({ format: Saved.FORMAT, version, events }), ok = { date: '2026-12-22', at: 1 };
   for (const bad of ['', 'hello', '{}', '[]', 'null', wrap([{ ...ok, type: 'level', part: 'tail', level: 'red' }]), wrap([{ ...ok, type: 'level', part: 'neck', level: 'pink' }]),
     wrap([{ ...ok, type: 'session', id: 'a', parts: ['neck'], date: '2027-02-31' }]), wrap([{ ...ok, type: 'session', parts: ['neck'] }]), wrap([1, 2].map(() => ({ ...ok, type: 'session', id: 'same', parts: ['neck'] }))),
-    wrap([{ ...ok, type: 'jump', part: 'neck', step: 99 }]), wrap([null]), wrap([null], 1), wrap([{ type: 'level', part: 'neck', level: 'red' }]), wrap([], 5)])
+    wrap([{ ...ok, type: 'jump', part: 'neck', step: 99 }]), wrap([null]), wrap([null], 1), wrap([{ type: 'level', part: 'neck', level: 'red' }]), wrap([], 6)])
     assert.throws(() => Saved.readBackup(bad, PARTS), Error, bad);
 });
 
 test('the section list is complete', () => {
-  assert.equal(SECTIONS.length, 12);
-  assert.equal(PARTS.length, 19);
+  assert.equal(SECTIONS.length, 16);
+  assert.equal(PARTS.length, 27);
   for (const s of SECTIONS) assert.equal(s.steps.length, 24, s.id);
   for (const p of Object.keys(FIRST_LEVELS)) assert.ok(PARTS.includes(p));
   assert.equal(partName('ankles.left'), 'Left ankle');

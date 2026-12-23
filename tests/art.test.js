@@ -7,6 +7,8 @@ import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { W, H } from '../art/tissue.js';
 import { SECTIONS } from '../data/sections.js';
+import { stepColors } from '../art/body.js';
+import { glowing, scan, FILM } from '../art/scan.js';
 
 const all = SECTIONS.map((s) => s.art);
 const changed = (a, b) => a.data.reduce((n, c, i) => n + (c !== b.data[i]), 0);
@@ -32,6 +34,19 @@ function pictureChecks(name, { draw, focus }) {
     for (const s of [25, 36, 48]) assert.equal(draw(s).w, W);
   });
 }
+// The muscle picture has to fit the X-ray exactly, or the scan sweep would make the leg jump.
+function surfaceChecks(name, { draw, surface }) {
+  test(`${name}: the muscle picture lines up with the X-ray at every step`, () => {
+    for (let s = 0; s <= 24; s++) {
+      const a = surface(s, stepColors(s)), b = draw(s), off = a.data.reduce((n, c, i) => n + ((c >= 0) !== (b.data[i] >= 0)), 0);
+      assert.deepEqual([a.w, a.h], [W, H]);
+      assert.ok(off <= 90, `step ${s}: ${off} pixels of the outline differ`);
+      assert.ok(changed(a, b) > 3000, `step ${s}: the muscle picture looks like the X-ray`);
+    }
+    for (const s of [30, 48]) assert.ok(surface(s, stepColors(s)).data.every(Number.isInteger));
+    assert.equal(changed(surface(9, stepColors(9)), surface(9, stepColors(9))), 0);
+  });
+}
 function speedCheck(name, { draw }) {
   test(`${name}: fast enough to animate`, () => {
     draw(3); draw(9); draw(20);
@@ -45,8 +60,17 @@ function speedCheck(name, { draw }) {
 if (ART) {
   const art = await import(`../art/${ART}.js`);
   pictureChecks(ART, art);
+  surfaceChecks(ART, art);
   if (!SKIP_SPEED) speedCheck(ART, art);
 } else {
+  test('the glow keeps the picture itself, and the scan runs from muscle to X-ray', async () => {
+    const { draw, surface } = await import('../art/calves.js'), pic = draw(24), lit = glowing(pic), muscle = glowing(surface(24, stepColors(24)));
+    pic.data.forEach((c, i) => { if (c >= 0) assert.equal(lit.data[i], c); });
+    assert.ok(lit.data.every((c) => c >= 0) && lit.data.some((c, i) => pic.data[i] < 0 && c !== FILM));
+    assert.equal(changed(scan(muscle, lit, 0), muscle), 0); assert.equal(changed(scan(muscle, lit, 1), lit), 0);
+    const half = scan(muscle, lit, 0.5), row = (c, y) => c.data.slice(y * W, (y + 1) * W);
+    assert.deepEqual(row(half, 10), row(lit, 10)); assert.deepEqual(row(half, 140), row(muscle, 140));
+  });
   // All sections: picture checks side by side in their own processes, then speed one at a time so the timing is fair.
   const { NODE_TEST_CONTEXT, ...env } = process.env;
   await test('every close-up picture', { concurrency: Math.max(1, availableParallelism() - 2) }, (t) => Promise.all(all.map((name) => t.test(name, () => new Promise((resolve, reject) => {

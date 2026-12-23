@@ -13,7 +13,7 @@ function read(key) {
     const data = JSON.parse(raw), old = data.version ?? 1, events = upgrade(data.events, old);
     if (valid(events, PARTS)) {
       if (old < VERSION && key === REAL) localStorage.setItem(`${key}.v${old}`, raw); // keep the original, untouched
-      return { ...data, events };
+      return { ...data, events, split: old < 5 && events.some((e) => e.type === 'fresh') };
     }
   } catch { /* handled below */ }
   localStorage.setItem(`${key}.damaged-${Date.now()}`, raw); // keep it, so it could still be rescued
@@ -26,9 +26,13 @@ export function openStore() {
   const real = saved && !saved.damaged ? saved.events : firstEvents();
   return {
     damaged: Boolean(saved?.damaged),
+    split: Boolean(saved?.split), // the body sections were just split up, which is worth saying once
     testing: Boolean(test && !test.damaged),
     week: test?.week ?? 1,
     real, events: test && !test.damaged ? test.events : real,
+
+    // Keeps the upgraded list, so the upgrade happens only once. The original stays under its own name.
+    keepUpgrade() { localStorage.setItem(REAL, JSON.stringify({ version: VERSION, events: this.real })); this.split = false; },
 
     // Throws if the phone refuses to save, so the caller can say so.
     save(events) {

@@ -1,6 +1,7 @@
 // X-ray view of an ankle from the outer side, toes to the right.
 // Drawn in layers; each layer decides what to show from the step number (0 = untouched, 48 = fully evolved).
 import { Canvas, fill, paint, path, line, curve, hex, mix } from './pixel.js';
+import { surfaceOf } from './section.js';
 import { W, H, BG, C, B, L, O, join, done, amount, lerp, layer, skinFill, skinEdge, heat, bruise, bone, muscle, strap, band, tearPoints, crack, wrap } from './tissue.js';
 
 const GROUND = 138;
@@ -107,6 +108,11 @@ const WRAPS = [ // [from, to, step that removes it]
   [[104, 97], [80, 118], 24], [[111, 103], [86, 124], 23], [[119, 109], [92, 131], 23],
 ];
 
+function loose(canvas, step) { // the end of the bandage, hanging at step 23
+  const tail = amount(step, 23) * (1 - amount(step, 24));
+  if (tail > 0.2) strap(canvas, [[80, 40], [80 + 9 * tail, 46], [80 + 7 * tail, 40 + 16 * tail], [80 + 14 * tail, 40 + 24 * tail]], 2, C.gauze, 9);
+}
+
 export function draw(step, { pulse = 1 } = {}) {
   const canvas = new Canvas(W, H), evolve = (a, b) => Math.round(done(step, a, b));
   const sore = SORE.map((s, i) => ({ ...s, k: 1 - amount(step, i + 1) })).filter((s) => s.k > 0);
@@ -145,8 +151,7 @@ export function draw(step, { pulse = 1 } = {}) {
 
   // 7. Bandage: comes loose at step 23, gone at step 24. Left open over the joint so the healing shows.
   for (const [a, b, off] of WRAPS) wrap(canvas, skin, a, b, 3.6, 1 - amount(step, off));
-  const tail = amount(step, 23) * (1 - amount(step, 24));
-  if (tail > 0.2) strap(canvas, [[80, 40], [80 + 9 * tail, 46], [80 + 7 * tail, 40 + 16 * tail], [80 + 14 * tail, 40 + 24 * tail]], 2, C.gauze, 9);
+  loose(canvas, step);
 
   // 8. Armor, energy lines and power core.
   power(canvas, skin, evolve(41, 47));
@@ -240,3 +245,49 @@ function leap(leg) {
   }
   return out;
 }
+
+// ---- the muscle picture, which the scan sweep starts from --------------------------------
+
+// Muscles of the lower leg, back to front: calf, the deeper calf muscle, outer shin, toe lifter, front shin.
+const LEG_MUSCLES = [
+  [[[12, -20], [12.5, 6], [16.5, 28], [22.5, 48], [27, 63], [30.5, 58], [32, 40], [32, 6], [31, -20]], 80],
+  [[[33, -20], [34, 6], [33.5, 30], [32, 48], [31.5, 66], [32, 82], [35, 90], [39, 80], [41, 62], [43, 34], [44, 8], [43, -20]], 88],
+  [[[45, -20], [46, 8], [44.5, 34], [42, 54], [42.5, 72], [46.5, 72], [51, 56], [56, 36], [58, 10], [57, -20]], 98],
+  [[[59, -20], [60, 8], [58, 34], [54.5, 54], [56, 72], [61, 80], [64.5, 72], [65.5, 56], [67.5, 36], [69, 10], [68, -20]], 96],
+  [[[70, -20], [71, 8], [69.5, 36], [67.5, 54], [69, 70], [74.5, 70], [76.5, 54], [76.5, 36], [77.5, 12], [79, -20]], 91],
+];
+const DEEP_MUSCLE = B([[34, 74], [50, 68], [66, 70], [78, 78], [92, 92], [92, 104], [76, 108], [58, 103], [48, 100], [38, 98], [33, 88]]); // darker tissue behind the tendons
+const FOOT_MUSCLE = B([[70, 97], [80, 92], [94, 95], [110, 105], [124, 116], [131, 125], [124, 130], [108, 129], [94, 122], [80, 113], [68, 106]]);
+const SHORT = B([[57, 101], [66, 95.5], [80, 97], [93, 104], [102, 113], [92, 113], [78, 110], [64, 107]]);
+const SOLE = B([[33, 131], [40, 125], [54, 120.5], [74, 119], [94, 124], [112, 130], [118, 133], [104, 133], [84, 131], [62, 131.5], [44, 133.5]]);
+const HEEL = B([[21, 105.5], [27, 101], [36, 100.5], [46, 102.5], [58, 106], [66, 111], [62, 117.5], [52, 119.5], [42, 124], [31, 131], [22, 128], [18.5, 119], [18.5, 111]]);
+const KNOB = B([[42.5, 69], [48, 67], [52.5, 74], [53, 83], [49.5, 91], [45, 92.5], [41, 87], [40, 77]]); // the outer ankle bone, where the X-ray has it
+const TOES = [[[128, 121], [137, 128.5], 3.6, 3], [[123, 126], [132, 131], 2.8, 2.3], [[117, 129.5], [126, 132.5], 2.6, 2.1]];
+const CORDS = [ // tendons over the top of the foot, from the shin out to the toes
+  [[72, 60], [77.5, 72], [86, 83], [95, 92]],
+  [[64, 62], [74, 78], [90, 91], [110, 104], [129, 120.5]],
+  [[61, 64], [70, 81], [86, 95], [106, 109], [124, 125]],
+  [[58.5, 66], [66, 84], [83, 99], [101, 114], [118, 129]],
+];
+
+export const surface = surfaceOf({
+  skinAt: (step) => legShape((2 - amount(step, 5) - amount(step, 6)) / 2),
+  dress(c, step) { const skin = legShape((2 - amount(step, 5) - amount(step, 6)) / 2); for (const [a, b, off] of WRAPS) wrap(c, skin, a, b, 3.6, 1 - amount(step, off)); loose(c, step); },
+  finish(c, step) { // step 48 leaves the ground
+    if (step < 48) return stand(c);
+    const up = new Canvas(W, H); up.draw(c, 0, -26); return up;
+  },
+  muscles(c, m) {
+    m.flesh(DEEP_MUSCLE, 60, m.deep);
+    LEG_MUSCLES.slice(0, 2).forEach(([p, angle]) => m.flesh(B(p), angle));
+    m.tendon([[28.6, 46], [28.6, 62], [28, 78], [25.5, 94], [22.5, 106]], 2.9, 5, m.pale); // Achilles tendon, exactly where the X-ray has it
+    m.bone(HEEL, 7); m.flesh(SOLE, 4); m.flesh(FOOT_MUSCLE, 38, m.deep);
+    for (const [a, b, r1, r2] of TOES) { paint(c, L(a, b, r1, r2), m.colors, { round: 3 }); paint(c, O(b[0] + 0.5, b[1] - 0.6, 1.6, 1.2), m.pale, { round: 2, outline: false }); }
+    m.flesh(SHORT, 22);
+    m.tendon([[43.5, 64], [39, 78], [41, 92], [51, 100.5], [66, 109], [82, 116.5], [96, 122.5]], 1.7); // runs behind the ankle bone to the outer foot
+    LEG_MUSCLES.slice(2).forEach(([p, angle]) => m.flesh(B(p), angle));
+    CORDS.forEach((p, i) => m.tendon(p, i ? 1.2 : 1.7, 20 + i));
+    m.bone(KNOB, 7);
+    m.sheet([56, 100], [85, 78], 3); m.sheet([50, 66], [78, 58], 2.4); // the straps that hold the tendons down
+  },
+});

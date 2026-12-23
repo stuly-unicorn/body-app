@@ -1,6 +1,7 @@
 // X-ray view of the core from the front: lower ribs, spine, tops of the hip bones, the six-pack and the side muscles.
 // Points are written as [distance from the middle, y] and placed on either side with side().
 import { Canvas, Mask, paint, curve, line, mix, noise } from './pixel.js';
+import { surfaceOf } from './section.js';
 import { W, H, C, B, L, done, amount, lerp, layer, mixRamp, dull, skinFill, skinEdge, heat, bruise, bone, fan, tearPoints, wrap } from './tissue.js';
 
 const MID = 74;
@@ -182,3 +183,21 @@ export function focus(step) {
 
 // Shapes other pictures build on, such as the titanium upgrades.
 export const shapes = { side, tube, RIBS, HIP, HOLLOW, ABS, OBLIQUES, CREASES, skin: () => bodyShape(0, 0) };
+
+// ---- the muscle picture, which the scan sweep starts from --------------------------------
+
+export const surface = surfaceOf({
+  skinAt: (step) => bodyShape(1 - amount(step, 5), 1 - amount(step, 6)),
+  dress(c, step) { const skin = bodyShape(1 - amount(step, 5), 1 - amount(step, 6)); for (const [a, b, off] of WRAPS) wrap(c, skin, a, b, 3.6, 1 - amount(step, off)); },
+  muscles(c, m) {
+    const both = (pts, angle, look) => BOTH.forEach((s) => m.flesh(B(side(s, pts)), s > 0 ? angle : 180 - angle, look));
+    both([[16, 96], [54, 96], [64, 124], [48, 142], [22, 180], [2, 180]], 40, m.deep);
+    both([[66, 120], [76, 180], [30, 180], [40, 154], [52, 136]], 66);
+    both([[26, 14], [40, 4], [58, 14], [60, 40], [56, 62], [54, 82], [58, 98], [63, 116], [52, 118], [38, 114], [26, 124], [25, 90], [25, 50]], 124);
+    for (let i = 0; i < 4; i++) both([[34 + i * 3.4, -14 + i * 15], [52 + i, -24 + i * 15], [64, -18 + i * 15], [58, -5 + i * 15], [42 + i * 3, 0 + i * 15]], 150); // the finger-like muscles over the ribs
+    for (const [y0, y1, w] of [[-26, 34, 23], [37, 60, 24], [63, 86, 24]]) both([[1.5, y0], [w - 2, y0], [w, (y0 + y1) / 2], [w - 2, y1], [1.5, y1]], 90);
+    both([[1.5, 89], [22, 89], [23.5, 108], [21, 132], [14, 158], [6, 180], [1.5, 180]], 88);
+    BOTH.forEach((s) => m.tendon(side(s, [[66, 116], [52, 128], [36, 146], [22, 168]]), 1.6, 4, m.pale)); // the fold of the groin
+    for (const [y, r] of [[NAVEL, 3.2]]) { m.bone(B([[MID - r, y - r], [MID + r, y - r], [MID + r, y + r], [MID - r, y + r]]), 2); c.set(MID, y, m.colors[0]); c.set(MID - 1, y, m.colors[0]); c.set(MID, y + 1, m.colors[0]); }
+  },
+});

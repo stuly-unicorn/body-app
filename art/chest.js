@@ -1,6 +1,7 @@
 // X-ray view of the chest from the front: collarbones, breastbone, ribs and the two chest muscles on each side.
 // Points are written as [distance from the middle, y] and placed on either side with side().
 import { Canvas, Mask, paint, curve, mix, noise } from './pixel.js';
+import { surfaceOf } from './section.js';
 import { W, H, C, B, L, O, join, done, amount, lerp, layer, mixRamp, skinFill, skinEdge, heat, bruise, bone, fan, tearPoints, crack } from './tissue.js';
 
 const MID = 74;
@@ -148,3 +149,25 @@ export function focus(step) {
 
 // Shapes other pictures build on, such as the titanium upgrades.
 export const shapes = { side, tube, RIBS, COLLARBONE, STERNUM, PECS, skin: () => bodyShape(0, 0) };
+
+// ---- the muscle picture, which the scan sweep starts from --------------------------------
+
+export const surface = surfaceOf({
+  skinAt: (step) => bodyShape(1 - amount(step, 5), 1 - amount(step, 6)),
+  dress(c, step) { const skin = bodyShape(1 - amount(step, 5), 1 - amount(step, 6)); for (const [a, b, off] of TAPES) tape(c, skin, a, b, 1 - amount(step, off)); },
+  muscles(c, m) {
+    const both = (pts, angle, look) => BOTH.forEach((s) => m.flesh(B(side(s, pts)), s > 0 ? angle : 180 - angle, look));
+    m.flesh(B([[56, -30], [92, -30], [92, 24], [84, 32], [64, 32], [56, 24]]), 90, m.deep);
+    both([[10, -30], [20, -30], [24, 4], [40, 12], [60, 18], [44, 22], [22, 26], [12, 22]], 26); // slope of the neck
+    both([[2, 28], [4, 12], [9, -30], [16, -30], [14, 4], [9, 28]], 100);
+    both([[74, 76], [82, 84], [92, 96], [98, 60], [92, 50], [84, 66]], 86);
+    both([[26, 88], [44, 86], [56, 104], [56, 128], [52, 180], [24, 180], [24, 130]], 62);
+    for (let i = 0; i < 4; i++) both([[45 - i, 85 + i * 12.5], [54, 77 + i * 12.5], [60, 80 + i * 12.5], [57, 90 + i * 12.5], [48 - i, 96 + i * 12.5]], 148); // the finger-like muscles over the ribs
+    for (const [y, h] of [[84, 22], [108, 20], [130, 22]]) both([[1.5, y], [22, y - 2], [24, y + h / 2], [22, y + h], [1.5, y + h]], 90);
+    both([[54, 24], [66, 17], [78, 25], [89, 42], [92, 66], [84, 84], [77, 72], [70, 50], [63, 34]], 72);
+    both([[1.5, 32], [14, 30], [34, 28], [52, 27], [63, 35], [72, 51], [66, 66], [54, 77], [36, 83], [16, 81], [4, 76], [1.5, 62]], 14);
+    both([[14, 31], [34, 28], [52, 27], [63, 35], [70, 49], [52, 46], [32, 40]], 32); // upper part of the chest muscle
+    m.bone(B([[MID - 3, 30], [MID + 3, 30], [MID + 2, 60], [MID + 1, 82], [MID - 1, 82], [MID - 2, 60]]), 3);
+    BOTH.forEach((s) => m.bone(tube(side(s, COLLARBONE), 3, 2.6), 4));
+  },
+});
