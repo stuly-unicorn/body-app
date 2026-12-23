@@ -12,7 +12,7 @@
 //   notes      anything you typed
 // One workout is one entry, and every area reads what it needs from it.
 
-export const WEEK_ONE = '2027-01-04'; // a Monday
+export const WEEK_ONE = '2026-12-21'; // a Monday
 
 // ---- weeks -------------------------------------------------------------
 
@@ -26,7 +26,7 @@ export function localDate(now = new Date()) {
   return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
 }
 export const isDate = (d) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && Number.isFinite(toDay(d)) && fromDay(toDay(d)) === d;
-// Week 1 is January 4-10, 2027. Earlier dates give 0 or less.
+// Week 1 is December 21-27, 2026. Earlier dates give 0 or less.
 export const weekOf = (date) => Math.floor((toDay(date) - toDay(WEEK_ONE)) / 7) + 1;
 export const weekStart = (week) => fromDay(toDay(WEEK_ONE) + (week - 1) * 7);
 export const weekEnd = (week) => fromDay(toDay(WEEK_ONE) + (week - 1) * 7 + 6);

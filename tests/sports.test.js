@@ -65,13 +65,13 @@ test('miles and kilometers convert both ways without drifting', () => {
 
 test('belt and unit remember the latest choice', () => {
   assert.deepEqual(S.choices([], 'mi'), { belt: 'white', stripes: 0, unit: 'mi' });
-  const e = S.setUnit(S.setBelt(S.setBelt([], 'white', 4, '2027-01-04', 0), 'blue', 0, '2027-03-01', 0), 'km', '2027-01-04', 0);
+  const e = S.setUnit(S.setBelt(S.setBelt([], 'white', 4, '2026-12-21', 0), 'blue', 0, '2027-02-15', 0), 'km', '2026-12-21', 0);
   assert.deepEqual(S.choices(e, 'mi'), { belt: 'blue', stripes: 0, unit: 'km' });
 });
 
 test('one run feeds the engine and the lungs', () => {
   const e = go([], 1, 'running', { minutes: 160 });
-  assert.deepEqual([at(e, 1).level, L.lungs(e, '2027-01-04').level], [1, 1]);
+  assert.deepEqual([at(e, 1).level, L.lungs(e, '2026-12-21').level], [1, 1]);
 });
 
 test('test mode can jump a sport to a level and carry on', () => {
@@ -84,13 +84,13 @@ test('test mode can jump a sport to a level and carry on', () => {
 test('sports entries survive a backup, older backups open, and bad ones are refused', () => {
   let e = go([], 1, 'running', { distance: 8.047, kind: 'long', heartRate: 140, notes: '  Easy by the river ' });
   assert.equal(e[0].notes, 'Easy by the river');
-  e = S.jumpSport(S.setUnit(S.setBelt(e, 'purple', 2, '2027-01-05', 1), 'mi', '2027-01-05', 2), 'swimming', 9, '2027-01-05', 3);
+  e = S.jumpSport(S.setUnit(S.setBelt(e, 'purple', 2, '2026-12-22', 1), 'mi', '2026-12-22', 2), 'swimming', 9, '2026-12-22', 3);
   assert.deepEqual(Saved.readBackup(Saved.makeBackup(e), PARTS).events, e);
-  const wrap = (x, version = 4) => JSON.stringify({ format: Saved.FORMAT, version, events: [{ date: '2027-01-05', at: 1, ...x }] }), run = { type: 'session', id: 'a', parts: [], sport: 'running', minutes: 30 };
+  const wrap = (x, version = 4) => JSON.stringify({ format: Saved.FORMAT, version, events: [{ date: '2026-12-22', at: 1, ...x }] }), run = { type: 'session', id: 'a', parts: [], sport: 'running', minutes: 30 };
   assert.equal(Saved.readBackup(wrap(run, 3), PARTS).events.length, 1);
   for (const bad of [{ ...run, distance: -1 }, { ...run, kind: 'gi' }, { ...run, notes: 5 }, { type: 'belt', color: 'pink', stripes: 0 }, { type: 'belt', color: 'blue', stripes: 9 }, { type: 'unit', unit: 'feet' }, { type: 'sport', sport: 'other', level: 3 }])
     assert.throws(() => Saved.readBackup(wrap(bad), PARTS), /damaged/, JSON.stringify(bad));
-  assert.deepEqual(Log.editSession(e, e[0].id, { sport: 'cycling', kind: undefined, distance: undefined, notes: '' })[0], { type: 'session', id: e[0].id, date: '2027-01-04', at: e[0].at, parts: [], sport: 'cycling', minutes: 40, heartRate: 140 });
+  assert.deepEqual(Log.editSession(e, e[0].id, { sport: 'cycling', kind: undefined, distance: undefined, notes: '' })[0], { type: 'session', id: e[0].id, date: '2026-12-21', at: e[0].at, parts: [], sport: 'cycling', minutes: 40, heartRate: 140 });
 });
 
 test('every level of every sport has a text and a clear, repeatable change', async () => {

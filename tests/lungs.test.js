@@ -27,8 +27,8 @@ test('some cardio holds the level', () => assert.equal(level(cardio(weeks([], 1,
 
 test('an empty week only counts once it is over', () => {
   const e = weeks([], 1, 3, 150);
-  for (const day of ['2027-01-25', '2027-01-31']) assert.equal(L.lungs(e, day).level, 3); // week 4 is still open
-  assert.equal(L.lungs(e, '2027-02-01').level, 2);
+  for (const day of ['2027-01-11', '2027-01-17']) assert.equal(L.lungs(e, day).level, 3); // week 4 is still open
+  assert.equal(L.lungs(e, '2027-01-18').level, 2);
 });
 
 test('weeks that end while the app is closed still count, and never go below 0', () => {
@@ -48,19 +48,19 @@ test('a freeze stops the slide until it is lifted, and cardio still counts', () 
   let e = L.setFreeze(weeks([], 1, 4, 150), true, Log.weekStart(5), 0);
   assert.equal(level(e, 12), 4);
   assert.equal(level(cardio(e, 7, 150), 12), 5);
-  e = L.setFreeze(e, false, '2027-02-24', 0); // Wednesday of week 8: that week is still covered
+  e = L.setFreeze(e, false, '2027-02-10', 0); // Wednesday of week 8: that week is still covered
   assert.deepEqual([8, 9, 10, 11].map((w) => level(e, w)), [4, 4, 3, 2]);
 });
 
 test('a lower target counts at once, a higher one starts next week', () => {
   const e = cardio([], 1, 100);
-  assert.equal(level(L.setTarget(e, 90, '2027-01-05', 0), 1), 1);
-  const up = L.setTarget(cardio(e, 1, 50), 300, '2027-01-08', 0);
+  assert.equal(level(L.setTarget(e, 90, '2026-12-22', 0), 1), 1);
+  const up = L.setTarget(cardio(e, 1, 50), 300, '2026-12-25', 0);
   assert.equal(level(up, 1), 1);
   assert.equal(L.lungs(up, Log.weekStart(2)).goal, 300);
   assert.equal(level(cardio(up, 2, 200), 2), 1);
   assert.equal(level(L.setTarget(weeks([], 1, 3, 100), 100, Log.weekStart(3), 0), 3), 1); // past weeks keep their own target
-  assert.equal(L.lungs(L.setTarget([], 60, '2026-12-28', 0), '2027-01-04').goal, 60); // set before week 1
+  assert.equal(L.lungs(L.setTarget([], 60, '2026-12-14', 0), '2026-12-21').goal, 60); // set before week 1
 });
 
 test('editing, deleting and late logging recalculate the level', () => {
@@ -72,8 +72,8 @@ test('editing, deleting and late logging recalculate the level', () => {
 });
 
 test('one workout counts for the body and the lungs', () => {
-  let e = Body.setLevel([], 'core', 'red', '2027-01-02', 0);
-  e = Log.addSession(e, { date: '2027-01-05', parts: ['core'], sport: 'jiujitsu', minutes: 160, heartRate: 150 }, 5);
+  let e = Body.setLevel([], 'core', 'red', '2026-12-19', 0);
+  e = Log.addSession(e, { date: '2026-12-22', parts: ['core'], sport: 'jiujitsu', minutes: 160, heartRate: 150 }, 5);
   assert.deepEqual([Body.replay(e).core.step, level(e, 1)], [1, 1]);
   assert.equal(Body.replay(cardio(e, 2, 30)).core.step, 1); // cardio alone does not heal
 });
@@ -84,25 +84,25 @@ test('breath color follows the latest session this week', () => {
   assert.equal(air(cardio(easy, 1, 30, { heartRate: 170 }), 1), 'hard');
   assert.equal(air(cardio(easy, 1, 30), 1), 'calm');
   assert.equal(air(easy, 2), 'calm');
-  assert.equal(air(L.setZones(easy, 100, 118, '2027-01-04', 0), 1), 'hard');
+  assert.equal(air(L.setZones(easy, 100, 118, '2026-12-21', 0), 1), 'hard');
   assert.equal(air([], 1), 'calm');
 });
 
 test('bad cardio entries are refused', () => {
   for (const bad of [{ minutes: 0 }, { minutes: 12.5 }, { minutes: undefined }, { minutes: 5000 }, { heartRate: 10 }, { heartRate: 500 }]) assert.throws(() => cardio([], 1, 30, bad), Error, JSON.stringify(bad));
-  assert.throws(() => Log.addSession([], { date: '2027-01-05' }), /Nothing selected/);
+  assert.throws(() => Log.addSession([], { date: '2026-12-22' }), /Nothing selected/);
 });
 
 test('removing the cardio from a session keeps its body parts', () => {
-  const e = Log.addSession([], { date: '2027-01-05', parts: ['core'], sport: 'running', minutes: 30, heartRate: 140 }, 1, 'x');
-  assert.deepEqual(Log.editSession(e, 'x', { sport: undefined }), [{ type: 'session', id: 'x', date: '2027-01-05', at: 1, parts: ['core'] }]);
+  const e = Log.addSession([], { date: '2026-12-22', parts: ['core'], sport: 'running', minutes: 30, heartRate: 140 }, 1, 'x');
+  assert.deepEqual(Log.editSession(e, 'x', { sport: undefined }), [{ type: 'session', id: 'x', date: '2026-12-22', at: 1, parts: ['core'] }]);
 });
 
 test('lung entries survive a backup, and older backups still open', () => {
-  let e = Log.addSession([], { date: '2027-01-05', sport: 'swimming', minutes: 45 }, 1, 'a');
-  e = L.jumpLungs(L.setZones(L.setFreeze(L.setTarget(e, 200, '2027-01-06', 2), true, '2027-01-06', 3), 120, 150, '2027-01-06', 4), 7, '2027-01-07', 5);
+  let e = Log.addSession([], { date: '2026-12-22', sport: 'swimming', minutes: 45 }, 1, 'a');
+  e = L.jumpLungs(L.setZones(L.setFreeze(L.setTarget(e, 200, '2026-12-23', 2), true, '2026-12-23', 3), 120, 150, '2026-12-23', 4), 7, '2026-12-24', 5);
   assert.deepEqual(Saved.readBackup(Saved.makeBackup(e), PARTS).events, e);
-  const wrap = (events, version) => JSON.stringify({ format: Saved.FORMAT, version, events }), ok = { date: '2027-01-05', at: 1 };
+  const wrap = (events, version) => JSON.stringify({ format: Saved.FORMAT, version, events }), ok = { date: '2026-12-22', at: 1 };
   assert.equal(Saved.readBackup(wrap([{ ...ok, type: 'session', id: 'b', parts: ['core'] }], 2), PARTS).events.length, 1);
   for (const bad of [{ type: 'target', minutes: 0 }, { type: 'freeze', on: 'yes' }, { type: 'zones', easy: 150, hard: 120 }, { type: 'lungs', level: 25 }, { type: 'session', id: 'c', parts: [], sport: 'golf', minutes: 30 }, { type: 'session', id: 'c', parts: [], sport: 'running' }, { type: 'session', id: 'c', parts: [] }])
     assert.throws(() => Saved.readBackup(wrap([{ ...ok, ...bad }], 3), PARTS), /damaged/, JSON.stringify(bad));
