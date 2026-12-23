@@ -12,6 +12,7 @@ Each section has one close-up picture in `art/<section id>.js` and 24 short line
 - It should look like an anatomy chart: correct bones in the right places and proportions, recognizable at a glance, neutral and sexless.
 - Paired sections are drawn as the person's RIGHT side. The app mirrors the picture for the left.
 - No text, no labels, no faces.
+- It must not be mistakable for another section. Compare it with the others in `samples/all-sections.png`.
 
 ## The 24 healing steps
 

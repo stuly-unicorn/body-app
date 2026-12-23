@@ -1,6 +1,6 @@
 export default [
   'Heat leaves the front of the elbow',
-  'The bruise under the forearm fades',
+  'The bruise along the forearm fades',
   'Heat leaves the back of the arm',
   'The bruise in the elbow crease fades',
   'Swelling at the front of the elbow drains',
