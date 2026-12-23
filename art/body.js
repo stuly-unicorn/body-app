@@ -270,3 +270,45 @@ export function bodyPlace(view, section, side) {
   places.set(key, place);
   return place;
 }
+
+// The area of every section in a view, with the small gaps inside and around it closed, for drawing outlines.
+const areas = {};
+function area(view) {
+  if (areas[view]) return areas[view];
+  const { owner, shapes, base } = geometry(view), names = [...new Set(shapes.map((s) => `${s.section}/${s.side}`))];
+  let label = Int16Array.from(owner, (id) => (id < 0 ? -1 : names.indexOf(`${shapes[id].section}/${shapes[id].side}`)));
+  for (let k = 0; k < 2; k++) {
+    const next = label.slice();
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+      const i = y * W + x;
+      if (label[i] < 0 && base.data[i] >= 0) next[i] = Math.max(label[i - 1], label[i + 1], label[i - W], label[i + W]);
+    }
+    label = next;
+  }
+  return (areas[view] = { label, names });
+}
+// Straight pieces [x1, y1, x2, y2], in art pixels, that trace every section, or only one.
+export function bodyOutline(view, section, side = null) {
+  const { label, names } = area(view), only = section ? names.indexOf(`${section}/${side}`) : null, lines = [];
+  const at = (x, y) => { const v = x < 0 || y < 0 || x >= W || y >= H ? -1 : label[y * W + x]; return only === null ? v : v === only ? 1 : 0; };
+  for (let y = 0; y <= H; y++) for (let x = 0, from = -1; x <= W; x++) {
+    const edge = x < W && at(x, y - 1) !== at(x, y);
+    if (edge && from < 0) from = x; else if (!edge && from >= 0) { lines.push([from, y, x, y]); from = -1; }
+  }
+  for (let x = 0; x <= W; x++) for (let y = 0, from = -1; y <= H; y++) {
+    const edge = y < H && at(x - 1, y) !== at(x, y);
+    if (edge && from < 0) from = y; else if (!edge && from >= 0) { lines.push([x, from, x, y]); from = -1; }
+  }
+  return lines;
+}
+export function bodyArea(view, section, side = null) {
+  const { label, names } = area(view), id = names.indexOf(`${section}/${side}`), pixels = [];
+  label.forEach((v, i) => { if (v === id) pixels.push([i % W, Math.floor(i / W)]); });
+  return pixels;
+}
+// First and last row the figure uses, so it can fill the screen exactly.
+export function bodyRows(view) {
+  const { base } = geometry(view), rows = [];
+  base.data.forEach((c, i) => { if (c >= 0) rows.push(Math.floor(i / W)); });
+  return [rows[0], rows.at(-1) + 1];
+}

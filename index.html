@@ -22,22 +22,24 @@
     <button type="button" id="week-on" aria-label="Next week">&gt;</button>
     <button type="button" id="test-stop">Leave</button>
   </div>
-  <header class="top">
-    <div><h1 id="week"></h1><p id="dates"></p></div>
-    <button type="button" id="open-settings" class="plain">Settings</button>
-  </header>
   <p id="notice" class="notice" hidden></p>
   <div id="stage" class="stage">
-    <span class="lead" id="lead-left" aria-hidden="true">R</span>
     <canvas id="body" role="img" aria-label="Body map. Use the list of sections to open one."></canvas>
+    <canvas id="lines" aria-hidden="true"></canvas>
+    <header class="corner top left"><h1 id="week"></h1><p id="dates"></p><p id="status" class="status" aria-live="polite"></p></header>
+    <button type="button" id="open-settings" class="plain corner top right">Settings</button>
+    <span class="lead" id="lead-left" aria-hidden="true">R</span>
     <span class="lead" id="lead-right" aria-hidden="true">L</span>
-  </div>
-  <div class="switch" id="views" role="group" aria-label="Side of the body">
-    <button type="button" data-view="front">Front</button><button type="button" data-view="back">Back</button>
+    <div class="views corner bottom left" id="views" role="group" aria-label="Side of the body">
+      <button type="button" data-view="front">Front</button><button type="button" data-view="back">Back</button>
+    </div>
+    <div class="actions corner bottom right">
+      <button type="button" id="undo" class="plain">Undo</button>
+      <button type="button" id="main-action" class="big"></button>
+    </div>
+    <p id="touch-name" class="touch-name" aria-hidden="true" hidden></p>
   </div>
   <nav id="section-list" class="for-readers" aria-label="Sections"></nav>
-  <p id="status" class="status" aria-live="polite"></p>
-  <button type="button" id="main-action" class="big"></button>
 </main>
 
 <dialog id="section" class="sheet" aria-labelledby="section-name">

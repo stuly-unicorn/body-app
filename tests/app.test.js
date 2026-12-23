@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { SECTIONS, PARTS, sectionOf, sideOf } from '../data/sections.js';
-import { bodyHit, bodyPlace } from '../art/body.js';
+import { bodyHit, bodyPlace, bodyArea, bodyOutline } from '../art/body.js';
 
 const root = new URL('../', import.meta.url), read = (f) => readFileSync(new URL(f, root), 'utf8');
 
@@ -30,5 +30,16 @@ test('every part can be tapped on the body map, on the correct side', () => {
     assert.equal(hits.length, place.pixels.length, part);
     // Facing us, the right side is on the left. From behind it is on the right.
     if (s.paired) assert.equal(place.marker[0] < 56, (s.view === 'front') === (sideOf(part) === 'right'), part);
+  }
+});
+
+test('the yellow outline goes all the way around every section you can tap', () => {
+  for (const view of ['front', 'back']) for (const part of PARTS) {
+    const s = sectionOf(part), side = sideOf(part), place = bodyPlace(view, s.id, side);
+    if (!place) continue;
+    const inside = new Set(bodyArea(view, s.id, side).map(([x, y]) => `${x},${y}`)), lines = bodyOutline(view, s.id, side), ends = new Map();
+    assert.ok(place.pixels.every(([x, y]) => inside.has(`${x},${y}`)), `${view} ${part}: some of it is outside its outline`);
+    for (const [x1, y1, x2, y2] of lines) for (const k of [`${x1},${y1}`, `${x2},${y2}`]) ends.set(k, (ends.get(k) ?? 0) + 1);
+    assert.ok(lines.length > 3 && [...ends.values()].every((n) => n % 2 === 0), `${view} ${part}: the outline has a gap`);
   }
 });

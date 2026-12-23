@@ -4,7 +4,7 @@ import * as R from './rules.js';
 import { openStore } from './store.js';
 import { loadArt, picture } from './pictures.js';
 import { blit, fit, loop, idle, playUpgrade, twinkle, calm } from './stage.js';
-import { drawBody, bodyHit, bodyPlace, stepColors, W as BODY_W, H as BODY_H } from '../art/body.js';
+import { drawBody, bodyHit, bodyPlace, bodyOutline, bodyArea, bodyRows, stepColors, W as BODY_W, H as BODY_H } from '../art/body.js';
 import { hex } from '../art/pixel.js';
 import { W, H } from '../art/tissue.js';
 
@@ -17,7 +17,8 @@ let view = 'front';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const day = (date) => { const [, m, d] = date.split('-').map(Number); return `${MONTHS[m - 1]} ${d}`; };
-const range = (week) => { const a = R.weekStart(week), b = R.weekEnd(week); return a.slice(0, 7) === b.slice(0, 7) ? `${day(a)} to ${Number(b.slice(8))}` : `${day(a)} to ${day(b)}`; };
+const short = (date) => { const [m, d] = day(date).split(' '); return `${m.slice(0, 3)} ${d}`; };
+const range = (week) => { const a = R.weekStart(week), b = R.weekEnd(week); return `${short(a)} to ${a.slice(0, 7) === b.slice(0, 7) ? Number(b.slice(8)) : short(b)}`; };
 const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const listed = (words) => (words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`);
 const css = (color) => `#${color.toString(16).padStart(6, '0')}`;
@@ -60,7 +61,12 @@ let stopBody = () => {};
 function renderBody() {
   stopBody();
   const now = progress(), w = week(), canvas = $('body'), stage = $('stage');
-  fit(canvas, BODY_W, BODY_H, stage.clientWidth, stage.clientHeight - 8);
+  // As big as the screen allows. Only the empty margin beside the hands may run off the edge.
+  const [first, last] = bodyRows(view), scale = Math.min(stage.clientHeight / (last - first), (stage.clientWidth - 4) / 104);
+  for (const c of [canvas, $('lines')]) Object.assign(c.style, {
+    width: `${BODY_W * scale}px`, height: `${BODY_H * scale}px`, left: `${(stage.clientWidth - BODY_W * scale) / 2}px`, top: `${(stage.clientHeight - (last - first) * scale) / 2 - first * scale}px`,
+  });
+  drawLines(scale);
   const step = (id, side) => now[side ? `${id}.${side}` : id]?.step;
   const still = drawBody(view, (id, side) => stepColors(step(id, side)));
   const places = PARTS.map((part) => ({ part, place: bodyPlace(view, sectionOf(part).id, sideOf(part)) })).filter((p) => p.place);
@@ -83,30 +89,60 @@ function marker(c, x, y, bright) { // a small diamond: this section still needs 
   }
 }
 
-$('body').addEventListener('click', (e) => {
-  const box = e.currentTarget.getBoundingClientRect();
-  const hit = bodyHit(view, ((e.clientX - box.left) / box.width) * BODY_W, ((e.clientY - box.top) / box.height) * BODY_H);
-  if (hit) openSection(hit.side ? `${hit.section}.${hit.side}` : hit.section);
+// A very thin yellow line around every section. The one under your finger lights up and shows its name.
+let touched = null;
+function drawLines(scale = $('lines').offsetWidth / BODY_W) {
+  const dpr = window.devicePixelRatio || 1, el = $('lines'), ctx = el.getContext('2d'), s = scale * dpr;
+  el.width = Math.round(BODY_W * s); el.height = Math.round(BODY_H * s);
+  const trace = (lines, wide) => { for (const [x1, y1, x2, y2] of lines) ctx.fillRect(Math.round(x1 * s) - wide / 2, Math.round(y1 * s) - wide / 2, Math.round((x2 - x1) * s) + wide, Math.round((y2 - y1) * s) + wide); };
+  const all = bodyOutline(view), thin = Math.max(1, Math.round(dpr * 0.9));
+  ctx.fillStyle = '#070c18'; // a dark edge keeps the line visible where it crosses yellow muscle
+  trace(all, thin + 2 * Math.max(1, Math.round(dpr * 0.6)));
+  ctx.fillStyle = '#ffe94a';
+  trace(all, thin);
+  if (!touched) return;
+  const { id } = sectionOf(touched), side = sideOf(touched);
+  ctx.globalAlpha = 0.28;
+  for (const [x, y] of bodyArea(view, id, side)) { const a = Math.round(x * s), b = Math.round(y * s); ctx.fillRect(a, b, Math.round((x + 1) * s) - a, Math.round((y + 1) * s) - b); }
+  ctx.globalAlpha = 1;
+  trace(bodyOutline(view, id, side), Math.round(dpr * 2.4));
+}
+function touch(e) {
+  const box = $('body').getBoundingClientRect(), stage = $('stage').getBoundingClientRect(), name = $('touch-name');
+  const hit = e && bodyHit(view, ((e.clientX - box.left) / box.width) * BODY_W, ((e.clientY - box.top) / box.height) * BODY_H), part = hit ? (hit.side ? `${hit.section}.${hit.side}` : hit.section) : null;
+  if (part !== touched) { touched = part; drawLines(); }
+  name.hidden = !part;
+  if (!part) return;
+  name.textContent = partName(part);
+  const half = name.offsetWidth / 2 + 8;
+  name.style.left = `${Math.max(half, Math.min(stage.width - half, e.clientX - stage.left))}px`;
+  name.style.top = `${Math.max(name.offsetHeight + 4, e.clientY - stage.top - (e.pointerType === 'mouse' ? 18 : 52))}px`;
+}
+$('body').addEventListener('pointerdown', touch);
+$('body').addEventListener('pointermove', (e) => { if (e.buttons || e.pointerType === 'mouse') touch(e); });
+$('body').addEventListener('pointerup', (e) => {
+  touch(e);
+  const part = touched;
+  if (part) setTimeout(() => { touch(null); openSection(part); }, 160); // long enough to see what was picked
 });
+for (const type of ['pointercancel', 'pointerleave']) $('body').addEventListener(type, (e) => { if (type === 'pointercancel' || e.pointerType === 'mouse') touch(null); });
 $('views').addEventListener('click', (e) => { const v = e.target.closest('button')?.dataset.view; if (v) { view = v; render(); } });
 
 function render() {
   const now = progress(), w = week(), started = w >= 1, set = PARTS.filter((p) => now[p]);
   $('test-bar').hidden = !store.testing;
-  $('week').textContent = started ? `Week ${w}` : 'Get ready';
-  $('dates').textContent = started ? range(w) : `Week 1 starts ${day(R.WEEK_ONE)}, in ${count(R.daysUntilStart(store.today()), 'day')}`;
+  const wait = R.daysUntilStart(store.today());
+  $('week').textContent = started ? `Week ${w}` : count(wait, 'day');
+  $('dates').textContent = started ? range(w) : `until ${day(R.WEEK_ONE)}`;
   for (const b of $('views').children) b.setAttribute('aria-pressed', b.dataset.view === view);
   $('lead-left').textContent = view === 'front' ? 'R' : 'L';
   $('lead-right').textContent = view === 'front' ? 'L' : 'R';
 
-  const status = $('status'), last = R.lastSession(store.events), left = SECTIONS.filter((s) => partsOf(s).some((p) => now[p] && !R.sessionsIn(now[p], w)));
-  if (!started) status.textContent = set.length < PARTS.length ? `${count(SECTIONS.filter((s) => partsOf(s).some((p) => !now[p])).length, 'section')} still ${SECTIONS.filter((s) => partsOf(s).some((p) => !now[p])).length === 1 ? 'needs' : 'need'} a level` : 'All levels are set';
-  else if (last?.date === store.today()) {
-    const undo = el('button', { type: 'button', textContent: 'Undo' });
-    undo.onclick = () => change(R.undoLastSession(store.events));
-    const what = names(last.parts);
-    status.replaceChildren(el('span', { textContent: `Logged ${what.length > 2 ? count(what.length, 'section') : listed(what)}` }), undo);
-  } else status.textContent = !set.length ? 'Set a level to begin' : left.length ? `${count(left.length, 'section')} left this week` : 'Everything is done this week';
+  const last = R.lastSession(store.events), today = started && last?.date === store.today();
+  const left = SECTIONS.filter((s) => partsOf(s).some((p) => now[p] && !R.sessionsIn(now[p], w))).length, unset = SECTIONS.filter((s) => partsOf(s).some((p) => !now[p])).length;
+  $('status').textContent = !started ? (unset ? `${unset} to set` : 'All set') : !set.length ? 'Not set' : left ? `${left} to go` : 'All done';
+  $('undo').hidden = !today;
+  if (today) $('undo').setAttribute('aria-label', `Undo today's session: ${listed(names(last.parts))}`);
   $('main-action').textContent = started && set.length ? 'Log a session' : 'Set your levels';
 
   $('section-list').replaceChildren(...PARTS.map((part) => {
@@ -120,6 +156,7 @@ function render() {
 }
 $('main-action').onclick = () => (week() >= 1 && Object.keys(progress()).length ? openLog() : openSettings());
 $('open-settings').onclick = () => openSettings();
+$('undo').onclick = () => change(R.undoLastSession(store.events));
 
 // ---- one section --------------------------------------------------------------
 
