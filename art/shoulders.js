@@ -196,3 +196,11 @@ export const surface = surfaceOf({
     for (const y of LEVELS) m.bone(O(5, y + 3, 4.4, 3), 3);
   },
 });
+
+// ---- the parts that become titanium ----------------------------------------------
+
+export const shapes = {
+  skin: () => skinShape([0, 0]), COLLARBONE, BALL, ARM, GHOSTS, faded, roots,
+  RIDGE: stroke(RIDGE, 1.9, 3.5), TIP: B(ACROMION), BLADE: B(BLADE), SOCKET, muscles: pose(0).cuff, thin: pose(0).thin,
+  behind(c) { c.draw(layer('shoulders-back', (k) => { ghosts(k); trunk(k); }), 0, 0); },
+};

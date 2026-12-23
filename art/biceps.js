@@ -88,3 +88,8 @@ const def = {
   },
 };
 export const { draw, focus, surface } = section(def);
+
+export const shapes = {
+  skin: () => outline(0, 0), HUMERUS, ULNA, RADIUS, RADIUS_HEAD, FIST, LONG, SHORT, NEAR, FAR, REACH, HOLD, DEEP, UNDER,
+  BALL: O(...T([49.5, 97]), 4, 4.3), CORDS: [[106, 22], [112.5, 20], [119, 21]].map(([x, y]) => [T([139, 98]), [110 + (x - 110) * 0.4, 38], [x, y]]),
+};

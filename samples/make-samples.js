@@ -76,9 +76,14 @@ const BG = hex('#04060b'), INK = hex('#dfe8f5'), DIM = hex('#7f97bd'), dir = new
   savePng(dir + 'snake.png', c, 5);
 }
 { // Titanium upgrades for the body, on the glowing film the app shows them on
-  const { titanium } = await import('../art/titanium.js'), { glowing } = await import('../art/scan.js');
-  const rows = [['upperBack', 'upper back, jetpack'], ['chest', 'chest, reactor core'], ['core', 'core, energy shield'], ['hands', 'hands, grappling grip'], ['neck', 'neck, shock absorbers'], ['lowerBack', 'lower back, armored spine'], ['quads', 'quads, turbo pistons'], ['hamstrings', 'hamstrings, launch cables']];
-  const pw = AW + 6, ph = AH + 18, c = new Canvas(pw * 4 + 6, ph * rows.length + 6); c.data.fill(BG);
-  for (const [j, [id, name]] of rows.entries()) { const { draw } = await import(`../art/${id}.js`); [6, 12, 18, 24].forEach((level, i) => { const x = 6 + i * pw, y = 6 + j * ph; c.draw(glowing(titanium[id](draw(24), level + 24, { t: 0.1 })), x, y); text(c, i ? `titanium ${level}` : `titanium ${level}, ${name}`, x + 1, y + AH + 4, INK); }); }
-  savePng(dir + 'titanium.png', c, 3);
+  const { titanium } = await import('../art/titanium.js'), { glowing } = await import('../art/scan.js'), pw = AW + 6, ph = AH + 18;
+  const sheets = {
+    'titanium.png': [['upperBack', 'upper back, jetpack'], ['chest', 'chest, reactor core'], ['core', 'core, energy shield'], ['hands', 'hands, grappling grip'], ['neck', 'neck, shock absorbers'], ['lowerBack', 'lower back, armored spine'], ['quads', 'quads, turbo pistons'], ['hamstrings', 'hamstrings, launch cables']],
+    'titanium-2.png': [['biceps', 'biceps, hydraulic arms'], ['elbows', 'elbows, titanium hinge'], ['knees', 'knees, spring joint'], ['shoulders', 'shoulders, turret joint'], ['hips', 'hips, gyro joint'], ['glutes', 'glutes, power engine'], ['calves', 'calves, jump springs']],
+  };
+  for (const [file, rows] of Object.entries(sheets)) {
+    const c = new Canvas(pw * 4 + 6, ph * rows.length + 6); c.data.fill(BG);
+    for (const [j, [id, name]] of rows.entries()) { const { draw } = await import(`../art/${id}.js`); [6, 12, 18, 24].forEach((level, i) => { const x = 6 + i * pw, y = 6 + j * ph; c.draw(glowing(titanium[id](draw(24), level + 24, { t: 0.1 })), x, y); text(c, i ? `titanium ${level}` : `titanium ${level}, ${name}`, x + 1, y + AH + 4, INK); }); }
+    savePng(dir + file, c, 3);
+  }
 }

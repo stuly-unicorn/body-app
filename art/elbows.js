@@ -59,3 +59,4 @@ const def = {
   },
 };
 export const { draw, focus, surface } = section(def);
+export const shapes = { skin: () => outline(0, 0), HUMERUS, HOLLOW, RADIUS, RADIUS_HEAD, ULNA, BICEPS, OUTER, INNER, LIGAMENT, BRACHIALIS, DEEP, CRACKS: def.late };

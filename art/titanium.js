@@ -10,6 +10,13 @@ import { W, H, C, B, L, O, fan, layer } from './tissue.js';
 import { poly, put, ring, tubeAlong, glowLine, halo, tint, bolt } from './kit.js';
 import { MID, CARBON, plate, sleeve, carbon, reactor, flame } from './metal.js';
 import { more } from './titanium-more.js';
+import biceps from './titanium-biceps.js';
+import elbows from './titanium-elbows.js';
+import knees from './titanium-knees.js';
+import shoulders from './titanium-shoulders.js';
+import hips from './titanium-hips.js';
+import glutes from './titanium-glutes.js';
+import calves from './titanium-calves.js';
 import { shapes as chestShapes } from './chest.js';
 import { shapes as coreShapes } from './core.js';
 import { shapes as backShapes } from './upperBack.js';
@@ -159,4 +166,4 @@ export function changes(a, b, many = 9) {
   const spots = []; b.data.forEach((v, i) => { if (v !== a.data[i]) spots.push([i % W, Math.floor(i / W)]); });
   return spots.length ? Array.from({ length: many }, (_, i) => spots[Math.floor(((i + 0.5) / many) * spots.length)]) : [[W / 2, H / 2]];
 }
-export const titanium = { ...Object.fromEntries(Object.entries({ chest, core, upperBack, hands }).map(([id, drawIt]) => [id, (c, step, { t = 0 } = {}) => { drawIt(c, step, t); return c; }])), ...more };
+export const titanium = { ...Object.fromEntries(Object.entries({ chest, core, upperBack, hands, biceps, elbows, knees, shoulders, hips, glutes, calves }).map(([id, drawIt]) => [id, (c, step, { t = 0 } = {}) => { drawIt(c, step, t); return c; }])), ...more };

@@ -26,7 +26,7 @@ Newer sections, such as `art/calves.js`, only describe their own anatomy. Everyt
 - Step 0 is the worst state: swollen, hot, bruised, torn. Step 24 is healthy, clean and full color, with no tape or bandage.
 - Each step is a weekly reward, so each one must be easy to see. Put sore areas and tears where bones do not hide them.
 - Muscles start grayed out (`dull` about 0.35) and return to full color somewhere in steps 19-24.
-- Steps above 24 show the healed picture. Titanium is drawn in `art/titanium.js` and `art/titanium-more.js`, from the shared parts in `art/metal.js`: plates on bones (never across a joint), then carbon fiber, then the power system. Each level changes at least 100 pixels.
+- Steps above 24 show the healed picture. Titanium is drawn in `art/titanium.js`, `art/titanium-more.js` and one `art/titanium-<section id>.js` for each newer section, from the shared parts in `art/metal.js`: plates on bones (never across a joint), then carbon fiber, then the power system. Each level changes at least 100 pixels.
 
 ## The muscle picture
 

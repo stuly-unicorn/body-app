@@ -106,3 +106,4 @@ const def = {
   },
 };
 export const { draw, focus, surface } = section(def);
+export const shapes = { skin: () => outline(0, 0), WING, FRONT_BAR, LOW_LOOP, SACRUM, SPINE, DISC, SOCKET, HEAD, HEAD_R, HOLLOW, NECK, SHAFT, LONG, FAN, OUTER, CORD, INNER, FRONT, FAN_AREA, lining: (c) => lining(c, 1) };

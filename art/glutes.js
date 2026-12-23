@@ -52,3 +52,7 @@ const def = {
   },
 };
 export const { draw, focus, surface } = section(def);
+export const shapes = {
+  skin: () => outline(0, 0), PELVIS, SACRUM, TAIL, THIGH, SIDE_ONE, UPPER, LOWER, CORD, BACK, BELOW,
+  HOLES: [[27, 36], [25, 50], [22, 63], [18, 76]], RIDGE: join(L([8, 28], [8, 86], 2.4, 1.6), ...[[31, 4.6], [44, 4.4], [57, 4], [69, 3.2]].map(([y, r]) => O(8, y, r * 0.9, r))),
+};

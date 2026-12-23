@@ -190,3 +190,6 @@ export const surface = surfaceOf({
     m.bone(B(PATELLA.map(at)), 6);
   },
 });
+
+// Outlines of the healed knee, for the titanium picture.
+export const shapes = { skin: () => legShape(0, 0, 0), FEMUR, TIBIA, FIBULA, WINDOW, MENISCUS, CAP: B(PATELLA.map(kneecap(0))), HAMSTRING, CALF, QUAD: QUAD_HOME, OUTER: LIGAMENTS[0], FRONT_CROSS: LIGAMENTS[1], BACK_CROSS: LIGAMENTS[2], CORD: kneecapTendon(0) };

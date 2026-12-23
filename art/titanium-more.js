@@ -1,38 +1,14 @@
 // More titanium upgrades, drawn the same way as in titanium.js: steps 25 to 48 of the neck, lower back, quads and hamstrings.
 //   more[section](canvas, step, { t })   t = 0 to 1 through a loop of idle movement
 // These four are put together again from their parts, because much of their metal lies underneath the muscles.
-import { Canvas, line, path, curve, mix, noise } from './pixel.js';
-import { W, H, C, B, L, O, join, fan, band, bone, muscle, skinFill, skinEdge, layer } from './tissue.js';
-import { M, poly, put, ring, tubeAlong, glowLine, halo, tint, bolt, sparkle, once } from './kit.js';
-import { CARBON, plate, carbon, reactor, flame, shock } from './metal.js';
+import { Canvas, line, curve, mix, noise } from './pixel.js';
+import { W, H, C, B, L, O, fan, band, bone, muscle, skinFill, skinEdge, layer } from './tissue.js';
+import { poly, put, ring, tubeAlong, glowLine, halo, tint, bolt, sparkle, once } from './kit.js';
+import { plate, carbon, reactor, shock, metal, slab, slice, weave, cable, anchor, over, cartilage, piston, jet, wave, outside } from './metal.js';
 import { shapes as neckShapes } from './neck.js';
 import { shapes as spineShapes } from './lowerBack.js';
 import { shapes as quadShapes } from './quads.js';
 import { shapes as hamShapes } from './hamstrings.js';
-
-// ---- shared ------------------------------------------------------------------
-
-const metal = (c, mask, round) => put(c, mask, C.titan, round);
-const slab = (mask, keep) => mask.map((i) => mask.d[i] && keep(i % W, (i / W) | 0)); // the part of a shape that passes a test
-// Carbon fiber for a muscle that is a plain shape instead of a fan.
-function weave(c, mask, angle) {
-  muscle(c, mask, { angle, colors: CARBON, round: 6 });
-  mask.shrink(1).each((x, y) => { if ((Math.floor(x / 2) + Math.floor(y / 2)) % 2) c.blend(x, y, CARBON[0], 0.28); });
-}
-const cable = (c, { from, to, r }) => { put(c, L(from, to, r), C.carbon, r); line(...from, ...to, (x, y) => { if ((x + y) % 4 < 2) c.set(x, y, C.carbon[4]); }); for (const p of [from, to]) put(c, O(p[0], p[1], r + 0.8), C.titan, 3); };
-// A bolted plate where a muscle holds on to the bone. turn = its tilt in degrees.
-function anchor(c, x, y, turn = 0, w = 7.5, h = 5) {
-  const a = (turn * Math.PI) / 180, at = (i, j) => [x + i * Math.cos(a) - j * Math.sin(a), y + i * Math.sin(a) + j * Math.cos(a)];
-  put(c, B([at(-w + 1, -h), at(w - 1, -h), at(w, 0), at(w - 1, h), at(1 - w, h), at(-w, 0)]), C.titan, 3.5);
-  for (const i of [-w * 0.55, w * 0.5]) { const [px, py] = at(i, 0); bolt(c, Math.round(px), Math.round(py)); }
-}
-// Draws a muscle on its own sheet and lets the bones in `under` shine through it. Metal shines more than bone, as it does on a real X-ray.
-function over(c, under, see, drawIt) {
-  const own = new Canvas(W, H); drawIt(own);
-  own.data.forEach((v, i) => { if (v < 0) return; const b = under.data[i]; c.data[i] = b < 0 ? v : mix(v, b, C.titan.includes(b) ? Math.min(0.62, see * 1.8) : see); });
-}
-const wave = (t) => (1 - Math.cos(t * Math.PI * 2)) / 2; // 0 to 1 and back, smoothly
-const outside = (skin, x, y) => !skin.has(x, y);
 
 // ---- neck: shock absorbers ------------------------------------------------------
 
@@ -117,9 +93,6 @@ function lowerBack(c, step, t) {
 
 // ---- quads: turbo pistons ----------------------------------------------------------
 
-// The smooth pale blue lining where two bones meet, until metal covers it.
-const cartilage = (c, top, low, y0, y1) => { top.edge().each((x, y) => { if (y > y0) c.set(x, y, C.cartilage[3]); }); low.edge().each((x, y) => { if (y < y1) c.set(x, y, C.cartilage[2]); }); };
-const slice = (mask, y0, y1, x0 = -99, x1 = 999) => slab(mask, (x, y) => y >= y0 && y < y1 && x >= x0 && x < x1);
 function quadBase(c, n) {
   const S = quadShapes, skin = S.skin(), F = S.FEMUR;
   skinFill(c, skin);
@@ -136,23 +109,6 @@ function quadBase(c, n) {
   if (n >= 10) anchor(c, 54, 102, 48, 8, 5); if (n >= 12) anchor(c, 92, 107, -42, 8, 5);
   if (n >= 16) cable(c, { from: [73.5, 126], to: [74.5, 148], r: 3.6 }); else band(c, S.CORD, 3, 4);
   skinEdge(c, skin);
-}
-function piston(c, a, b, drive, lit) { // drive 0..1: how far the rod is pushed out
-  const len = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / len, uy = (b[1] - a[1]) / len, at = (s, o = 0) => [a[0] + ux * s - uy * o, a[1] + uy * s + ux * o], end = len * (0.6 - 0.12 * drive);
-  put(c, L(at(end - 6), at(len - 3), 3.4), M.chrome, 4);
-  put(c, L(at(2), at(end - 8), 9), C.titan, 9);
-  put(c, L(at(8), at(end - 14), 5.4), C.armor, 5);
-  for (const s of [2, end - 7]) { put(c, L(at(s, -8), at(s, 8), 2.4), C.titan, 3); for (const o of [-7, 6]) { const [x, y] = at(s, o); bolt(c, Math.round(x), Math.round(y)); } }
-  if (lit) glowLine(c, [at(11), at(end - 16)]); else line(...at(11), ...at(end - 16), (x, y) => c.set(x, y, C.armor[0]));
-  put(c, L(at(len - 9, -3), at(len - 9, 3), 2), C.titan, 2); put(c, O(...at(len), 6), C.titan, 4); put(c, O(...at(len), 2.6), C.carbon, 2);
-}
-function jet(c, x, y, a, wide, long, t) { // a flame in any direction
-  const ux = Math.cos(a), uy = Math.sin(a);
-  for (let py = Math.floor(y - long); py < y + long; py++) for (let px = Math.floor(x - long); px < x + long; px++) {
-    const dx = px + 0.5 - x, dy = py + 0.5 - y, f = (dx * ux + dy * uy) / long; if (f < 0 || f > 1) continue;
-    const d = Math.abs(dy * ux - dx * uy) / (wide * (1 - f) ** 0.7 * (0.85 + 0.15 * Math.sin(f * long * 1.7 + t * 12.6)) || 1);
-    if (d <= 1) c.set(px, py, C.cyan[d < 0.4 && f < 0.6 ? 4 : d < 0.7 && f < 0.8 ? 3 : 2]);
-  }
 }
 function turbo(c, x, y, r, power, t) { // a snail-shaped housing around a fan
   if (power) halo(c, x, y, r * 1.75, C.cyan[2], 0.25 + 0.2 * power);

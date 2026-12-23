@@ -45,3 +45,4 @@ const def = {
   },
 };
 export const { draw, focus, surface } = section(def);
+export const shapes = { skin: () => outline(0, 0), TIBIA, FIBULA, HEEL, INNER, OUTER, SOLE, CORD, DEEP };
