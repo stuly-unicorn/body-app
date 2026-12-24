@@ -105,21 +105,21 @@ function renderBody() {
   const step = (id, side) => now[side ? `${id}.${side}` : id]?.step;
   const still = glowing(drawBody(view, (id, side) => stepColors(step(id, side))), 8);
   const places = PARTS.map((part) => ({ part, place: bodyPlace(view, sectionOf(part).id, sideOf(part)) })).filter((p) => p.place);
-  const due = w >= 1 ? places.filter(({ part }) => now[part] && !Body.sessionsIn(now[part], w)) : [];
+  const dots = w >= 1 ? places.filter(({ part }) => now[part]) : []; // every section with a level, also after a session that week
   const shiny = places.filter(({ part }) => Body.sessionsIn(now[part], w) > 1);
   const finished = brain(store.events).finished, woke = waking; waking = false;
   const paintOn = (frame, seconds = 0) => {
     const c = Object.assign(Object.create(Object.getPrototypeOf(still)), still, { data: still.data.slice() });
     drawNerves(c, seconds, finished, { moving: !calm() }); if (woke) wave(c, (seconds - 0.4) / 3.2);
-    for (const { place } of due) marker(c, ...place.marker, frame % 8 < 5);
+    for (const { place } of dots) marker(c, ...place.marker, frame % 8 < 5);
     for (const { place } of shiny) twinkle(c, place.pixels, frame, 2);
     blit(canvas, c);
   };
   paintOn(0);
-  if (!calm() && (due.length || shiny.length || finished.length)) stopBody = loop((frame, seconds) => paintOn(finished.length ? frame >> 1 : frame, seconds), finished.length ? 14 : 7);
+  if (!calm() && (dots.length || shiny.length || finished.length)) stopBody = loop((frame, seconds) => paintOn(finished.length ? frame >> 1 : frame, seconds), finished.length ? 14 : 7);
 }
 const [DARK, BONE, DIMMED] = ['#070c18', '#ffffff', '#b9c4da'].map(hex);
-function marker(c, x, y, bright) { // a small diamond: this section still needs a session
+function marker(c, x, y, bright) { // a small diamond that blinks on every section
   for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) {
     const d = Math.abs(i) + Math.abs(j);
     if (d <= 3) c.set(x + i, y + j, d === 3 ? DARK : bright ? BONE : d === 2 ? DIMMED : DARK);

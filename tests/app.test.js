@@ -37,7 +37,7 @@ test('every part can be tapped on the body map, on the correct side', () => {
   }
 });
 
-test('every "still to do" marker sits on its own section', () => {
+test('every blinking dot sits on its own section', () => {
   for (const view of ['front', 'back']) for (const part of PARTS) {
     const s = sectionOf(part), side = sideOf(part), place = bodyPlace(view, s.id, side);
     if (!place) continue;
