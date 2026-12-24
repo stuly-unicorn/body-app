@@ -2,7 +2,7 @@
 import * as Liver from './liver-rules.js';
 import * as Log from './log.js';
 import { LIVER_STAGES, CELL_STAGES, POURS, STANDARD_NAMES } from '../data/liver.js';
-import { drawLiverLogo } from '../art/liver-logo.js';
+import { drawTableLiver } from '../art/table.js';
 import { glowing } from '../art/scan.js';
 import { blit, calm, cycle, fit, fitWide, loop, show } from './stage.js';
 
@@ -17,10 +17,10 @@ export function liverScreen({ $, el, store, change, ask, whenClosed, count, day,
   const clearOf = (l) => (l.last ? Math.min(1, l.dry / CLEAN) : 1), grams = () => Liver.gramsOf(store.events, Liver.usualGrams(navigator.language));
   const latest = () => { const d = Liver.lastDrink(store.events); return d && (d.date === store.today() || Log.localDate(new Date(d.at)) === Log.localDate()) ? d : null; }; // can be taken back on the day it was entered
 
-  // ---- the button beside the body ------------------------------------------------
+  // ---- the button on the table ------------------------------------------------
   function renderButton() {
     const l = now(), b = $('open-liver'), look = Math.round(l.part * 60);
-    if (look !== logo) { logo = look; blit($('liver-logo'), drawLiverLogo(l.part)); }
+    if (look !== logo) { logo = look; blit($('liver-logo'), drawTableLiver(l.part)); }
     b.style.setProperty('--part', `${l.limit ? (l.left / l.limit) * 100 : 0}%`);
     b.setAttribute('aria-label', l.limit ? `Liver: ${l.left} of ${count(l.limit, 'drink')} left in ${l.year}` : 'Liver: no limit set');
   }

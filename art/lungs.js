@@ -253,28 +253,3 @@ export function focus(level) {
   if (level <= 20) return { kind: 'power', points: [[[44, 90]], [[107, 90]], [[53, 78], [96, 78]], [[44, 90], [107, 90]]][level - 17] };
   return { kind: 'power', points: [[[48, 48], [100, 48]], [[34, 66], [114, 66], [40, 110], [110, 110]], [[40, 16], [108, 16]], [[44, 30], [104, 30], [74, 60]]][level - 21] };
 }
-
-// The small lungs for the button beside the head, 20 x 18.
-const LOGO = `.........WW.........
-.........CC.........
-.........WW.........
-.........CC.........
-....###..WW..###....
-...#pp#.#WW#.#pp#...
-..#hpPp##WW##pPPp#..
-.#hpPWP#W##W#PWPPp#.
-.#hpPPWWp##pWWPPPp#.
-#hpPpPPWp##pWPPpPPp#
-#hpPPPPWp##pWPPPPPp#
-#hpPPWWPp##pPWWPPPp#
-#hpPWPPWp##pWPPWPPd#
-#hpPPPPp#..#pPPPPPd#
-#hpPPPp#....#pPPPd##
-#hpPP##......##PPd#.
-#hp##..........##d#.
-.##..............#..`.split('\n');
-export function drawLogo() {
-  const c = new Canvas(20, 18), key = { '#': LUNG[0], h: LUNG[4], p: LUNG[3], P: LUNG[2], d: LUNG[1], W: AIR.calm[4], C: AIR.calm[2] };
-  LOGO.forEach((row, y) => [...row].forEach((ch, x) => { if (key[ch] !== undefined) c.set(x, y, key[ch]); }));
-  return c;
-}

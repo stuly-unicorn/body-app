@@ -25,6 +25,16 @@ export function fit(el, w, h, maxW, maxH) {
 // Large pictures: never smaller than one screen point for every art pixel, even if the edges then run off a narrow phone.
 export const fitWide = (el, { W, H }, extra) => fit(el, W, H, Math.max(W, Math.min(innerWidth, 560) - 40), Math.max(H, innerHeight - extra));
 
+// Fills the width of the screen with the part of a picture that matters: from left to right and top to bottom, in art pixels.
+// What lies outside it is cut off by the box around the canvas. Leaves room below for the text.
+export function fitPart(el, { W, H }, [left, top, right, bottom]) {
+  const scale = Math.min(Math.min(innerWidth, 560) / (right - left), (innerHeight * 0.6) / (bottom - top));
+  el.classList.remove('fine');
+  Object.assign(el.style, { width: `${W * scale}px`, height: `${H * scale}px`, marginTop: `${-top * scale}px`, transform: `translateX(${(-(left + right) / 2) * scale}px)` });
+  el.parentNode.style.height = `${(bottom - top) * scale}px`;
+}
+export function unfitPart(el) { el.style.marginTop = el.style.transform = el.parentNode.style.height = ''; }
+
 export function loop(fn, fps = FPS) {
   let id, last = -1, start;
   const tick = (now) => {

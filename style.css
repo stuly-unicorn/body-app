@@ -50,40 +50,46 @@ canvas { image-rendering: pixelated; display: block; }
 canvas.mirror { transform: scaleX(-1); }
 
 /* ---- body map ---- */
-/* The figure fills the screen. Everything else sits in the empty corners around it. */
-#home { height: var(--screen); max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; padding: max(8px, env(safe-area-inset-top)) 0 var(--low); }
-.stage { flex: 1; min-height: 0; position: relative; overflow: hidden; }
+/* A hologram: the body stands in a tall field of light behind a table with five pictures on it. art/hologram.js draws the room. */
+#home { position: relative; isolation: isolate; height: var(--screen); max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; overflow: hidden;
+  padding: max(8px, min(24px, env(safe-area-inset-top)), calc(env(safe-area-inset-top) - 9px)) 0 var(--low); } /* the head starts right under the camera */
+#room { position: absolute; z-index: -1; left: 0; top: 0; }
+.stage { flex: 1; min-height: 0; position: relative; }
 #body, #lines { position: absolute; }
 #body { touch-action: pinch-zoom; cursor: pointer; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 #lines { pointer-events: none; image-rendering: auto; }
+.scan-line { position: absolute; left: 21px; right: 21px; top: 0; height: 100%; pointer-events: none; opacity: 0; border-top: 2px solid #d8fbff; background: linear-gradient(#4fe3ff33, #4fe3ff00 14px); animation: glide 9s linear infinite; }
+.stage { clip-path: inset(-60px 0 0); }
+@keyframes glide { 0% { transform: translateY(0); opacity: 0; } 8% { opacity: 0.5; } 62% { opacity: 0.5; } 70%, 100% { transform: translateY(100%); opacity: 0; } }
 .corner { position: absolute; }
-.corner.top { top: 4px; } .corner.bottom { bottom: 0; } .corner.left { left: 16px; } .corner.right { right: 12px; }
-header.corner { max-width: calc(50% - 66px); pointer-events: none; }
-header.corner p { margin-top: 6px; font-size: 16px; line-height: 1.25; color: var(--dim); }
-header.corner h1 { font-size: 30px; white-space: nowrap; }
-header.corner .status { font-size: 20px; line-height: 1.15; color: var(--bone); }
-#open-settings { top: 0; }
-.area { top: 44px; width: 48px; height: 48px; min-height: 0; display: grid; place-items: center; background: var(--panel); clip-path: var(--notch); }
-.area canvas { width: 40px; height: 36px; margin-top: -4px; }
-#open-sports { right: 66px; }
-#open-gut, #open-brain { top: 96px; }
-#open-brain { right: 66px; }
-.stage.tight #open-brain { top: 148px; right: 12px; } /* small phones: the shoulder needs the room, so the brain moves under the gut */
-.stage.tight .lead { top: max(33%, 202px); }
-#open-sports canvas { margin-top: 0; }
-.area .fill { position: absolute; left: 5px; bottom: 4px; width: 38px; height: 4px; background: linear-gradient(#25cdea 0 0) 0 / var(--part, 0%) 100% no-repeat #0a141d; }
-.lead { position: absolute; top: 30%; font-size: 30px; line-height: 1; color: var(--dim); pointer-events: none; }
-#lead-left { left: 16px; } #lead-right { right: 16px; }
-.views button { display: block; padding: 0 8px 0 12px; border-left: 4px solid transparent; color: var(--dim); }
-.views button[aria-pressed='true'] { color: var(--bone); border-color: var(--bone); }
-.actions { width: 93px; text-align: center; }
-.actions .big { min-height: 76px; padding: 8px 1px; }
-#open-checkin { width: 100%; margin-bottom: 8px; padding: 6px 1px; }
+header.corner { left: 32px; top: 6px; pointer-events: none; color: #d8fbff; }
+header.corner h1 { font-size: 16px; white-space: nowrap; }
+header.corner .status { margin-top: 5px; font-size: 14px; line-height: 1.15; color: #8ccbe0; }
+#open-settings { top: -6px; right: 28px; min-height: 36px; font-size: 14px; color: #d8fbff; }
+.views { display: flex; top: 26px; right: 22px; }
+.views button { min-height: 44px; padding: 0 10px 18px; font-size: 14px; color: #8ccbe0; }
+.views button[aria-pressed='true'] { color: #fff; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.lead { position: absolute; top: 21%; font-size: 18px; line-height: 1; color: #8ccbe0; pointer-events: none; }
+#lead-left { left: 34px; } #lead-right { right: 34px; }
+#undo { right: 34px; bottom: 26px; font-size: 14px; color: #8ccbe0; text-decoration: underline; text-underline-offset: 4px; }
+.table { display: grid; grid-template-columns: repeat(5, 1fr); padding-top: 4px; }
+.area { display: grid; justify-items: center; align-content: start; font-size: 12px; line-height: 1; color: #d8fbff; }
+.area canvas { width: 69.33px; height: 64px; animation: hover 5s ease-in-out infinite alternate; }
+.area:nth-child(2n) canvas { animation-delay: -2.5s; } .area:nth-child(3n) canvas { animation-delay: -4s; }
+@keyframes hover { from { transform: translateY(-1px); } to { transform: translateY(-5px); } }
+.area:active canvas { filter: brightness(1.25); }
+.area span { margin-top: 8px; }
+.area .fill { width: 44px; height: 3px; margin-top: 3px; background: linear-gradient(#4fe3ff 0 0) 0 / var(--part, 0%) 100% no-repeat #20405a; }
+.actions { display: flex; gap: 8px; margin: 8px 14px 0; }
+.actions button { min-height: 44px; padding: 4px 8px; font-size: 16px; }
+.actions .mid { flex: 1; background: #17263f; color: #d8fbff; }
+.actions .big { flex: 2.2; width: auto; background: #4fe3ff; color: #04050c; }
+.actions .big:active { background: #d8fbff; }
+@media (max-height: 740px) { .area canvas { width: 52px; height: 48px; } }
 #checkin-form .who { justify-content: space-between; }
 #checkin-form .tick { font: 20px var(--pixel); color: #7fd98f; }
 #checkin-dates { margin-top: 10px; }
 #reveal-skip { display: block; margin: 0 auto 6px; }
-#undo { width: 100%; margin-bottom: 4px; color: var(--rim); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
 .touch-name { position: absolute; z-index: 2; padding: 9px 14px; background: #ffe94a; color: #1c1704; font: 20px/1.1 var(--pixel); white-space: nowrap; clip-path: var(--notch); pointer-events: none; transform: translate(-50%, -100%); }
 .switch { display: flex; justify-content: center; gap: 4px; }
 .switch button { min-width: 96px; color: var(--dim); border-bottom: 4px solid transparent; }
@@ -183,6 +189,8 @@ textarea::placeholder { color: var(--dim); opacity: 1; }
 /* ---- gut ---- */
 .wide-art { position: relative; margin: 0 calc(0px - var(--edge)); overflow: hidden; } /* on narrow phones the empty edges of the picture may run off the screen */
 .wide-art .closeup { margin: 4px auto 10px; position: relative; left: 50%; transform: translateX(-50%); margin-left: 0; }
+#gut .wide-art, #lungs .wide-art { margin-bottom: 12px; }
+.wide-art #gut-art, .wide-art #lungs-art { margin-top: 0; margin-bottom: 0; }
 .lens { position: absolute; top: 4px; left: var(--edge); min-height: 44px; padding: 4px 12px; background: rgb(17 36 51 / 0.88); }
 .wide { width: 100%; margin-top: 10px; }
 .points { display: flex; align-items: center; gap: 12px; min-height: 44px; }

@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { draw, harm, W, H, cellCount } from '../art/liver.js';
 import { CELLS } from '../art/liver-shape.js';
-import { drawLiverLogo } from '../art/liver-logo.js';
+import { drawTableLiver } from '../art/table.js';
 import { LIVER_STAGES, POURS, STANDARD_NAMES } from '../data/liver.js';
 import { STANDARDS, inStandards } from '../js/liver-rules.js';
 
@@ -46,5 +46,5 @@ test('texts and usual sizes are complete', () => {
   assert.equal(new Set(LIVER_STAGES.map((s) => s.name)).size, 10);
   for (const s of LIVER_STAGES) assert.ok(s.name.length <= 20 && s.text.length > 20 && s.text.length < 90 && /^#[0-9a-f]{6}$/.test(s.color), s.name);
   for (const g of STANDARDS) { assert.ok(STANDARD_NAMES[g]); for (const [, ml, percent] of POURS) { const n = inStandards(ml, percent, g); assert.ok(n >= 0.8 && n <= 2.5, `${ml} ml: ${n}`); } }
-  assert.notDeepEqual(drawLiverLogo(0).data, drawLiverLogo(1).data);
+  assert.notDeepEqual(drawTableLiver(0).data, drawTableLiver(1).data);
 });

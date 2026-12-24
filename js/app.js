@@ -8,14 +8,13 @@ import * as Sports from './sports-rules.js';
 import { MOVES } from '../data/moves.js';
 import { SPORTS, CHARACTERS, BELT_NAMES, sportById, sportName, stageName } from '../data/sports.js';
 import { STAGES, stageOf, LEVEL_TEXT } from '../data/lungs.js';
-import { drawLogo as drawLungsLogo } from '../art/lungs.js';
 import * as Gut from './gut-rules.js';
 import { STEP_TEXT, TAG_NAMES, gutColor } from '../data/gut.js';
-import { drawGutLogo } from '../art/gut-logo.js';
 import { openStore } from './store.js';
 import { loadArt, loadOne, loadLungs, hasArt, detailed, chooseDetailed, picture, lungs as lungPicture, drawSport, sportChange } from './pictures.js';
 import { changes } from '../art/titanium.js';
-import { drawSportsLogo } from '../art/kit.js';
+import { drawTableSports, drawTableLungs, drawTableGut } from '../art/table.js';
+import { drawRoom, POINT } from '../art/hologram.js';
 import { BELTS } from '../art/jiujitsu.js';
 import { brainScreens, loadBrain } from './brain-screen.js';
 import { brain } from './brain-rules.js';
@@ -23,7 +22,7 @@ import { goalsScreen } from './goals-screen.js';
 import { checkinScreen } from './checkin-screen.js';
 import { liverScreen, loadLiver } from './liver-screen.js';
 import { drawNerves, wave } from '../art/nerves.js';
-import { blit, show, fit, fitWide, loop, idle, cycle, playUpgrade, scanIn, twinkle, calm } from './stage.js';
+import { blit, show, fit, fitWide, fitPart, unfitPart, loop, idle, cycle, playUpgrade, scanIn, twinkle, calm } from './stage.js';
 import { glowing } from '../art/scan.js';
 import { drawBody, bodyHit, bodyPlace, bodyOutline, bodyArea, bodyRows, stepColors, W as BODY_W, H as BODY_H } from '../art/body.js';
 import { hex } from '../art/pixel.js';
@@ -92,18 +91,13 @@ let stopBody = () => {}, waking = false; // waking: the brain was just completed
 function renderBody() {
   stopBody();
   const now = progress(), w = week(), canvas = $('body'), stage = $('stage');
-  // As big as the screen allows. Only the empty margin beside the hands may run off the edge.
-  const [first, last] = bodyRows(view), scale = Math.min(stage.clientHeight / (last - first), (stage.clientWidth - 4) / 104);
-  for (const c of [canvas, $('lines')]) Object.assign(c.style, {
-    width: `${BODY_W * scale}px`, height: `${BODY_H * scale}px`, left: `${(stage.clientWidth - BODY_W * scale) / 2}px`, top: `${(stage.clientHeight - (last - first) * scale) / 2 - first * scale}px`,
-  });
-  // The four picture buttons stand in a square, unless the shoulder is in the way.
-  const left = stage.clientWidth - 66 - 48, off = (stage.clientWidth - BODY_W * scale) / 2, up = (stage.clientHeight - (last - first) * scale) / 2 - first * scale;
-  stage.classList.toggle('tight', [0, 0.25, 0.5, 0.75, 1].some((k) => bodyHit('front', (left + 48 * k - off) / scale, (96 + 44 - up) / scale, 0)));
-  $('open-liver').style.top = `${Math.max(96, document.querySelector('header.corner').offsetHeight + 12)}px`; // below the week, however many lines it takes
+  // As big as the screen allows, between the camera and the table.
+  const [first, last] = bodyRows(view), scale = Math.min(stage.clientHeight / (last - first), (stage.clientWidth - 48) / 104), up = stage.clientHeight - (last - first) * scale;
+  for (const c of [canvas, $('lines')]) Object.assign(c.style, { width: `${BODY_W * scale}px`, height: `${BODY_H * scale}px`, left: `${(stage.clientWidth - BODY_W * scale) / 2}px`, top: `${up - first * scale}px` });
+  drawAround(scale);
   drawLines(scale);
   const step = (id, side) => now[side ? `${id}.${side}` : id]?.step;
-  const still = glowing(drawBody(view, (id, side) => stepColors(step(id, side))), 8);
+  const still = drawBody(view, (id, side) => stepColors(step(id, side)));
   const places = PARTS.map((part) => ({ part, place: bodyPlace(view, sectionOf(part).id, sideOf(part)) })).filter((p) => p.place);
   const dots = w >= 1 ? places.filter(({ part }) => now[part]) : []; // every section with a level, also after a session that week
   const shiny = places.filter(({ part }) => Body.sessionsIn(now[part], w) > 1);
@@ -117,6 +111,17 @@ function renderBody() {
   };
   paintOn(0);
   if (!calm() && (dots.length || shiny.length || finished.length)) stopBody = loop((frame, seconds) => paintOn(finished.length ? frame >> 1 : frame, seconds), finished.length ? 14 : 7);
+}
+// The field of light and the table, drawn again only when the sizes change.
+let around = '';
+function drawAround(scale) {
+  const home = $('home').getBoundingClientRect(), at = (id) => $(id).getBoundingClientRect(), stage = at('stage');
+  const pads = [...$('table').querySelectorAll('canvas')].map((c) => { const b = c.parentNode.getBoundingClientRect(); return [b.left + b.width / 2 - home.left, c.offsetTop + c.offsetHeight - 1]; });
+  const sizes = { width: home.width, height: home.height, table: at('table').top - home.top + 6, feet: stage.bottom - home.top - 4, stand: 28 * scale, pads, head: at('views').bottom - home.top }, key = JSON.stringify(sizes);
+  if (key === around || !home.width) return;
+  around = key;
+  const c = drawRoom(sizes);
+  blit($('room'), c); $('room').style.width = `${c.w * POINT}px`; $('room').style.height = `${c.h * POINT}px`;
 }
 const [DARK, BONE, DIMMED] = ['#070c18', '#ffffff', '#b9c4da'].map(hex);
 function marker(c, x, y, bright) { // a small diamond that blinks on every section
@@ -295,7 +300,8 @@ $('jump-range').addEventListener('change', (e) => change(Body.jumpTo(store.event
 const lungsNow = () => Lungs.lungs(store.events, store.today());
 const breathe = (canvas, pic, level) => { canvas.classList.remove('mirror'); return cycle(canvas, pic.frames, (t) => pic.draw(level, { t }), pic.fps); };
 let stopLungs = () => {}, seenLevel = null;
-blit($('lungs-logo'), drawLungsLogo());
+const TANKS = 13, LUNGS_PART = [36, 20, 262, 290]; // the lungs fill the screen until the oxygen tanks need the sides
+blit($('lungs-logo'), drawTableLungs());
 function renderLungsButton() {
   const l = lungsNow(), b = $('open-lungs');
   b.style.setProperty('--part', `${Math.min(100, (l.minutes / l.goal) * 100)}%`);
@@ -317,7 +323,7 @@ function lungBar(box, level, fresh) {
 function renderLungs() {
   const l = lungsNow(), w = week(), canvas = $('lungs-art'), left = l.goal - l.minutes, pic = lungPicture(l.air);
   stopLungs();
-  place(canvas, pic, pic.fine ? 430 : 520);
+  if (pic.fine) fitPart(canvas, { W: pic.w, H: pic.h }, l.level < TANKS ? LUNGS_PART : [0, 0, pic.w, pic.h]); else { unfitPart(canvas); place(canvas, pic, 520); }
   canvas.setAttribute('aria-label', `Lungs at level ${l.level}: ${stageOf(l.level).name}`);
   if (seenLevel !== null && seenLevel > l.level && !calm()) { // they slipped since the last visit: show it, gently
     const from = seenLevel;
@@ -355,7 +361,7 @@ $('lungs-jump-range').addEventListener('change', (e) => change(Lungs.jumpLungs(s
 // ---- sports ------------------------------------------------------------------------
 
 let stopSport = () => {}, shown = 0; // which sport is on screen
-blit($('sports-logo'), drawSportsLogo());
+blit($('sports-logo'), drawTableSports());
 const lookOf = (s) => ({ level: s.level, tank: s.tank, parts: s.parts, dust: s.dust, ...choices() });
 function renderSportsButton() {
   const all = Sports.allSports(store.events, store.today());
@@ -430,10 +436,11 @@ $('sports-log').onclick = () => openLog([], null, CHARACTERS[shown].id);
 let stopGut = () => {}, close = false, falling = false, gutDay = null; // close: looking through the microscope. gutDay: a day picked by hand, otherwise today
 let gutArt = null;
 const loadGut = () => (gutArt ??= Promise.all([import('../art/gut.js'), import('../art/gut-street.js'), import('../art/gut-guests.js')]).then(([whole, street, guests]) => ({ whole, street, ...guests })));
+const GUT_PART = [10, 0, 320, 360]; // from one side of the large intestine to the other
 const GLOW = 30, gutNow = () => Gut.gut(store.events, store.today());
 const visitors = (art, points) => points.map((p) => art.kindOf(p.tag));
 const gutName = (step) => (!step ? 'Sick and inflamed' : step <= Gut.HEAL ? `Healing ${step} of ${Gut.HEAL}` : `City ${step - Gut.HEAL} of ${Gut.TOP - Gut.HEAL}`);
-blit($('gut-logo'), drawGutLogo());
+blit($('gut-logo'), drawTableGut());
 function renderGutButton() {
   const g = gutNow(), b = $('open-gut');
   b.style.setProperty('--part', `${Math.min(100, (g.points.length / Gut.GOAL) * 100)}%`);
@@ -456,7 +463,7 @@ async function gutPicture() {
   const canvas = $('gut-art'), art = await loadGut();
   if (!$('gut').open || falling) return;
   const g = gutNow(), kinds = visitors(art, g.points);
-  stopGut(); fitWide(canvas, art.whole, 430);
+  stopGut(); fitPart(canvas, art.whole, GUT_PART);
   canvas.setAttribute('aria-label', close ? `The gut through a microscope at step ${g.step}` : `The gut at step ${g.step}: ${g.step ? STEP_TEXT[g.step - 1] : gutName(0)}`);
   stopGut = cycle(canvas, 24, (t) => (close ? art.street.draw(g.step, { t, guests: kinds }) : art.drawGuests(art.whole.draw(g.step, { t }), kinds, t)), 9, GLOW);
 }

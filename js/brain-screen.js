@@ -1,7 +1,7 @@
 // The screens of the brain: the brain itself, one course, the two forms, and what happens when a result comes in.
 import * as Brain from './brain-rules.js';
 import { REGIONS, KIND_NAMES, semesterName, gradeText } from '../data/brain.js';
-import { drawBrainLogo } from '../art/brain-logo.js';
+import { drawTableBrain } from '../art/table.js';
 import { changes } from '../art/titanium.js';
 import { glowing } from '../art/scan.js';
 import { Canvas, mix } from '../art/pixel.js';
@@ -17,8 +17,8 @@ export function brainScreens({ $, el, store, change, ask, whenClosed, count, day
   const now = () => Brain.brain(store.events), region = (n) => REGIONS[n - 1];
   const summary = (c) => (c.tests.length ? c.tests.map((t) => `${t.name} ${t.grade ? gradeText(t.grade) : 'not in yet'}`).join(', ') : 'No tests yet');
 
-  // ---- the button beside the body ------------------------------------------------
-  blit($('brain-logo'), drawBrainLogo());
+  // ---- the button on the table ------------------------------------------------
+  blit($('brain-logo'), drawTableBrain());
   function renderButton() {
     const n = now().finished.length, b = $('open-brain');
     b.style.setProperty('--part', `${Brain.grown(store.events) * 100}%`);
