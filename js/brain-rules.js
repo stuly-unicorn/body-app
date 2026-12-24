@@ -104,6 +104,13 @@ export function compareBrain(before, after) {
   return { lit, all: lit !== null && b.length === SEMESTERS };
 }
 
+// What the brain can look like after `n` semesters, for the achievements: finished semesters as they are, the others invented.
+// Only for looking at. Nothing of it is ever saved.
+export function preview(events, n, date) {
+  const mine = brain(events).semesters;
+  return brain(samples([], n, date)).semesters.map((s, i) => (i < n && mine[i].complete ? mine[i] : s));
+}
+
 // ---- checking saved data -----------------------------------------------------
 
 export const goodCourse = (e) => Number.isInteger(e.semester) && e.semester >= 1 && e.semester <= SEMESTERS && Number.isInteger(e.spot) && e.spot >= 0 && e.spot < MOST && goodName(e.name) && KINDS.includes(e.kind) && (e.kind !== 'number' || goodScale(e.worst, e.best));
@@ -111,7 +118,7 @@ export const goodResult = (e) => PARTS.includes(e.part) && goodName(e.name) && i
 
 // ---- test mode -----------------------------------------------------------------
 
-// Fills the first semesters with invented courses and results, to see what the brain can become. Test mode only.
+// Fills the first semesters with invented courses and results, to see what the brain can become. For test mode and previews.
 export function samples(events, semesters, date, seed = 1) {
   let list = events.filter((e) => e.type !== 'course' && e.type !== 'result');
   for (let s = 1; s <= semesters; s++) for (let c = 0; c < 5; c++) {

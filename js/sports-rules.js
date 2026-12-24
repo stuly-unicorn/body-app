@@ -28,7 +28,7 @@ export function sport(events, id, today, frozenWeeks = frozen(events, today)) {
     if (!last || e.date >= last.date) last = e;
   }
   for (const e of byWeek.get(0) ?? []) if (e.type === 'sport') level = e.level;
-  let trained = false;
+  let trained = false; const weeks = []; // the level at the end of each week
   for (let w = 1; w <= Math.max(1, now); w++) {
     let count = 0, before = 0, jumped = false;
     for (const e of byWeek.get(w) ?? []) if (e.type === 'session') count += 1; else { level = e.level; before = count; jumped = true; }
@@ -36,9 +36,10 @@ export function sport(events, id, today, frozenWeeks = frozen(events, today)) {
     if (count) { quiet = 0; if (!(jumped && before)) level = Math.min(TOP, level + 1); }
     else if (jumped) quiet = 0;
     else if (w < now && !frozenWeeks.has(w)) { quiet += 1; if (quiet > REST) level = Math.max(0, level - 1); }
+    weeks.push(level);
   }
   return {
-    level, trained: now >= 1 && trained, quiet, sessions, km, last,
+    level, weeks, trained: now >= 1 && trained, quiet, sessions, km, last,
     dust: level && !trained ? Math.min(1, quiet / REST) : 0,
     tank: about.tank ? sizeOf(km, about.tank.sizes) : 0, parts: about.parts ? sizeOf(special, about.parts.sizes) : 0, special,
   };

@@ -18,6 +18,7 @@ import { drawSportsLogo } from '../art/kit.js';
 import { BELTS } from '../art/jiujitsu.js';
 import { brainScreens, loadBrain } from './brain-screen.js';
 import { brain } from './brain-rules.js';
+import { goalsScreen } from './goals-screen.js';
 import { drawNerves, wave } from '../art/nerves.js';
 import { blit, show, fit, fitWide, loop, idle, cycle, playUpgrade, scanIn, twinkle, calm } from './stage.js';
 import { glowing } from '../art/scan.js';
@@ -185,6 +186,8 @@ function render() {
   renderBody();
   if ($('section').open) renderSection();
   renderLungsButton(); renderSportsButton(); renderGutButton(); brainArea.renderButton(); brainArea.resume();
+  for (const id of ['gut', 'brain', 'lungs']) goalsArea.button($(`${id}-goals`), id);
+  goalsArea.resume();
   resumeLungs(); resumeSports(); if ($('gut').open && !$('reveal').open) renderGut();
   if ($('points').open) renderPoints();
   if ($('settings').open) renderSettings();
@@ -385,7 +388,7 @@ function wakeSport() {
   const w = week();
   stopSport(); stopSport = panels[shown].play();
   panels.forEach((p, i) => p.dot.setAttribute('aria-pressed', i === shown));
-  $('sports-title').textContent = CHARACTERS[shown].name;
+  $('sports-title').textContent = CHARACTERS[shown].name; goalsArea.button($('sports-goals'), CHARACTERS[shown].id);
   $('sports-log').textContent = w < 1 ? `Starts ${day(Log.WEEK_ONE)}` : ACTION[CHARACTERS[shown].id];
   $('sports-log').disabled = w < 1;
 }
@@ -513,6 +516,10 @@ function renderPoints() {
 // ---- brain ----------------------------------------------------------------------------
 
 const brainArea = brainScreens({ $, el, store, change, ask, whenClosed, count, day, wake: () => { waking = true; renderBody(); } });
+
+// ---- achievements ---------------------------------------------------------------------
+
+const goalsArea = goalsScreen({ $, el, store, count, day, whenClosed, loadGut, loadBrain, gutName, lookOf });
 
 // ---- logging and editing ----------------------------------------------------------
 

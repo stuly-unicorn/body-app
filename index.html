@@ -106,14 +106,14 @@
     <label id="lungs-jump" class="jump" hidden>Jump to level <output id="lungs-jump-value"></output><input type="range" id="lungs-jump-range" min="0" max="24" step="1"></label>
     <button type="button" id="lungs-freeze" class="mid freeze"></button>
   </div>
-  <footer><button type="button" id="lungs-log" class="big"></button></footer>
+  <footer><div class="act"><button type="button" id="lungs-goals" class="goals-button"></button><button type="button" id="lungs-log" class="big"></button></div></footer>
 </dialog>
 
 <dialog id="sports" class="sheet" aria-labelledby="sports-title">
   <header class="sheet-top"><h2 tabindex="-1" autofocus id="sports-title">Sports</h2><button type="button" class="plain" data-close>Close</button></header>
   <div id="sports-dots" class="dots" role="group" aria-label="Choose a sport"></div>
   <div id="sports-track" class="track"></div>
-  <footer><button type="button" id="sports-log" class="big"></button></footer>
+  <footer><div class="act"><button type="button" id="sports-goals" class="goals-button"></button><button type="button" id="sports-log" class="big"></button></div></footer>
 </dialog>
 
 <dialog id="gut" class="sheet" aria-labelledby="gut-title">
@@ -131,7 +131,7 @@
   <footer>
     <div class="points"><span id="gut-pips" class="pips" aria-hidden="true"></span><p id="gut-count" aria-live="polite"></p><button type="button" id="gut-undo" class="plain">Undo</button></div>
     <div id="gut-tags" class="chips tags" role="group" aria-label="What was the last point for? Optional"></div>
-    <button type="button" id="gut-add" class="big"></button>
+    <div class="act"><button type="button" id="gut-goals" class="goals-button"></button><button type="button" id="gut-add" class="big"></button></div>
   </footer>
 </dialog>
 
@@ -147,7 +147,13 @@
     <div id="brain-courses" class="list"></div>
     <label id="brain-jump" class="jump" hidden>Sample semesters <output id="brain-jump-value"></output><input type="range" id="brain-jump-range" min="0" max="8" step="1"></label>
   </div>
-  <footer><button type="button" id="brain-add" class="big">Add a course</button></footer>
+  <footer><div class="act"><button type="button" id="brain-goals" class="goals-button"></button><button type="button" id="brain-add" class="big">Add a course</button></div></footer>
+</dialog>
+
+<dialog id="goals" class="sheet" aria-labelledby="goals-title">
+  <header class="sheet-top"><h2 tabindex="-1" autofocus id="goals-title">Achievements</h2><button type="button" class="plain" data-close>Close</button></header>
+  <p id="goals-count" class="dim"></p>
+  <div class="scroll"><ol id="goal-list" class="goal-list"></ol></div>
 </dialog>
 
 <dialog id="course" class="sheet" aria-labelledby="course-title">
