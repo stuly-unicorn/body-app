@@ -88,14 +88,10 @@ function halo(c, x0, y0, r, color, strength) {
 function tube(c, a, b, r1, r2, colors) { paint(c, L(a, b, r1, r2), colors, { round: r1 + 0.8 }); }
 function part(a, b, k) { return [lerp(a[0], b[0], k), lerp(a[1], b[1], k)]; }
 
-function backdrop(c) { // the chest behind the lungs: skin, spine, ribs, collarbones
+function backdrop(c) { // the chest behind the lungs: skin, spine, collarbones. No ribs: the user did not like them here
   skinFill(c, TORSO);
   const dim = ramp('#1a2f55', '#2f4a78', '#3f5e90', '#5474a6', '#6d8cbb');
   for (let y = 4; y < 150; y += 9) { paint(c, L([70, y + 3], [78, y + 3], 3.4), dim, { round: 3 }); paint(c, L([64, y + 4], [84, y + 4], 1.2), dim, { round: 2 }); }
-  for (let i = 0; i < 8; i++) for (const s of [-1, 1]) {
-    const y = 34 + i * 13, w = [34, 45, 53, 58, 61, 63, 64, 64][i], pts = curve([[74 + s * 6, y], [74 + s * w * 0.5, y - 5], [74 + s * w * 0.9, y + 3], [74 + s * w, y + 15]], false, 6);
-    for (let k = 0; k + 1 < pts.length; k++) L(pts[k], pts[k + 1], 1.7).each((x, yy) => c.set(x, yy, dim[(yy + x) % 9 ? 1 : 2]));
-  }
   for (const s of [-1, 1]) paint(c, join(L([74 + s * 10, 29], [74 + s * 36, 25], 2.3), L([74 + s * 36, 25], [74 + s * 66, 28], 2.3, 2.8)), dim, { round: 3 });
   skinEdge(c, TORSO);
 }

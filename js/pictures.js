@@ -11,6 +11,7 @@ import * as jiujitsu from '../art/jiujitsu.js';
 import * as running from '../art/running.js';
 import * as swimming from '../art/swimming.js';
 import * as cycling from '../art/cycling.js';
+import * as firstLungs from '../art/lungs.js';
 
 // Every section has two pictures: the detailed one in art/fine/, and the original one in art/. Settings has a switch between them.
 // The choice is kept on this phone, apart from the saved progress.
@@ -29,7 +30,16 @@ async function load(id, best) {
   if (s.art) try { art[id] ??= await import(`../art/${s.art}.js`); } catch (e) { console.error(`Could not load the ${s.name} picture`, e); }
 }
 // All of them, one after another with a short rest in between, so the app reacts to a finger meanwhile.
-export async function loadArt() { for (const s of SECTIONS) if (!hasArt(s.id)) { await loadOne(s.id); await new Promise((r) => setTimeout(r, 120)); } }
+export async function loadArt() { for (const s of SECTIONS) if (!hasArt(s.id)) { await loadOne(s.id); await new Promise((r) => setTimeout(r, 120)); } await loadLungs(); }
+
+// The lungs follow the same switch. air is the color of the breath: 'calm', 'easy' or 'hard'.
+let richLungs = null;
+export async function loadLungs() { if (detailed()) try { richLungs ??= await import('../art/fine/lungs.js'); } catch (e) { console.error('Could not load the detailed lungs', e); } }
+const UNDER_WAY = 0.2; // the first breath has already begun, so there is something to see at once
+export function lungs(air) {
+  if (detailed() && richLungs) return { w: FW, h: FH, mirror: false, fine: true, slow: true, frames: richLungs.FRAMES, fps: 12, draw: (level, { t = 0 } = {}) => richLungs.draw(level, { t: (t + UNDER_WAY) % 1, air }), focus: richLungs.focus };
+  return { w: W, h: H, mirror: false, frames: 44, fps: 10, draw: (level, { t } = {}) => firstLungs.draw(level, t === undefined ? { air } : { air, breath: (1 - Math.cos(t * Math.PI * 2)) / 2, spin: t }), focus: firstLungs.focus };
+}
 
 const quiet = LEVELS.unset.map((c) => mix(c, FILM, 0.45));
 

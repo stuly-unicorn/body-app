@@ -1,5 +1,5 @@
 // The right calf from behind, in fine detail: the back of the knee at the top, the heel at the bottom, outer side on the right. Same anatomy as ../calves.js.
-import { FW, FH, P, C, Canvas, FILM, INK, TAU, B, L, O, T, join, slab, lerp, mix, clamp, turn, wave, noise, tone, shades, sheet, stamp, track, relief, fanMap, solid, bone, cartilage, muscle, band, vessel, flow, spark, glint, halo, sphere, knot, rod, plate, screw, carbon, gear, reactor, coolant, energy, jet, section } from './kit.js';
+import { FW, FH, P, C, Canvas, FILM, INK, TAU, B, L, O, T, join, slab, lerp, mix, clamp, turn, wave, noise, tone, shades, sheet, stamp, track, relief, fanMap, solid, bone, cartilage, muscle, band, vessel, flow, spark, glint, halo, sphere, knot, rod, plate, screw, cords, glowFibers, gear, reactor, coolant, energy, jet, section } from './kit.js';
 import { fill } from '../pixel.js';
 
 const G = (points) => fill(FW, FH, points); // a shape with straight edges, for machined parts
@@ -45,7 +45,7 @@ const WRAPS = [[[14, 0], [282, 8], 24], [[14, 14], [282, 22], 24], [[14, 28], [2
 
 // ---- the machine ------------------------------------------------------------------------------
 
-const XC = 142, SX = [88, 196], TOP = 62, LOW = 182, TRAVEL = 25, CORE = [XC, 122]; // middle line, the two springs, where they start and end, how far they squeeze
+const XC = 142, SX = [109, 183], TOP = 213, LOW = 262, TRAVEL = 11, CORE = [141, 122]; // middle line, the two springs beside the Achilles, where they start and end, how far they squeeze
 const inlay = (c, m) => { m.grow(1).minus(m).each((x, y) => c.blend(x, y, x + y & 1 ? P.titan[2] : P.titan[1], 0.8)); m.each((x, y) => c.set(x, y, m.has(x, y - 1) && m.has(x - 1, y) ? P.carbon[1] : P.carbon[0])); }; // a groove cut into metal
 const SHIN_LOW = once(() => slab(TIBIA.shrink(3), (x, y) => y > 176 && !(x < 123 && y > 222))), KNOB_IN = once(() => slab(TIBIA.shrink(2), (x, y) => y > 224 && x < 121)), KNOB_OUT = once(() => slab(FIBULA.shrink(2), (x, y) => y > 206));
 const SHIN_MID = once(() => slab(TIBIA.shrink(2), (x, y) => y > 94 && y < 173)), SHIN_TOP = once(() => slab(TIBIA.shrink(3), (x, y) => y < 91)), THIN_LOW = once(() => slab(FIBULA.shrink(1), (x, y) => y > 130 && y < 203)), THIN_TOP = once(() => slab(FIBULA.shrink(1), (x, y) => y < 127));
@@ -68,7 +68,6 @@ function anchor(c, i) { // a clamp around the upper end of a muscle, and a lug o
   const { x, y, wide: w } = ANCHORS[i], [a, b] = TIPS[i], s = i ? -1 : 1;
   plate(c, G([[x - w, y - 6], [x - w + 4, y - 10], [x + w - 4, y - 10], [x + w, y - 6], [x + w, y + 5], [x + w - 5, y + 9], [x - w + 5, y + 9], [x - w, y + 5]]), { bevel: 3, engrave: 0, screws: [[x - w + 6, y], [x + w - 6, y]], seams: [[[x - w, y + 4], [x + w, y + 4]]], vents: [[x - 6, y - 4, 12, 2], [x - 6, y, 12, 2]] });
   plate(c, G([[x - 9, y + 8], [x + 9, y + 8], [x + 9, y + 14], [x + 5, y + 18], [x - 5, y + 18], [x - 9, y + 14]]), { colors: P.armor, bevel: 3, engrave: 0 });
-  plate(c, G([[x - 11, y + 44], [x - 6, y + 40], [x + 6, y + 40], [x + 11, y + 44], [x + 8, y + 56], [x, y + 62], [x - 8, y + 56]]), { bevel: 3, engrave: 0, screws: [[x - 5, y + 48], [x + 5, y + 48], [x, y + 56]], size: 2 });
   plate(c, G([[a - 20 * s, b - 14], [a - 8 * s, b - 16], [a + 11 * s, b - 4], [a + 11 * s, b + 7], [a - 2 * s, b + 7], [a - 18 * s, b - 4]]), { bevel: 3, engrave: 0, screws: [[a - 11 * s, b - 8], [a + 4 * s, b + 1]], size: 2 });
 }
 // A flat strap of braided carbon with a stitched edge, as wide at both ends as the real tendon.
@@ -80,38 +79,27 @@ function strap(c) {
     c.set(x, y, tone(over ? P.titan : P.carbon, 2.4 + Math.sin(f * Math.PI) * 5.6 + (f < 0.14 ? -3 : 0) + (over ? 0 : 1.6) - o * 1.8, x, y));
   }
 }
-const LACE = once(() => { const at = []; for (const [i, [, u]] of fanMap(ACHILLES).at) { const x = i % FW, y = (i / FW) | 0; if (y > 223 && y < 257 && u > 0.12 && u < 0.88) at.push([x, y]); } return at; });
+const LACE = once(() => { const at = []; for (const [i, [, u]] of fanMap(ACHILLES).at) { const x = i % FW, y = (i / FW) | 0; if (y > 218 && y < 257 && u > 0.12 && u < 0.88) at.push([x, y]); } return at; });
 const clampLow = (c) => { plate(c, G([[133, 262], [138, 258], [158, 258], [163, 262], [163, 273], [157, 279], [139, 279], [133, 273]]), { bevel: 3, engrave: 0, screws: [[138, 267], [158, 267]], seams: [[[134, 273], [162, 273]]], vents: [[144, 263, 8, 2], [144, 267, 8, 2]] }); };
 const clampTop = (c) => { plate(c, G([[129, 210], [134, 206], [153, 206], [158, 210], [158, 218], [153, 223], [134, 223], [129, 218]]), { bevel: 3, engrave: 0, screws: [[134, 214], [153, 214]], vents: [[139, 211, 9, 2], [139, 215, 9, 2]] }); };
-const BAYS = SX.map((x, i) => once(() => G([[x - 26, 56], [x + 26, 56], [x + 33, 66], [x + 33, 172], [x + 26, 182], [x - (i ? 26 : 17), 182], [x - (i ? 33 : 32), i ? 172 : 156], [x - 33, 66]])));
-function bay(c, i) { // the carbon opens and shows a recess with a machined rim, where a spring sits
-  const m = BAYS[i](), rim = m.grow(5).minus(m), { d } = relief(m, 12), x0 = SX[i]; plate(c, rim, { colors: P.armor, bevel: 2, engrave: 0 });
-  for (const a of [0.12, 0.3, 0.38, 0.62, 0.7, 0.88]) screw(c, x0 + Math.cos(a * TAU) * 36, 118 + Math.sin(a * TAU) * 62, 1.6);
-  m.each((x, y) => { const rib = Math.floor((y - 54) / 7) % 2, e = d[y * FW + x]; c.set(x, y, tone(P.armor, 0.6 + (rib ? 1.3 : 0) + (e < 3 ? (x < x0 && y < 118 ? -1 : 2) : 0) + (Math.abs(x - x0) > 24 ? 0.6 : 0), x, y)); });
-}
-const PITCH = 5; // one tooth of the toothed bar
-const RACK = once(() => list((c) => { // the toothed bar that holds the load, teeth on both sides
-  plate(c, G([[XC - 4, 46], [XC + 5, 46], [XC + 5, 188], [XC - 4, 188]]), { bevel: 2, engrave: 0 });
-  for (let y = 46; y < 188; y++) { const f = turn((y - 56) / PITCH); if (f < 0.24 || f > 0.8) continue; for (let i = 0; i < 4; i++) { if (i === 3 && (f < 0.38 || f > 0.68)) continue; c.set(XC - 5 - i, y, P.titan[f < 0.45 ? 11 : 8 - i]); c.set(XC + 5 + i, y, P.titan[f < 0.45 ? 9 : 5 - i]); } }
-  for (let y = 60; y < 186; y += 14) { c.set(XC, y, INK); c.set(XC + 1, y, INK); c.set(XC, y + 1, INK); c.set(XC + 1, y + 1, P.titan[11]); }
-}));
 const list = (drawIt) => { const c = sheet(drawIt), out = []; c.data.forEach((v, i) => { if (v >= 0) out.push(i % FW, (i / FW) | 0, v); }); return out; }; // drawn once, then placed anywhere, very quickly
 const place = (c, l, dy = 0) => { for (let i = 0; i < l.length; i += 3) c.set(l[i], l[i + 1] + dy, l[i + 2]); };
 const moved = (c, dy) => ({ get: (x, y) => c.get(x, y + dy), set: (x, y, v) => c.set(x, y + dy, v), blend: (x, y, v, k) => c.blend(x, y + dy, v, k) });
-const MOUNT = once(() => list((c) => { // bolted to the shin just below the knee, with a seat for each spring
-  plate(c, G([[58, 34], [66, 27], [116, 27], [124, 34], [160, 34], [168, 27], [218, 27], [227, 34], [229, 48], [222, 56], [176, 58], [167, 74], [117, 74], [108, 58], [64, 56], [56, 48]]), { colors: P.armor, bevel: 5, engrave: 8, screws: [[66, 36], [218, 36], [110, 36], [174, 36]], seams: [[[112, 28], [116, 58]], [[172, 28], [168, 58]]], vents: [[80, 36, 20, 2], [80, 40, 20, 2], [184, 36, 20, 2], [184, 40, 20, 2]], seed: 21 });
-  inlay(c, G([[114, 44], [170, 44], [170, 62], [163, 69], [121, 69], [114, 62]]));
-  for (const x of SX) { plate(c, G([[x - 25, 50], [x + 25, 50], [x + 27, 54], [x + 25, 62], [x - 25, 62], [x - 27, 54]]), { bevel: 3, engrave: 0, screws: [[x - 19, 56], [x + 19, 56]], size: 2 }); }
+// The machine stays around the muscle: a slim collar below the knee, a rail down each side, a bar on the Achilles, and a small spring on both sides of it.
+const MOUNT = once(() => list((c) => {
+  plate(c, G([[66, 24], [74, 19], [212, 19], [220, 24], [221, 34], [213, 40], [168, 41], [162, 48], [122, 48], [116, 41], [73, 40], [65, 34]]), { colors: P.armor, bevel: 4, engrave: 0, screws: [[74, 29.5], [212, 29.5], [112, 28], [172, 28]], size: 2, vents: [[84, 27, 18, 2], [84, 31, 18, 2], [184, 27, 18, 2], [184, 31, 18, 2]], seed: 21 });
+  inlay(c, G([[121, 25], [163, 25], [163, 38], [158, 43], [126, 43], [121, 38]]));
+  RAILS.forEach((r, i) => { solid(c, T(r, 3), P.titan, { round: 3.4, grain: 0.2 }); for (const s of [0.36, 0.7]) { const [x, y] = track(r).at(s); solid(c, O(x, y, 5), P.armor, { round: 3, grain: 0.2 }); screw(c, x, y, 2); } screw(c, ...r[0], 2.4); });
 }));
-const BRIDGE = once(() => list((c) => { plate(c, G([[130, 34], [155, 34], [158, 38], [155, 43], [130, 43], [127, 38]]), { bevel: 3, engrave: 0, screws: [[132, 38.5], [153, 38.5]], size: 2 }); plate(c, G([[130, 69], [155, 69], [158, 73], [155, 78], [130, 78], [127, 73]]), { bevel: 3, engrave: 0, screws: [[132, 73.5], [153, 73.5]], size: 2 }); })); // two guides around the toothed bar
-const YOKE = once(() => list((c) => { // the armored bar that joins both springs and pulls on the strap
-  for (const x of SX) plate(c, G([[x - 25, LOW - 1], [x + 25, LOW - 1], [x + 27, LOW + 4], [x + 25, LOW + 10], [x - 25, LOW + 10], [x - 27, LOW + 4]]), { bevel: 3, engrave: 0 });
-  plate(c, G([[62, 189], [118, 189], [126, 183], [158, 183], [166, 189], [222, 189], [224, 197], [214, 206], [172, 208], [160, 215], [124, 215], [112, 208], [70, 206], [60, 197]]), { colors: P.armor, bevel: 5, engrave: 7, screws: [[70, 197], [214, 197], [112, 199], [172, 199]], vents: [[84, 199, 14, 2], [84, 203, 12, 2], [186, 199, 14, 2], [188, 203, 12, 2]], seed: 24 });
-  for (const x of SX) for (const o of [-19, 19]) screw(c, x + o, LOW + 5, 2); solid(c, O(XC, 199, 12), P.titan, { round: 4 }); inlay(c, O(XC, 199, 8));
+const RAILS = [[[66, 32], [50, 62], [44, 96], [50, 134], [66, 168], [84, 194]], [[220, 32], [234, 62], [241, 96], [231, 134], [214, 168], [200, 194]]];
+const YOKE = once(() => list((c) => { // the armored bar that grips the strap and presses on both springs
+  plate(c, G([[84, 197], [120, 197], [127, 192], [157, 192], [164, 197], [200, 197], [204, 202], [200, 209], [164, 210], [156, 215], [128, 215], [120, 210], [84, 209], [80, 202]]), { colors: P.armor, bevel: 4, engrave: 0, screws: [[89, 203], [195, 203]], size: 2, vents: [[100, 202, 12, 2], [172, 202, 12, 2]], seed: 24 });
+  for (const x of SX) plate(c, G([[x - 12, 209], [x + 12, 209], [x + 10, 215], [x - 10, 215]]), { bevel: 2, engrave: 0 }); solid(c, O(XC, 203, 9), P.titan, { round: 4 }); inlay(c, O(XC, 203, 6.4));
 }));
-const HOUSING = once(() => list((c) => plate(c, G([[128, 94], [156, 94], [163, 102], [163, 142], [156, 150], [128, 150], [121, 142], [121, 102]]), { colors: P.armor, bevel: 5, engrave: 7, screws: [[129, 101], [155, 101], [129, 143], [155, 143]], seed: 23 })));
-const BARS = [track([[122, 193], [104, 194], [88, 194], [70, 195]]), track([[162, 193], [180, 194], [196, 194], [214, 195]])]; // lines of light on the bar
-const HOSES = SX.map((x, i) => track(i ? [[153, 100], [161, 92], [167, 82], [170, 66]] : [[131, 100], [123, 92], [117, 82], [114, 66]]));
+const FEET = SX.map((x, i) => once(() => list((c) => plate(c, G([[x - 13, 261], [x + 13, 261], [x + 14, 266], [x + 9, 271], [x - 9, 271], [x - 14, 266]]), { bevel: 3, engrave: 0, screws: [[x, 266]], size: 2 })))); // where the springs stand on the heel
+const HOUSING = once(() => list((c) => plate(c, G([[133, 104], [149, 104], [157, 113], [157, 131], [149, 140], [133, 140], [125, 131], [125, 113]]), { colors: P.armor, bevel: 4, engrave: 0, screws: [[141, 107.5], [141, 136.5]], size: 2, seed: 23 })));
+const BARS = [track([[124, 206], [104, 206], [88, 204]]), track([[160, 206], [180, 206], [196, 204]])]; // lines of light on the bar
+const HOSES = SX.map((x, i) => track(i ? [[146, 137], [156, 156], [176, 178], [184, 196]] : [[136, 137], [126, 156], [112, 178], [108, 196]]));
 
 const STEEL = shades('#160c0a', '#4c2818', '#8c5128', '#c98a44', '#efc07c', '#ffe9c4', '#ffffff'); // spring steel, a warm bronze
 // A thick round wire along a line of points. Every pixel is lit by how far across the nearest piece it lies.
@@ -126,25 +114,19 @@ function wire(c, pts, r, paint) {
     c.set(px, py, paint(clamp(v * uy * 0.52 - v * ux * 0.62 + Math.sqrt(Math.max(0, 1 - v * v)) * 0.62), k / (n - 1), ux < 0 ? -v : v, px, py));
   }
 }
-const COILS = 4, HALF = 40, DIP = 0.2; // DIP: how far we look down into the coils
-const girth = (f, squeeze) => 23 + (5.5 + 2 * squeeze) * Math.sin(Math.PI * clamp(f)) ** 0.7;
-const coil = (x0, low, squeeze, j) => Array.from({ length: HALF + 1 }, (_, i) => { const a = j + i / HALF, f = a / 2 / COILS, r = girth(f, squeeze); return [x0 - Math.cos(a * Math.PI) * r, lerp(TOP + 5, low - 7, f) + Math.sin(a * Math.PI) * r * DIP]; });
+const COILS = 4, HALF = 26, DIP = 0.2; // DIP: how far we look down into the coils
+const girth = (f, squeeze) => 9.6 + (1.8 + 1.4 * squeeze) * Math.sin(Math.PI * clamp(f)) ** 0.7;
+const coil = (x0, top, squeeze, j) => Array.from({ length: HALF + 1 }, (_, i) => { const a = j + i / HALF, f = a / 2 / COILS, r = girth(f, squeeze); return [x0 - Math.cos(a * Math.PI) * r, lerp(top + 4, LOW - 4, f) + Math.sin(a * Math.PI) * r * DIP]; });
 // One jump spring with the damper inside. squeeze 0..1, cell 0 none, 0.3 dim, 1 bright. burst: where light runs down the wire, or -1
 function jumpSpring(c, x0, squeeze, cell, burst, t) {
-  const low = LOW - TRAVEL * squeeze, on = (j, f) => (burst < 0 ? 0 : clamp(1 - Math.abs(turn((j + f) / 2 / COILS - burst + 0.5) - 0.5) * 7));
-  if (cell > 0.5) halo(c, x0, 112, 34, P.cyan[6], 0.5 * cell);
-  const deep = (light, f, side, x, y) => { const v = tone(STEEL, 0.2 + light * 5.6, x, y); return cell && light > 0.5 ? mix(v, tone(P.cyan, 3 + light * 6, x, y), cell * Math.min(1, (light - 0.5) * 4)) : v; }; // the far side catches the light of the cell
-  for (let j = 1; j < COILS * 2; j += 2) wire(c, coil(x0, low, squeeze, j), 4.4, deep);
-  // The damper: a chrome rod on the bar below slides into a tube that hangs on the mount.
-  rod(c, [x0, 118], [x0, low], 4, P.chrome); for (let y = low - 12; y > 146; y -= 4) rod(c, [x0 - 4, y], [x0 + 4, y], 0.6, P.titan, { outline: false, dark: 0.35 });
-  rod(c, [x0, TOP], [x0, 142], 10, P.armor, { caps: false }); if (cell) {
-    for (let y = 72; y < 134; y++) for (let x = x0 - 6; x <= x0 + 6; x++) { const o = Math.abs(x + 0.5 - x0) / 7, up = (y - 72) / 62, v = 11 - o * 6.5 + 2 * cell * wave(up * 2 - t) ** 2; c.set(x, y, mix(tone(P.cyan, v * (0.45 + 0.55 * cell), x, y), P.armor[1], o > 0.9 ? 0.6 : 0)); }
-    for (const y of [92, 113]) rod(c, [x0 - 8, y], [x0 + 8, y], 1.4, P.titan);
-  }
-  for (const y of [68, 138]) { rod(c, [x0 - 11, y], [x0 + 11, y], 3.4, P.titan); } rod(c, [x0 - 7, 144], [x0 + 7, 144], 2, P.copper); rod(c, [x0 - 13, low - 3], [x0 + 13, low - 3], 3, P.titan);
-  const near = (j) => (light, f, side, x, y) => { const bend = Math.abs(f - 0.36) * 2; let v = tone(STEEL, 0.6 + light * (12 - 4.6 * bend * bend), x, y); if (cell > 0.5 && side > 0.62 && Math.abs(f - 0.5) < 0.2) v = mix(v, P.cyan[9], 0.8 * cell); const b = on(j, f); return b > 0 ? mix(v, tone(P.cyan, 5 + light * 7, x, y), b) : v; };
-  for (let j = 0; j < COILS * 2; j += 2) wire(c, coil(x0, low, squeeze, j), 5.2, near(j));
+  const top = TOP + TRAVEL * squeeze, on = (j, f) => (burst < 0 ? 0 : clamp(1 - Math.abs(turn((j + f) / 2 / COILS - burst + 0.5) - 0.5) * 7));
+  if (cell) halo(c, x0, (top + LOW) / 2, 23, P.cyan[6], 0.16 + 0.4 * cell);
+  for (let j = 1; j < COILS * 2; j += 2) wire(c, coil(x0, top, squeeze, j), 2.1, (light, f, side, x, y) => tone(STEEL, 0.2 + light * 5.4, x, y));
+  rod(c, [x0, LOW - 2], [x0, LOW - 16], 2, P.chrome); rod(c, [x0, top], [x0, LOW - 14], 4.4, P.armor, { caps: false });
+  if (cell) for (let y = Math.round(top + 4); y < LOW - 17; y++) for (let x = x0 - 3; x <= x0 + 3; x++) { const o = Math.abs(x - x0) / 4, up = (y - top) / 32, v = 11 - o * 5 + 2 * cell * wave(up * 2 - t) ** 2; c.set(x, y, tone(P.cyan, v * (0.6 + 0.4 * cell), x, y)); }
+  for (let j = 0; j < COILS * 2; j += 2) wire(c, coil(x0, top, squeeze, j), 2.7, (light, f, side, x, y) => { const v = tone(STEEL, 0.8 + light * 11, x, y), b = on(j, f); return b > 0 ? mix(v, tone(P.cyan, 5 + light * 7, x, y), b) : v; });
 }
+const PITCH = 5; // one turn of the thread
 function worm(c, a, b, r, phase, colors = P.chrome) { // a threaded shaft that turns
   const len = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / len, uy = (b[1] - a[1]) / len, at = (s, o) => [a[0] + ux * s - uy * o, a[1] + uy * s + ux * o]; rod(c, a, b, r - 0.6, P.titan, { dark: 0.45 });
   for (let s = turn(phase) * PITCH; s < len - 1; s += PITCH) rod(c, at(Math.max(0, s - 1.2), r), at(Math.min(len, s + 1.2), -r), 1, colors, { outline: false });
@@ -160,7 +142,7 @@ export const { draw, focus, surface } = section({
 
   still(c, k) {
     const on = (n) => k.level >= n, deep = new Canvas(FW, FH), metal = new Uint8Array(FW * FH), vis = (k.vis = new Float32Array(FW * FH).fill(1)); // vis: how much of the deep layer can be seen, for what moves in it
-    const pull = (def, n, seed, progress = 3) => (q) => (on(n) ? carbon(q, def, { seed, cap: false }) : muscle(q, def, { weak: k.weak, seed, progress }));
+    const pull = (def, n, seed, progress = 3) => (q) => (on(n) ? cords(q, def, { seed }) : muscle(q, def, { weak: k.weak, seed, progress }));
     const over = (see, drawIt) => { const s = sheet(drawIt); for (let i = 0; i < s.data.length; i++) if (s.data[i] >= 0) { const v = !vis[i] ? 0 : see && metal[i] ? see + 0.24 : see; c.data[i] = v && deep.data[i] >= 0 ? mix(s.data[i], deep.data[i], v) : s.data[i]; vis[i] = v; } }; // the deep layer shines through, like on an X-ray, and metal more than bone
     // The deep layer: bones with their plates, then blood vessels and the nerve.
     stamp(deep, bones()); if (on(1)) { PLATES.forEach((put, i) => { if (on(i + 1)) put(deep); }); const raw = bones().data; for (let i = 0; i < raw.length; i++) metal[i] = raw[i] !== deep.data[i] ? 1 : 0; }
@@ -168,7 +150,7 @@ export const { draw, focus, surface } = section({
     for (const q of [deep, c]) { vessel(q, VEIN.points, 2.4, P.vein); vessel(q, ARTERY.points, 2, P.blood); vessel(q, NERVE.points, 1.5, P.nerve, 0.9); }
     over(0.46, (q) => { pull(PERONEAL, 14, 6)(q); pull(SOLE_IN, 13, 3, k.knit(2))(q); pull(SOLE_OUT, 14, 4, k.knit(2))(q); });
     over(0, (q) => { muscle(q, PLANTARIS, { weak: k.weak, seed: 7 }); band(q, THIN, 1.5, { seed: 14, flare: 0 }); if (on(15)) strap(q); else muscle(q, ACHILLES, { progress: k.knit(3), seed: 5 }); if (!on(16)) for (let x = 126; x < 168; x++) for (let y = Math.round(268 + 7 * noise(x >> 1, 4, 6)); y < 280; y++) q.data[y * FW + x] = -1; if (!on(15)) for (let x = 116; x < 162; x++) for (let y = 134; y < 160 - (x - 121) * 0.39 + 13 * noise(x >> 1, 5, 6); y++) if (x < 126 || y > 146) q.data[y * FW + x] = -1; }); // its fibers begin and end one by one
-    over(0.36, (q) => { pull(OUTER, 11, 2, k.knit(1))(q); pull(INNER, 9, 5, k.knit(0))(q); });
+    over(on(11) ? 0.1 : 0.36, pull(OUTER, 11, 2, k.knit(1))); over(on(9) ? 0.1 : 0.36, pull(INNER, 9, 5, k.knit(0))); // carbon is almost solid
     // In front: tight knots, the hamstring tendons, a small vein and a branch of the nerve.
     over(0, (q) => {
       band(q, SEMI, 3, { seed: 16, flare: 0.1 }); band(q, BICEPS, 3.6, { seed: 17, flare: 0.2 }); vessel(q, SAPHENOUS.points, 1.1, P.vein, 0.72); vessel(q, BRANCH.points, 1.2, P.nerve, 0.9);
@@ -176,7 +158,6 @@ export const { draw, focus, surface } = section({
     KNOTS.forEach((n, i) => knot(c, n, 1 - k.heal(19 + i)));
     const was = c.data.slice(); if (on(10)) anchor(c, 0); if (on(12)) anchor(c, 1); if (on(16)) { clampLow(c); clampTop(c); } if (on(10)) for (let i = 0; i < was.length; i++) if (was[i] !== c.data[i]) vis[i] = 0;
   },
-  front(c, k) { for (const i of [0, 1]) if (k.level >= 19 + i) bay(c, i); },
 
   moving(c, k, t) {
     const on = (n) => k.level >= n, puff = Math.max(1 - k.heal(5), 1 - k.heal(6)), vis = k.vis, at = (x, y) => (x < 0 || y < 0 || x >= FW || y >= FH ? 0 : vis[y * FW + x]);
@@ -187,26 +168,22 @@ export const { draw, focus, surface } = section({
     KNOTS.forEach((n, i) => { const tight = 1 - k.heal(19 + i); if (tight > 0 && k.step >= 6) halo(c, n.x, n.y, n.long * 0.8, P.torn[8], 0.3 * tight * wave(t + i * 0.25)); });
     if (on(1)) { for (const x of [125, 172]) gear(d, x, 267, 8, 10, (t / 10) * TAU); worm(d, [131, 248], [169, 248], 3.2, t); }
     if (on(2)) bearing(d, 110, 240, 4.4, t); if (on(3)) bearing(d, 187, 239, 4, t);
-    if (on(5) && !on(18)) { const y = lerp(on(6) ? 68 : 112, 160, wave(t)); rod(d, [138.5, y - 5], [138.5, y + 5], 3, P.chrome); screw(d, 138, y - 4, 1.6); screw(d, 138, y + 4, 1.6); } // a slide in the shin plate
+    if (on(5)) { const y = lerp(on(6) ? 68 : 112, 160, wave(t)); rod(d, [138.5, y - 5], [138.5, y + 5], 3, P.chrome); screw(d, 138, y - 4, 1.6); screw(d, 138, y + 4, 1.6); } // a slide in the shin plate
     if (on(7)) RACES.forEach((p, i) => { if (!on(7 + i)) return; const n = Math.round(p.len / 6); for (let j = 0; j < n; j++) { const s = (j + t) / n, [x, y] = p.at(s); sphere(d, x, y, 2.2 * clamp(Math.min(s, 1 - s) * n * 2), P.chrome); } });
     if (on(23)) for (const [x, y] of LACE()) { const v = wave((y - 222) / 44 - t) ** 2; c.blend(x, y, P.cyan[9], (full ? 0.75 : 0.5) * v); } // power runs down the strap
-    [10, 12].forEach((n, i) => { if (!on(n) || on(19 + i)) return; const { x, y } = ANCHORS[i]; for (const o of [-4, 4]) worm(c, [x + o, y + 18], [x + o, y + 41], 2.6, o < 0 ? t : -t); });
-    if (on(9) && !on(19)) glint(c, INNER.b.map(([x, y]) => [x - 14, y]), t, P.carbon[12]); if (on(11) && !on(20)) glint(c, OUTER.a.map(([x, y]) => [x + 14, y]), t + 0.5, P.carbon[12]);
+    if (on(9) && !on(23)) glint(c, INNER.b.map(([x, y]) => [x - 14, y]), t, P.carbon[12]); if (on(11) && !on(23)) glint(c, OUTER.a.map(([x, y]) => [x + 14, y]), t + 0.5, P.carbon[12]);
   },
 
   over(c, k, t) {
-    const on = (n) => k.level >= n; if (!on(17)) return; const full = on(24), s = full ? load(t) : on(19) ? 0.21 * wave(t) : on(18) ? 0.12 * wave(t) : 0, dy = -Math.round(TRAVEL * s), exact = -TRAVEL * s;
-    const cell = full ? 1 : on(23) ? 0.8 : on(22) ? 0.25 : 0, angle = on(18) ? (-exact / PITCH / 10) * TAU : (t / 10) * TAU, base = (-0.47 / 10) * TAU;
-    if (on(18)) { for (const x of [XC - 7, XC + 8]) rod(c, [x, 214], [x, 204 + dy], 2.6, P.chrome); place(c, RACK(), dy); }
-    place(c, MOUNT()); if (on(18)) { const slot = { get: (x, y) => c.get(x, y), blend: (x, y, v, a) => { if (y > 42 && y < 71) c.blend(x, y, v, a); }, set: (x, y, v) => { if (y > 14 && y < 71) c.set(x, y, v); } }; place(slot, RACK(), dy); }
-    gear(c, XC - 13.5, 56, 9, 10, base - angle); gear(c, XC + 14.5, 56, 9, 10, base + angle); if (on(18)) place(c, BRIDGE());
-    SX.forEach((x, i) => { if (on(19 + i)) jumpSpring(c, x, s, cell, full ? turn(t * 2 + i * 0.5) : -1, t + i * 0.5); });
-    if (on(18)) { // two pawls click along the teeth and hold the load
-      const click = turn(-exact / PITCH), lift = full && t > 0.5 && t < 0.9 ? 4 * ease((t - 0.5) / 0.06) * (1 - ease((t - 0.82) / 0.08)) : 0, tip = 1.8 * click + lift; for (const w of [-1, 1]) { rod(c, [XC + 0.5 + w * 21, 84], [XC + 0.5 + w * (8 + tip), 89], 2.2, P.copper); sphere(c, XC + 0.5 + w * 21, 84, 4, P.titan); screw(c, XC + 0.5 + w * 21, 84, 2); }
-    }
-    if (on(21)) { place(c, HOUSING()); reactor(c, ...CORE, 17.5, full ? 1 : on(23) ? 0.85 : 0, on(23) ? (full ? turn(t * 2) : t) : 0); }
-    if (on(22)) for (const h of HOSES) coolant(c, h.points.filter((_, i) => i % 6 === 0), 2.4, t, { trips: 1, k: on(23) ? 1 : 0.6 });
-    if (on(18)) { place(c, YOKE(), dy); const q = moved(c, dy); gear(q, XC, 199, 8, 9, on(21) ? (t / 9) * TAU : 0); if (on(23)) for (const b of BARS) energy(q, b, t, { wide: 2, pulses: 1 }); }
+    const on = (n) => k.level >= n; if (!on(17)) return; const full = on(24), s = full ? load(t) : on(19) ? 0.21 * wave(t) : on(18) ? 0.12 * wave(t) : 0, dy = Math.round(TRAVEL * s), lit = full ? 1 : on(23) ? 0.62 : 0;
+    const cell = full ? 1 : on(23) ? 0.8 : on(22) ? 0.25 : 0, angle = (t / 10) * TAU, base = (-0.47 / 10) * TAU;
+    if (lit) { glowFibers(c, INNER, t, { k: lit, at: [0.24, 0.52, 0.8], from: 0.24, to: 0.76, wide: full ? 2 : 1 }); glowFibers(c, OUTER, t, { k: lit, at: [0.2, 0.48, 0.76], from: 0.24, to: 0.76, wide: full ? 2 : 1 }); glowFibers(c, SOLE_IN, t, { k: lit * 0.8, at: [0.12], from: 0.46, to: 0.84 }); glowFibers(c, SOLE_OUT, t, { k: lit * 0.8, at: [0.88], from: 0.5, to: 0.84 }); } // both halves of the calf light up along their fibers
+    if (on(18)) RAILS.forEach((r) => { const [x, y] = r.at(-1); rod(c, [x, y - 6], [x, 200 + dy], 1.9, P.chrome); });
+    place(c, MOUNT()); gear(c, XC - 8.5, 34, 7.4, 10, base - angle); gear(c, XC + 6.5, 34, 7.4, 10, base + angle); if (lit) RAILS.forEach((r, i) => energy(c, RAIL_LINES[i], t, { k: 0.8 * lit, pulses: 1 }));
+    SX.forEach((x, i) => { if (!on(19 + i)) return; place(c, FEET[i]()); jumpSpring(c, x, s, cell, full ? turn(t * 2 + i * 0.5) : -1, t + i * 0.5); });
+    if (on(23)) for (const h of HOSES) coolant(c, h.points.filter((_, i) => i % 6 === 0), 2, t, { trips: 1, k: 0.9 });
+    if (on(18)) { place(c, YOKE(), dy); const q = moved(c, dy); gear(q, XC, 203, 6.4, 9, on(21) ? (t / 9) * TAU : 0); if (on(23)) for (const b of BARS) energy(q, b, t, { wide: 2, pulses: 1 }); }
+    if (on(21)) { place(c, HOUSING()); reactor(c, ...CORE, 12.6, full ? 1 : on(23) ? 0.85 : 0, on(23) ? (full ? turn(t * 2) : t) : 0); }
   },
 
   finish(c, k, t) {
@@ -240,10 +217,11 @@ export const { draw, focus, surface } = section({
   },
 });
 
+const RAIL_LINES = RAILS.map((r) => track(r));
 const middle = (points, s) => track(points).at(s).slice(0, 2);
-const SPOTS = [[[125, 267], [172, 267]], [[110, 240]], [[187, 239]], [[124, 214], [158, 220]], [[139, 134]], [[139, 60], [112, 38], [168, 38]], [[190, 170]], [[202, 40], [198, 90]], [[90, 90]], [[98, 40], [116, 164]], [[196, 84]], [[186, 40], [164, 154]], [[76, 160], [112, 188]], [[208, 158], [172, 186]], [[144, 226]], [[146, 268], [144, 214]], [[92, 44], [142, 54], [192, 44]], [[90, 196], [142, 199], [194, 196]], [[91, 110]], [[193, 110]], [CORE], [[91, 102], [193, 102]], [CORE, [91, 102], [193, 102]], [CORE, [91, 122], [193, 122]]];
+const SPOTS = [[[125, 267], [172, 267]], [[110, 240]], [[187, 239]], [[124, 214], [158, 220]], [[139, 134]], [[139, 60], [112, 38], [168, 38]], [[190, 170]], [[202, 40], [198, 90]], [[90, 90]], [[98, 40], [116, 164]], [[196, 84]], [[186, 40], [164, 154]], [[76, 160], [112, 188]], [[208, 158], [172, 186]], [[144, 226]], [[146, 268], [144, 214]], [[92, 30], [142, 34], [192, 30]], [[90, 203], [142, 203], [194, 203]], [[109, 238]], [[183, 238]], [CORE], [[109, 234], [183, 234]], [CORE, [109, 234], [183, 234]], [CORE, [84, 90], [200, 86]]];
 // Full power: two small thrusters at the ankle, and a ring of light that rolls over the ground after every release.
-const PODS = [[87, 262], [205, 262]], PODLISTS = once(() => PODS.map(([x, y], i) => list((c) => { const s = i ? -1 : 1; for (const o of [-20, -10]) solid(c, L([x + 4 * s, y + o], [x + 22 * s, y + o - 3], 2.6), P.titan, { round: 3 }); plate(c, G([[x + 12 * s, y - 26], [x + 2 * s, y - 27], [x - 7 * s, y - 16], [x - 8 * s, y], [x + 8 * s, y], [x + 13 * s, y - 12]]), { colors: P.armor, bevel: 4, engrave: 0, screws: [[x + 3 * s, y - 18]] }); plate(c, G([[x - 7, y], [x + 7, y], [x + 10, y + 9], [x - 10, y + 9]]), { bevel: 3, engrave: 0 }); })));
+const PODS = [[79, 262], [213, 262]], PODLISTS = once(() => PODS.map(([x, y], i) => list((c) => { const s = i ? -1 : 1; for (const o of [-20, -10]) solid(c, L([x + 4 * s, y + o + 12], [x + 20 * s, y + o + 12], 2.2), P.titan, { round: 3 }); plate(c, G([[x + 12 * s, y - 26], [x + 2 * s, y - 27], [x - 7 * s, y - 16], [x - 8 * s, y], [x + 8 * s, y], [x + 13 * s, y - 12]]), { colors: P.armor, bevel: 4, engrave: 0, screws: [[x + 3 * s, y - 18]] }); plate(c, G([[x - 7, y], [x + 7, y], [x + 10, y + 9], [x - 10, y + 9]]), { bevel: 3, engrave: 0 }); })));
 function ring(c, t, front) {
   const x0 = 146, y0 = 285;
   for (const late of [0, 0.16]) {

@@ -1,6 +1,6 @@
 // The core from the front, in fine detail: lower ribs, belly muscles, side muscles, tops of the hip bones, and the spine that shines through from behind.
 // Same anatomy as ../core.js, twice as fine. Points are written as [distance from the middle, y] in the old size and placed on either side with side().
-import { FW, FH, P, C, Mask, FILM, INK, WHITE, TAU, B, L, O, T, join, lerp, wave, turn, clamp, mix, soft, noise, tone, tint, between, done, sheet, stamp, clipped, track, relief, solid, bone, cartilage, muscle, fanMap, band, flow, spark, menders, halo, rod, plate, screw, carbon, coolant, energy, gear, armor, section } from './kit.js';
+import { FW, FH, P, C, Mask, FILM, INK, WHITE, TAU, B, L, O, T, join, lerp, wave, turn, clamp, mix, soft, noise, tone, tint, between, done, sheet, stamp, clipped, track, relief, solid, bone, cartilage, muscle, fanMap, band, flow, spark, menders, halo, rod, plate, screw, carbon, coolant, energy, gear, armor, section, Canvas, cords, CORD } from './kit.js';
 
 const MID = 148, BOTH = [-1, 1], NAVEL = [148, 196];
 const side = (s, pts) => pts.map(([d, y]) => [MID + s * d * 2, y * 2]); // s = -1 left of the picture (the right side of the body), 1 the other
@@ -144,7 +144,6 @@ const ribPlate = (i) => shape(`rib${i}`, () => { const e = EYE_AT[i], gap = 8.4 
 const rimPlate = (n) => wing(n).minus(hollow(n).shrink(1)).shrink(2), panel = (n) => hollow(n).shrink(3), WHEEL = BOTH.map((s) => [MID + s * 77, 252]);
 const RAIL = both([[27.6, 73], [27.8, 95], [28, 115.6]]), RAIL_LINE = RAIL.map(track), bracket = (n) => join(...PINS[n].map(([x, y]) => B([[x - 8, y - 6], [x + 7, y - 7], [x + 8, y + 6], [x - 7, y + 7]])));
 const PINS = OUTER.map((m) => [0.45, 0.72, 0.97].map((u) => fanMap(m).point(u, 0.06))), GRIPS = OUTER.map((m) => [0.45, 0.72, 0.97].map((u) => fanMap(m).point(Math.min(u, 0.93), 0.42)));
-const fiberLines = (c, def, n) => { const f = fanMap(def); for (let k = 1; k < n; k++) for (let i = 0, m = Math.ceil(f.len * 1.3); i <= m; i++) { const [x, y] = f.point(k / n, i / m); c.blend(x, y, P.carbon[0], 0.85); c.blend(x, y + 1, P.carbon[10], 0.5); } }; // the bundles stay visible in the carbon
 
 // Honeycomb: how close a point is to a cell wall (0 = on it), and the middle of the cell it is in.
 function honey(x, y, size) {
@@ -156,17 +155,19 @@ function honey(x, y, size) {
 const SCALES = [[12.6, 34], [36, 60], [62, 85.6], [87.6, 117], [119, 150]], SLIDE = [-6, -3.4, 0, 2.6, 5];
 const socket = (c, x0, y0, r) => { for (let y = Math.floor(y0 - r - 1); y <= y0 + r + 1; y++) for (let x = Math.floor(x0 - r - 1); x <= x0 + r + 1; x++) { const dx = x + 0.5 - x0, dy = y + 0.5 - y0, d = Math.hypot(dx, dy); if (d < r) c.set(x, y, d > r - 1 ? P.carbon[0] : d > r - 2.4 ? tone(P.carbon, 4.4 + (dx * 0.62 + dy * 0.74) / d * 3, x, y) : P.carbon[1]); } }; // a round, sunken seat for something that turns
 const wide = (y) => outside(y) + 0.6, tile = ([a, b]) => { const w = wide; return join(...BOTH.map((s) => B(side(s, [[2.6, a + 1.4], [4, a], [w(a) - 4.4, a - (a > 20 ? 0.8 : 2)], [w(a) - 0.6, a + 2.4], [w((a + b) / 2) + 0.4, (a + b) / 2], [w(b) - 0.8, b - 3.6], [w(b) - 5, b - 0.4], [4, b], [2.6, b - 1.4]])))); };
+const BELLIES = SCALES.map(([a, b]) => BOTH.map((s) => { const ys = [0, 0.25, 0.5, 0.75, 1].map((q) => lerp(a, b, q)); return lit(s, ys.map((y) => [wide(y) + 0.4, y]), ys.map((y) => [2.4, y]), { strands: 6, root: 0.1, tendon: 0.91 }); })); // in every plate you look into the muscle it protects
 const layer = (odd, hot) => shape(`layer${odd}${hot}`, () => { // every second row on one sheet, because they do not touch. Returns the pixels of [row][side], and where its tiles meet
   const mine = SCALES.map((q, i) => i).filter((i) => i % 2 === odd), top = join(...mine.map((i) => tile(SCALES[i]))), parts = SCALES.map(() => [[], []]), glow = SCALES.map(() => []), rowOf = (y) => mine.find((i) => y < (SCALES[i][1] + 1) * 2) ?? mine.at(-1);
   const low = mine.filter((i) => i), tongue = join(...low.flatMap((i) => { const a = SCALES[i][0]; return BOTH.map((s) => B(side(s, [[4, a - 4.4], [wide(a) - 3.4, a - 5], [wide(a) - 2.6, a + 5], [4, a + 5]]))); }));
   const c = sheet((c) => {
     solid(c, tongue, hot ? P.cyan : P.carbon, { round: 4, grain: 0.2, bias: hot ? 1.5 : -0.8 }); for (const i of low) for (const s of BOTH) for (const d of [8, 18]) rod(c, [MID + s * d * 2, SCALES[i][0] * 2 - 8], [MID + s * d * 2, SCALES[i][0] * 2 + 6], 1.8, P.chrome); // the part that slides below the row above
-    plate(c, top, { bevel: 4, engrave: 0, seed: 13 + odd, seams: mine.flatMap((i) => { const [a, b] = SCALES[i], m = (a + b) / 2; return BOTH.flatMap((s) => [-3, 3].map((q) => side(s, [[wide(a) - 5, m + q], [wide(a) + 3, m + q]]))); }) });
+    plate(c, top, { bevel: 3, engrave: 0, seed: 13 + odd, seams: mine.flatMap((i) => { const [a, b] = SCALES[i], m = (a + b) / 2; return BOTH.flatMap((s) => [-3, 3].map((q) => side(s, [[wide(a) - 5, m + q], [wide(a) + 3, m + q]]))); }) });
     const { d: deep } = relief(top, 12);
-    top.each((x, y) => { // raised six-sided tiles in a sunken frame
-      const e = deep[y * FW + x] - 6; if (e < 0) return; if (e < 1.5) { c.set(x, y, P.carbon[0]); return; } const i = rowOf(y), [a, b] = SCALES[i];
-      const s = x < MID ? -1 : 1, h = honey(x + 0.5 - MID, y + 0.5 - 120, 7), dx = x + 0.5 - MID - h.cx, dy = y + 0.5 - 120 - h.cy, up = -(dx * 0.62 + dy * 0.74) / 7, u = (s * (x - MID) - 26) / 24, q = (y / 2 - (a + b) / 2) / ((b - a) / 2);
-      if (h.wall < 0.8) { c.set(x, y, P.armor[0]); glow[i].push([x, y, Math.hypot(x - NAVEL[0], y - NAVEL[1])]); } else c.set(x, y, tone(P.armor, 5.6 - s * u * 1.5 - q * 1.7 - (u * u + q * q) * 0.9 + (noise(h.a, h.b, 3) - 0.5) * 1.6 + (h.wall < 2.4 ? up * 5.4 : 0.6), x, y));
+    const flesh = sheet((s) => mine.forEach((i) => BELLIES[i].forEach((def, n) => cords(s, def, { seed: 3 + i * 2 + n })))), where = new Map(); for (const i of mine) for (const def of BELLIES[i]) for (const [p, at] of fanMap(def).at) where.set(p, at);
+    top.each((x, y) => { // the belly bulges behind the frame: light on its upper half, dark where it dips below the frame
+      const p = y * FW + x, e = deep[p] - 4.4, v = flesh.data[p], at = where.get(p); if (e < 0) return; if (e < 1.2 || v < 0 || !at) { c.set(x, y, P.carbon[0]); return; } const i = rowOf(y), [t, u, w] = at, s = x < MID ? -1 : 1, from = s > 0 ? u : 1 - u;
+      c.set(x, y, v); c.blend(x, y, CORD[11], 0.46 * clamp(1 - Math.abs(t - 0.36) / 0.26) * clamp(1 - Math.abs(from - 0.45) / 0.4)); c.blend(x, y, CORD[1], 0.5 * clamp((Math.abs(from - 0.48) - 0.24) / 0.26)); c.blend(x, y, CORD[0], 0.55 * clamp((t - 0.7) / 0.3) + 0.5 * clamp(1 - (e - 1.2) / 3));
+      if (t > 0.1 && t < 0.9 && [0.27, 0.5, 0.73].some((q) => Math.abs(u - q) * w < 0.75)) glow[i].push([x, y, Math.hypot(x - NAVEL[0], y - NAVEL[1])]);
     });
     for (const i of mine) { const [a, b] = SCALES[i]; for (const s of BOTH) for (const [d, y] of [[4.6, a + 2.6], [wide(a) - 3.6, a + 2.2], [4.6, b - 2.4], [wide(b) - 3.8, b - 3]]) screw(c, MID + s * d * 2, y * 2, 2); }
   });
@@ -177,7 +178,7 @@ function scales(c, k, t) {
   for (const i of rows) {
     const { parts: { [i]: parts }, glow: { [i]: glow } } = layer(i % 2, k.level >= 24 ? 1 : 0), dy = Math.round(SLIDE[i] * (0.15 + 0.85 * b) * more), dx = Math.round((i < 4 ? 1.6 : 0.8) * b * more);
     parts.forEach((p, n) => { const move = dy * FW + (n ? dx : -dx); for (let q = 0; q < p.length; q += 2) { const at = p[q] + move; if (at >= 0 && at < c.data.length) c.data[at] = p[q + 1]; } });
-    if (k.level >= 19) { const power = k.level >= 24 ? 0.95 : 0.6; for (const [x, y, d] of glow) c.blend(x + (x < MID ? -dx : dx), y + dy, P.cyan[8], power * (0.12 + 0.88 * wave(d / 95 - t) ** 3)); }
+    if (k.level >= 19) { const power = k.level >= 24 ? 1 : 0.7; for (const [x, y, d] of glow) c.blend(x + (x < MID ? -dx : dx), y + dy, P.cyan[9], power * (0.4 + 0.6 * wave(d / 95 - t) ** 3)); }
   }
 }
 
@@ -211,6 +212,15 @@ function bolt(c, x0, y0, r, angle) { // a big six-sided bolt
   for (let y = Math.floor(y0 - r - 2); y <= y0 + r + 2; y++) for (let x = Math.floor(x0 - r - 2); x <= x0 + r + 2; x++) { const dx = x + 0.5 - x0, dy = y + 0.5 - y0, d = Math.hypot(dx, dy), f = turn(((Math.atan2(dy, dx) - angle) / TAU) * 6) - 0.5, h = d * Math.cos((f * TAU) / 6); if (h > r + 1) continue; c.set(x, y, h > r ? P.titan[0] : tone(P.chrome, h > r - 1.3 ? 6.8 - ((dx * 0.62 + dy * 0.74) / d) * 5 : d < r * 0.4 ? 2.4 : 8.4, x, y)); }
 }
 
+// The emitter is drawn large on a layer of its own, then put down smaller, so that it fits inside one row of abs.
+const SCALE = 0.56;
+const boxes = shape('boxes', () => Array.from({ length: 61 }, (_, i) => { const a = (i - 30.5) / SCALE, b = (i - 29.5) / SCALE, list = []; for (let q = Math.floor(a); q < b; q++) list.push([q, Math.min(b, q + 1) - Math.max(a, q)]); return list; }));
+function smaller(c, big) { // every pixel is the average of the pixels it covers
+  const [x0, y0] = NAVEL; for (let j = 0; j < 61; j++) for (let i = 0; i < 61; i++) {
+    let r = 0, g = 0, b = 0, n = 0, all = 0; for (const [q, v] of boxes[j]) for (const [p, u] of boxes[i]) { const w = u * v, color = big.get(x0 + p, y0 + q); all += w; if (color >= 0) { r += (color >> 16) * w; g += ((color >> 8) & 255) * w; b += (color & 255) * w; n += w; } }
+    if (n < all * 0.3) continue; const color = (Math.round(r / n) << 16) | (Math.round(g / n) << 8) | Math.round(b / n); if (n > all * 0.95) c.set(x0 + i - 30, y0 + j - 30, color); else c.blend(x0 + i - 30, y0 + j - 30, color, n / all);
+  }
+}
 // The emitter at the navel. First a six-sided shutter, then three rings deep in the belly that turn against each other.
 const HUB = 42, ringOf = (r0, r1, d, up) => 6.4 + up * 3.4 * (((d - r0) / (r1 - r0)) * 2 - 1) - 4.4 * clamp(1 - (r1 - d) / 2.6) * clamp(up + 0.2); // each ring lies deeper, in the shadow of the one around it
 const collar = () => shape('collar', () => {
@@ -247,24 +257,25 @@ function emitter(c, t, power, blaze) {
 
 // ---- the shield ------------------------------------------------------------------------------------------------------
 
+// The shield is as clear as glass in the middle, so the muscles stay in sight. Its cells only show toward the rim.
 // A dome of six-sided cells. They get narrower toward its edge, as on a real ball. [middle, half width, half height, size of a cell]
 const DOMES = { 21: [148, 196, 62, 62, 10], 22: [148, 142, 78, 132, 12], 23: [148, 152, 138, 144, 15] };
 const dome = (n) => shape(`dome${n}`, () => {
-  const [x0, y0, rx, ry, size] = DOMES[n], R = (rx + ry) / 2, at = [], kind = [], cell = [], base = [], index = new Map(), cells = [];
+  const [x0, y0, rx, ry, size] = DOMES[n], R = (rx + ry) / 2, at = [], kind = [], cell = [], base = [], near = [], index = new Map(), cells = [];
   for (let y = Math.max(0, Math.floor(y0 - ry)); y <= Math.min(FH - 1, y0 + ry); y++) for (let x = Math.max(0, Math.floor(x0 - rx)); x <= Math.min(FW - 1, x0 + rx); x++) {
     const nx = (x + 0.5 - x0) / rx, ny = (y + 0.5 - y0) / ry, d = Math.hypot(nx, ny); if (d > 1) continue; const f = d < 0.01 ? 1 : Math.asin(d) / d, h = honey(nx * f * R, ny * f * R, size), key = h.a * 997 + h.b, steep = Math.min(2.6, 1 / Math.sqrt(1.0001 - d * d));
     if (!index.has(key)) { const q = Math.hypot(h.cx, h.cy) / R, s = q < 0.01 ? 1 : Math.sin(Math.min(q, 1.57)) / q; index.set(key, cells.length); cells.push({ x: x0 + (h.cx / R) * s * rx, y: y0 + (h.cy / R) * s * ry, far: q, id: noise(h.a, h.b, 7), late: noise(h.a, h.b, 9) }); }
     const shine = clamp(1 - Math.hypot((nx + 0.5) * 1.5 + (ny + 0.62), (ny + 0.62) * 1.5 - (nx + 0.5)) / 0.34);
-    at.push(y * FW + x); cell.push(index.get(key)); kind.push((1 - d) * R < 1.5 ? 3 : (1 - d) * R < 4 ? 2 : h.wall < 0.62 * steep ? 1 : 0); base.push(0.2 * d ** 7 + 0.12 * shine + (h.wall < 2.4 * steep ? 0.05 : 0));
+    at.push(y * FW + x); cell.push(index.get(key)); kind.push((1 - d) * R < 1.5 ? 3 : (1 - d) * R < 4 ? 2 : h.wall < 0.62 * steep ? 1 : 0); base.push(0.2 * d ** 7 + 0.1 * shine); near.push(clamp((d - 0.6) / 0.36) ** 1.5);
   }
-  return { at: Int32Array.from(at), cell: Int16Array.from(cell), kind: Uint8Array.from(kind), base: Float32Array.from(base), cells };
+  return { at: Int32Array.from(at), cell: Int16Array.from(cell), kind: Uint8Array.from(kind), base: Float32Array.from(base), near: Float32Array.from(near), cells };
 });
 // power 0..1. patchy: some cells are still missing and the others come and go. hits: places where something bounces off
 function shield(c, level, t, { power = 0.7, patchy = 0, hits = [] } = {}) {
   const s = dome(Math.min(23, level)), fill = new Float32Array(s.cells.length), edge = new Float32Array(s.cells.length);
   s.cells.forEach((q, i) => { let b = wave(q.far * 0.85 - t + q.late * 0.08) ** 4; for (const [hx, hy, reach, k] of hits) { const e = Math.hypot(q.x - hx, q.y - hy); b += k * clamp(1 - Math.abs(e - reach) / 26) + k * 0.6 * clamp(1 - e / 40); } const here = patchy ? (q.id > 0.74 ? 0.16 : 0.45 + 0.55 * wave(t + q.late)) : 1; fill[i] = (0.04 + (power === 1 ? 0.46 : 0.3) * Math.min(1.3, b) * power + (q.id > 0.8 ? 0.06 : 0)) * here * power; edge[i] = (0.3 + 0.5 * Math.min(1.2, b)) * here * power; });
   for (let n = 0; n < s.at.length; n++) {
-    const i = s.at[n], kind = s.kind[n], x = i % FW, y = (i / FW) | 0, k = kind === 3 ? 0.9 * power + 0.08 : kind === 2 ? 0.5 * power : kind === 1 ? edge[s.cell[n]] : fill[s.cell[n]] + s.base[n] * power, a = Math.min(0.92, Math.round(k * 22 + ((x + y) & 1 ? 0.25 : -0.25)) / 22); if (a <= 0) continue;
+    const i = s.at[n], kind = s.kind[n], x = i % FW, y = (i / FW) | 0, k = kind === 3 ? 0.9 * power + 0.08 : kind === 2 ? 0.5 * power : (kind === 1 ? edge[s.cell[n]] : fill[s.cell[n]]) * s.near[n] + s.base[n] * power, a = Math.min(0.92, Math.round(k * 22 + ((x + y) & 1 ? 0.25 : -0.25)) / 22); if (a <= 0) continue;
     const under = c.data[i]; c.data[i] = mix(under < 0 ? FILM : under, kind === 3 ? P.cyan[11] : kind === 1 ? P.cyan[9] : P.cyan[7], a);
   }
 }
@@ -284,8 +295,8 @@ function shards(c, t) {
 // Six-sided waves of light that run from the emitter to the edge of the shield.
 function ripples(c, t) {
   for (let n = 0; n < 3; n++) {
-    const u = turn(t + n / 3), R = 46 + u * 150, k = 0.95 * clamp(u / 0.12) * (1 - u) ** 1.2; if (k < 0.05) continue; const at = (i) => [NAVEL[0] + Math.cos((i / 6) * TAU + TAU / 12) * R, NAVEL[1] + Math.sin((i / 6) * TAU + TAU / 12) * R];
-    for (let i = 0; i < 6; i++) { const [a, b] = [at(i), at(i + 1)], m = Math.ceil(R * 1.2); for (let j = 0; j < m; j++) { const x = lerp(a[0], b[0], j / m), y = lerp(a[1], b[1], j / m), nx = (NAVEL[0] - x) / R, ny = (NAVEL[1] - y) / R; if (Math.hypot((x - 148) / RX, (y - 152) / RY) > 0.98) continue; for (let q = 0; q < 9; q++) c.blend(x + nx * q, y + ny * q, q < 2 ? WHITE : P.cyan[9], k * (q < 2 ? 0.6 : 0.34 * (1 - q / 9))); } }
+    const u = turn(t + n / 3), R = 46 + u * 150, k = 0.5 * clamp(u / 0.12) * (1 - u) ** 1.2; if (k < 0.05) continue; const at = (i) => [NAVEL[0] + Math.cos((i / 6) * TAU + TAU / 12) * R, NAVEL[1] + Math.sin((i / 6) * TAU + TAU / 12) * R];
+    for (let i = 0; i < 6; i++) { const [a, b] = [at(i), at(i + 1)], m = Math.ceil(R * 1.2); for (let j = 0; j < m; j++) { const x = lerp(a[0], b[0], j / m), y = lerp(a[1], b[1], j / m), nx = (NAVEL[0] - x) / R, ny = (NAVEL[1] - y) / R; if (Math.hypot((x - 148) / RX, (y - 152) / RY) > 0.98) continue; for (let q = 0; q < 3; q++) c.blend(x + nx * q, y + ny * q, P.cyan[q ? 9 : 11], k * (q ? 0.4 : 0.8)); } }
   }
 }
 // The light around the shield at full power. It always covers the same pixels.
@@ -307,7 +318,7 @@ export const { draw, focus, surface } = section({
     ACROSS.forEach((m, i) => muscle(c, m, { weak: 0, seed: 13 + i, colors: tint(red, INK, 0.45), cord: tint(P.weak, INK, 0.5), alpha: 0.66 }));
     stamp(c, on(16) ? spineTop() : spine()); if (!on(16)) { vessels(c, LEG_VEIN, 4, P.vein); vessels(c, LEG_ARTERY, 3.6, P.blood); } vessels(c, [CAVA], 5, P.vein); vessels(c, [AORTA], 4.6, P.blood);
     const deep = c.data.slice();
-    INNER.forEach((m, i) => (fiber[i] ? carbon(c, m, { seed: 18 + i }) : muscle(c, m, { weak: 0, seed: 15 + i, colors: tint(red, INK, 0.36), cord: tint(P.tendon, INK, 0.36) })));
+    INNER.forEach((m, i) => (fiber[i] ? cords(c, m, { seed: 18 + i }) : muscle(c, m, { weak: 0, seed: 15 + i, colors: tint(red, INK, 0.36), cord: tint(P.tendon, INK, 0.36) })));
     stamp(c, pelvis()); SEAT.forEach((m, i) => muscle(c, m, { weak, seed: 23 + i })); vessels(c, HIP_ARTERY, 1.6, P.blood);
     EDGE.forEach((m, i) => muscle(c, m, { weak: 0, seed: 21 + i, colors: tint(red, INK, 0.2) }));
     const below = c.data.slice(), hips = [0, 1].filter((n) => on(6 + n)), bolted = [0, 1].filter((n) => on(n ? 10 : 12));
@@ -317,7 +328,7 @@ export const { draw, focus, surface } = section({
       armor(c, shape('panels', () => join(panel(0), panel(1))), { screws: list([[27, 118], [38, 111.4], [49.6, 113.6], [52.4, 126], [25, 138]]), seams: lines([[33, 106], [34, 120]], [[47, 134], [58, 132]], [[20, 131], [31, 129]]), vents: BOTH.flatMap((s) => [0, 1, 2, 3].map((i) => [MID + s * 80 - 6 + i * 4, 278, 2, 9])) });
       WHEEL.forEach(([x, y], n) => { socket(c, x, y, 23); socket(c, x + BOTH[n] * 18.4, y - 17.4, 8.8); });
     }
-    for (const n of [1, 0]) { if (!fiber[n]) { muscle(c, OUTER[n], { progress: k.knit(1 - n), weak, seed: 1 + n }); continue; } carbon(c, OUTER[n], { cap: on(n ? 10 : 12), seed: 15 + n }); fiberLines(c, OUTER[n], 10); }
+    for (const n of [1, 0]) { if (!fiber[n]) { muscle(c, OUTER[n], { progress: k.knit(1 - n), weak, seed: 1 + n }); continue; } cords(c, OUTER[n], { seed: 1 + n }); }
     for (const n of [0, 1]) band(c, GROIN[n], 3.2, { seed: 28 + n, flare: 0.3, colors: tint(P.tendon, P.weak[7], weak * 0.35) });
     const nerves = [0, 1].filter((n) => !fiber[n]).flatMap((n) => NERVES.map((p) => p[n])); if (nerves.length) vessels(c, nerves, 1.2, P.nerve, 0.8); vessels(c, FLANK_VEIN, 1.7, P.vein, 0.85);
     lattice(c, tint(red, C.flesh, 0.2)); vessels(c, RIB_ARTERY, 1.2, P.blood, 0.85); stamp(c, cage());
@@ -339,7 +350,7 @@ export const { draw, focus, surface } = section({
     if (on(20)) { for (const p of UP_RIBS) energy(c, p, t, { wide: 2, pulses: 1 }); RIM_LINE.forEach((p) => energy(c, p, t, { wide: 2, pulses: 2 })); }
     EYES.forEach((two, i) => { if (on(1 + i)) two.forEach((p, n) => eye(c, p, 6.4, (n ? 1 : -1) * t, power)); }); HIP_EYES.forEach((list, n) => { if (on(6 + n)) for (const p of list) eye(c, p, 6.6, (n ? -1 : 1) * t, power); });
     if (on(8)) for (const n of [0, 1]) flywheel(c, n, t, power);
-    if (on(20)) for (const p of IN_SIDE) energy(c, p, t, { wide: 2, pulses: 2 });
+    if (on(20)) for (const p of IN_SIDE) energy(c, p, t, { wide: on(24) ? 2 : 1, pulses: 2 });
     for (const n of [0, 1]) if (on(n ? 10 : 12)) tighteners(c, n, t);
     if (on(20)) for (const h of HOSES) coolant(c, h, 3, t, { trips: 1 });
   },
@@ -347,10 +358,10 @@ export const { draw, focus, surface } = section({
     const on = (n) => k.level >= n; if (!on(13)) return; const full = on(24) ? 1 : 0;
     if (on(19)) energy(c, MIDDLE, t, { wide: 2, pulses: 3 });
     scales(c, k, t); if (on(19)) energy(c, MIDDLE, t, { wide: 2, pulses: 3 });
-    const heart = () => { if (on(19)) halo(c, ...NAVEL, full ? 96 : 64, full ? P.cyan[9] : P.cyan[8], full ? 0.85 : 0.5); if (on(18)) emitter(c, t, on(19) ? 1 : 0, full); }; if (!full) heart();
-    if (on(17) && !on(18)) shutter(c, t); if (on(16) && !on(17)) { for (const [x, y, d, , up] of disk('cap', NAVEL, 13)) c.set(x, y, d > 12 ? P.titan[0] : tone(P.titan, 6.8 + up * (d > 9 ? 4 : -1.4) + (Math.abs(d - 8.4) < 0.6 ? -4 : 0), x, y)); bolt(c, ...NAVEL, 4.6, 0); }
-    if (on(21)) shield(c, k.level, t, full ? { power: 1, hits: hitsAt(t) } : { power: on(23) ? 0.5 : 0.7, patchy: on(22) ? 0 : 1 });
-    if (full) { for (const p of BEAMS) energy(c, p, t, { wide: 2, pulses: 1, k: 0.9 }); aura(c, t); ripples(c, t); heart(); halo(c, ...NAVEL, 60, P.cyan[8], 0.3); halo(c, ...NAVEL, 27, WHITE, 0.75 + 0.1 * wave(t)); shards(c, t); }
+    const heart = () => { if (on(19)) halo(c, ...NAVEL, full ? 52 : 40, P.cyan[8], full ? 0.6 : 0.42); if (!on(17)) return; const big = new Canvas(FW, FH); if (on(18)) emitter(big, turn(t), on(19) ? 1 : 0, full); else shutter(big, turn(t)); smaller(c, big); };
+    if (on(16) && !on(17)) { for (const [x, y, d, , up] of disk('cap', NAVEL, 9)) c.set(x, y, d > 8 ? P.titan[0] : tone(P.titan, 6.8 + up * (d > 6 ? 4 : -1.4) + (Math.abs(d - 5.6) < 0.6 ? -4 : 0), x, y)); bolt(c, ...NAVEL, 3.4, 0); }
+    if (!full) heart(); if (on(21)) shield(c, k.level, t, full ? { power: 1, hits: hitsAt(t) } : { power: on(23) ? 0.8 : 0.9, patchy: on(22) ? 0 : 1 });
+    if (full) { for (const p of BEAMS) energy(c, p, t, { wide: 1, pulses: 1, k: 0.8 }); aura(c, t); ripples(c, t); heart(); halo(c, ...NAVEL, 15, WHITE, 0.6 + 0.1 * wave(t)); shards(c, t); }
   },
 
   muscles(c, m) {

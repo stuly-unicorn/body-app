@@ -7,12 +7,12 @@ import { makeBackup, readBackup } from './saved.js';
 import * as Sports from './sports-rules.js';
 import { SPORTS, CHARACTERS, BELT_NAMES, sportById, sportName, stageName } from '../data/sports.js';
 import { STAGES, stageOf, LEVEL_TEXT } from '../data/lungs.js';
-import * as LungArt from '../art/lungs.js';
+import { drawLogo as drawLungsLogo } from '../art/lungs.js';
 import * as Gut from './gut-rules.js';
 import { STEP_TEXT, TAG_NAMES, gutColor } from '../data/gut.js';
 import { drawGutLogo } from '../art/gut-logo.js';
 import { openStore } from './store.js';
-import { loadArt, loadOne, hasArt, detailed, chooseDetailed, picture, drawSport, sportChange } from './pictures.js';
+import { loadArt, loadOne, loadLungs, hasArt, detailed, chooseDetailed, picture, lungs as lungPicture, drawSport, sportChange } from './pictures.js';
 import { changes } from '../art/titanium.js';
 import { drawSportsLogo } from '../art/kit.js';
 import { BELTS } from '../art/jiujitsu.js';
@@ -282,15 +282,15 @@ $('jump-range').addEventListener('change', (e) => change(Body.jumpTo(store.event
 // ---- lungs ------------------------------------------------------------------------
 
 const lungsNow = () => Lungs.lungs(store.events, store.today());
-const lungPicture = (air, breath = 0.4) => ({ w: W, h: H, mirror: false, draw: (level) => LungArt.draw(level, { air, breath }), focus: LungArt.focus });
+const breathe = (canvas, pic, level) => { canvas.classList.remove('mirror'); return cycle(canvas, pic.frames, (t) => pic.draw(level, { t }), pic.fps); };
 let stopLungs = () => {}, seenLevel = null;
-blit($('lungs-logo'), LungArt.drawLogo());
+blit($('lungs-logo'), drawLungsLogo());
 function renderLungsButton() {
   const l = lungsNow(), b = $('open-lungs');
   b.style.setProperty('--part', `${Math.min(100, (l.minutes / l.goal) * 100)}%`);
   b.setAttribute('aria-label', `Lungs: level ${l.level} of ${Lungs.TOP}, ${l.minutes} of ${l.goal} minutes this week`);
 }
-$('open-lungs').onclick = () => { seenLevel = store.lungsSeen(); $('lungs').showModal(); $('lungs').querySelector('.scroll').scrollTop = 0; renderLungs(); };
+$('open-lungs').onclick = async () => { await loadLungs(); if ($('lungs').open) return; seenLevel = store.lungsSeen(); $('lungs').showModal(); $('lungs').querySelector('.scroll').scrollTop = 0; renderLungs(); };
 whenClosed('lungs', () => stopLungs());
 const resumeLungs = () => { if ($('lungs').open && !document.querySelector('#log[open], #reveal[open]')) renderLungs(); };
 whenClosed('log', () => { resumeLungs(); resumeSports(); });
@@ -304,15 +304,14 @@ function lungBar(box, level, fresh) {
   box.replaceChildren(row);
 }
 function renderLungs() {
-  const l = lungsNow(), w = week(), canvas = $('lungs-art'), left = l.goal - l.minutes;
+  const l = lungsNow(), w = week(), canvas = $('lungs-art'), left = l.goal - l.minutes, pic = lungPicture(l.air);
   stopLungs();
-  fit(canvas, W, H, ...artRoom(520));
+  place(canvas, pic, pic.fine ? 430 : 520);
   canvas.setAttribute('aria-label', `Lungs at level ${l.level}: ${stageOf(l.level).name}`);
-  const breathe = () => { stopLungs = cycle(canvas, 44, (t) => LungArt.draw(l.level, { air: l.air, breath: (1 - Math.cos(t * Math.PI * 2)) / 2, spin: t })); };
   if (seenLevel !== null && seenLevel > l.level && !calm()) { // they slipped since the last visit: show it, gently
     const from = seenLevel;
-    stopLungs = loop((_, t) => { const p = Math.min(1, t / 2.4); show(canvas, LungArt.draw(from + (l.level - from) * p, { air: l.air })); if (p === 1) { breathe(); return false; } }, 12);
-  } else breathe();
+    stopLungs = loop((_, t) => { const p = Math.min(1, t / 2.4); show(canvas, pic.draw(from + (l.level - from) * p)); if (p === 1) { stopLungs = breathe(canvas, pic, l.level); return false; } }, 12);
+  } else stopLungs = breathe(canvas, pic, l.level);
   seenLevel = null; store.noteLungsSeen(l.level);
 
   $('lungs-level').textContent = l.level ? `Level ${l.level}: ${stageOf(l.level).name}` : stageOf(0).name;
@@ -689,19 +688,19 @@ async function reveal(results, thisWeek = true, cardio = null, sport = null, mor
       continue;
     }
     if (s.cardio) {
-      stopReveal();
-      const c = s.cardio, big = c.earned && c.to % 4 === 1, when = thisWeek ? 'this week' : 'that week';
+      await loadLungs(); stopReveal();
+      const c = s.cardio, pic = lungPicture(c.air), big = c.earned && c.to % 4 === 1, when = thisWeek ? 'this week' : 'that week';
       $('reveal-who').textContent = `Lungs${shows.length > 1 ? `, ${i + 1} of ${shows.length}` : ''}`;
       $('reveal-title').textContent = !c.earned ? `${c.minutes} of ${c.goal} minutes` : big ? stageOf(c.to).name : c.to === Lungs.TOP ? 'Full power' : `Level ${c.to} of ${Lungs.TOP}`;
       $('reveal-text').textContent = c.earned ? `${LEVEL_TEXT[c.to]}. ${c.minutes} minutes ${when}.`
         : c.reached ? `The target was already reached ${when}, so this is a bonus.${thisWeek && c.to < Lungs.TOP ? ' The next level opens on Monday.' : ''}` : `${count(c.goal - c.minutes, 'minute')} more ${when} ${thisWeek ? 'to move up a level' : 'would have moved you up'}.`;
       box.classList.toggle('big-moment', big || (c.earned && c.to === Lungs.TOP)); box.classList.add('wait');
       lungBar($('reveal-bar'), c.from);
-      fit($('reveal-art'), W, H, ...artRoom(360));
+      place($('reveal-art'), pic, 360);
       next.textContent = i < shows.length - 1 || more ? 'Next' : 'Done';
       const done = () => { box.classList.remove('wait'); lungBar($('reveal-bar'), c.to, c.earned ? c.to : 0); };
-      if (c.earned) stopReveal = playUpgrade($('reveal-art'), lungPicture(c.air), { from: c.from, to: c.to, big, onDone: done });
-      else { done(); $('reveal-art').classList.remove('mirror'); stopReveal = cycle($('reveal-art'), 44, (t) => LungArt.draw(c.to, { air: c.air, breath: (1 - Math.cos(t * Math.PI * 2)) / 2, spin: t })); }
+      if (c.earned) stopReveal = playUpgrade($('reveal-art'), pic, { from: c.from, to: c.to, big, onDone: done, rest: pic.fine ? () => { stopReveal = breathe($('reveal-art'), pic, c.to); } : undefined });
+      else { done(); stopReveal = breathe($('reveal-art'), pic, c.to); }
       if (!await new Promise((resolve) => { next.onclick = () => resolve(true); box.oncancel = () => resolve(false); })) { finished = false; break; }
       continue;
     }

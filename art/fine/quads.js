@@ -1,5 +1,5 @@
 // The right thigh from the front in fine detail: hip at the top, kneecap at the bottom, outer side on the left. Same view as ../quads.js, twice as fine.
-import { FW, FH, P, C, Mask, INK, WHITE, TAU, up, B, L, O, T, join, slab, lerp, mix, clamp, turn, wave, noise, soft, tone, tint, between, shades, sheet, stamp, clipped, track, tubeMap, fanMap, relief, solid, bone, cartilage, muscle, band, vessel, flow, spark, glint, halo, sphere, rod, knot, plate, armor, screw, cable, carbon, spring, gear, coolant, energy, jet, section } from './kit.js';
+import { FW, FH, P, C, Canvas, Mask, INK, WHITE, TAU, up, B, L, O, T, join, slab, lerp, mix, clamp, turn, wave, noise, soft, tone, tint, between, shades, sheet, stamp, clipped, track, tubeMap, fanMap, relief, solid, bone, cartilage, muscle, band, vessel, flow, spark, glint, halo, sphere, rod, knot, plate, armor, screw, cable, CORD as CARBON, cords, spring, gear, coolant, energy, jet, section } from './kit.js';
 
 // ---- anatomy ------------------------------------------------------------------------------
 
@@ -74,11 +74,8 @@ function feather(c, def, { progress = 3, weak = 0, colors = P.muscle, cord = P.t
     if (reach < 0.5) for (const k of [reach, 1 - reach]) { const [x, y] = at(k); c.set(x, y, WHITE); c.blend(x + 1, y, P.fresh[10], 0.7); c.blend(x, y + 1, P.fresh[10], 0.7); }
   }
 }
-// The same muscle from woven carbon fiber, in long panels with a dark joint between them.
-function shell(c, def, seed, cuts = [0.34, 0.67]) {
-  carbon(c, def, { seed, cap: false }); const map = fanMap(def);
-  for (const u of cuts) for (let i = 0; i <= map.len * 1.3; i++) { const t = i / (map.len * 1.3); if (t < 0.03 || t > 0.95) continue; const [x, y] = map.point(u, t); c.set(x, y, P.carbon[0]); c.blend(x + 1, y, P.carbon[10], 0.55); }
-}
+// The same muscle from bundles of carbon cord. The feather pattern of the fibers stays, so it is still clear which muscle it is.
+const shell = (c, def, seed) => ('lay' in def ? feather(c, def, { colors: CARBON, cord: P.titan, seed }) : cords(c, def, { seed }));
 
 const disc = (c, x0, y0, r, color) => { for (let y = Math.floor(y0 - r); y <= y0 + r; y++) for (let x = Math.floor(x0 - r); x <= x0 + r; x++) if (Math.hypot(x + 0.5 - x0, y + 0.5 - y0) < r) c.set(x, y, color); };
 
@@ -103,48 +100,45 @@ const once = new Map(), keep = (key, make) => { if (!once.has(key)) once.set(key
 const slot = (i) => keep(`slot${i}`, () => { const p = track(DRIVE), [a, b] = SLOTS[i]; return T([a, (a + b) / 2, b].map((s) => p.at(s).slice(0, 2)), 4.2); });
 const thread = (i) => keep(`thread${i}`, () => { const map = keep('drive', () => tubeMap(DRIVE, 3.7)), m = slot(i).shrink(1), list = []; for (const [j, [s, o]] of map) if (m.d[j]) list.push(j % FW, (j / FW) | 0, s * map.len, -o); return list; });
 
-// Two large hydraulic pistons. They work in opposite phase, because a rocking beam above the kneecap joins them.
-const PIVOT = [147, 185], ARM = 46, RAMS = [{ a: [79, 17], b: [101, 185] }, { a: [215, 17], b: [193, 185] }].map(({ a, b }) => { const len = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / len, uy = (b[1] - a[1]) / len; return { a, b, len, at: (s, o = 0) => [a[0] + ux * s - uy * o, a[1] + uy * s + ux * o], pos: (x, y) => [(x - a[0]) * ux + (y - a[1]) * uy, -(x - a[0]) * uy + (y - a[1]) * ux] }; });
-const CAP = 22, END = 112, GLASS = [34, 100]; // along a cylinder: rear cap, front cap, window
+// Two slim hydraulic pistons along the sides of the thigh. Each one turns a wheel at the knee, half a turn apart, so the muscles in front stay free.
+const RAMS = [{ a: [27, 72], b: [84, 240] }, { a: [267, 72], b: [210, 240] }].map(({ a, b }) => { const len = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / len, uy = (b[1] - a[1]) / len; return { a, b, len, at: (s, o = 0) => [a[0] + ux * s - uy * o, a[1] + uy * s + ux * o], pos: (x, y) => [(x - a[0]) * ux + (y - a[1]) * uy, -(x - a[0]) * uy + (y - a[1]) * ux] }; });
+const CAP = 12, END = 104, GLASS = [22, 94], CRANK = 6.4; // along a cylinder: rear cap, front cap, window. CRANK: how far off the middle of the wheel the rod holds on
 function cylinder(c, i) {
-  const { a, at } = RAMS[i], bar = (s0, s1, r, colors, extra) => rod(c, at(s0), at(s1), r, colors, { caps: false, ...extra });
-  plate(c, i ? B([[200, 2], [232, 4], [240, 18], [230, 32], [204, 30], [198, 16]]) : B([[94, 2], [62, 4], [54, 18], [64, 32], [90, 30], [96, 16]]), { colors: P.armor, bevel: 4, engrave: 0, screws: i ? [[232, 12], [227, 26]] : [[62, 12], [67, 26]], size: 2.6 });
-  bar(CAP - 2, END + 2, 13, P.armor); for (const s of [28, 106]) bar(s, s + 2.4, 13.4, P.titan); // the barrel
-  for (const o of [-15.6, 15.6]) rod(c, at(12, o), at(END + 12, o), 1.7, P.chrome); // tie rods hold both caps together
-  for (const [s0, s1] of [[CAP - 10, CAP + 2], [END - 2, END + 10]]) { bar(s0, s1, 17.4, P.titan); for (const o of [-15.4, 15.4]) for (const s of [s0 - 2, s1 + 2]) rod(c, at(s, o - 1.4), at(s, o + 1.4), 2, P.titan); for (const o of [-7, 7]) screw(c, ...at((s0 + s1) / 2, o), 2.4); }
-  bar(END + 10, END + 17, 9.6, P.copper); bar(END + 16, END + 19, 8, P.titan); // the seal around the rod
-  rod(c, at(0), at(10), 7.4, P.titan); sphere(c, ...a, 10, P.titan); screw(c, ...a, 4.4);
-  pane(i).edge.each((x, y) => c.set(x, y, P.titan[RAMS[i].pos(x, y)[1] > 0 ? 3 : 9])); for (const s of [34, 48, 62, 76, 90]) { const [x, y] = at(s + 5, i ? 9.6 : -9.6); for (let q = 0; q < 3; q++) c.set(x + (i ? q : -q), y, P.titan[11]); } // the window, with fine marks beside it
+  const { a, b, at } = RAMS[i], way = i ? -1 : 1, bar = (s0, s1, r, colors) => rod(c, at(s0), at(s1), r, colors, { caps: false });
+  plate(c, L(a, [a[0] + way * 27, a[1] - 13], 8.4, 6), { colors: P.armor, bevel: 3, engrave: 0, screws: [[a[0] + way * 26, a[1] - 12.5], [a[0] + way * 15, a[1] - 7.5]], size: 2 }); // bolted to the hip and to the knee
+  plate(c, L(b, [b[0] + way * 25, b[1] - 3], 9, 5.4), { colors: P.armor, bevel: 3, engrave: 0, screws: [[b[0] + way * 22, b[1] - 2.6]], size: 2 });
+  bar(CAP - 2, END + 2, 7.2, P.armor); for (const o of [-8.8, 8.8]) rod(c, at(CAP - 4, o), at(END + 5, o), 1.1, P.chrome); // the barrel, with tie rods that hold both caps together
+  for (const s of [CAP, END]) { bar(s - 5, s + 5, 10, P.titan); for (const o of [-4.6, 4.6]) screw(c, ...at(s, o), 1.7); }
+  bar(END + 5, END + 10, 5.6, P.copper); rod(c, at(0), at(6), 4.6, P.titan); sphere(c, ...a, 6.6, P.titan); screw(c, ...a, 2.8);
+  pane(i).edge.each((x, y) => c.set(x, y, P.titan[RAMS[i].pos(x, y)[1] > 0 ? 3 : 9]));
 }
-const pane = (i) => keep(`pane${i}`, () => { const { at, pos } = RAMS[i], m = L(at(GLASS[0]), at(GLASS[1]), 5.6), list = []; m.each((x, y) => { const [s, o] = pos(x + 0.5, y + 0.5); list.push(x, y, s, o / 5.6); }); return { list, edge: m.grow(1).minus(m) }; });
-function ram(c, i, out, power, t) { // what moves: the disk and the fluid behind the glass, and the polished rod. out = how far it is pushed down, in pixels
-  const { at } = RAMS[i], disk = 67 + out * 1.6;
+const pane = (i) => keep(`pane${i}`, () => { const { at, pos } = RAMS[i], m = L(at(GLASS[0]), at(GLASS[1]), 3.6), list = []; m.each((x, y) => { const [s, o] = pos(x + 0.5, y + 0.5); list.push(x, y, s, o / 3.6); }); return { list, edge: m.grow(1).minus(m) }; });
+function ram(c, i, angle, power, t) { // what moves: the disk and the fluid behind the glass, the polished rod, and the wheel it turns
+  const { at, b, pos } = RAMS[i], pin = [b[0] + Math.cos(angle) * CRANK, b[1] + Math.sin(angle) * CRANK], out = pos(...pin)[0] - RAMS[i].len, disk = 58 + out * 3;
   for (let q = 0, { list } = pane(i); q < list.length; q += 4) {
     const x = list[q], y = list[q + 1], s = list[q + 2], o = list[q + 3], d = s - disk, bulge = Math.sqrt(Math.max(0, 1 - o * o)); let color;
-    if (Math.abs(d) < 6) color = tone(Math.abs(d) > 2 && Math.abs(d) < 3.4 ? P.carbon : P.titan, 3 + bulge * 6 - o * 2.4, x, y); // the disk with two dark seals
+    if (Math.abs(d) < 4.4) color = tone(Math.abs(d) > 1.4 && Math.abs(d) < 2.6 ? P.carbon : P.titan, 3 + bulge * 6 - o * 2.4, x, y); // the disk with two dark seals
     else if (d > 0 && Math.abs(o) < 0.42) color = tone(P.chrome, 4 + bulge * 4 - o * 6, x, y);
-    else { const push = d < 0 ? clamp(0.55 + out / 26) : clamp(0.55 - out / 26), v = 2.6 + bulge * 3 + 3.4 * wave(s / 22 - t * 2 * (d < 0 ? 1 : -1)) ** 2 * push + push * 3; color = power ? mix(tone(P.armor, 2, x, y), tone(P.cyan, v, x, y), power) : tone(P.armor, 1 + bulge * 2, x, y); }
-    if (o < -0.45 && o > -0.7) color = mix(color, WHITE, 0.28); c.set(x, y, color);
+    else { const push = d < 0 ? clamp(0.55 + out / 13) : clamp(0.55 - out / 13), v = 2.6 + bulge * 3 + 3.4 * wave(s / 22 - t * 2 * (d < 0 ? 1 : -1)) ** 2 * push + push * 3; color = power ? mix(tone(P.armor, 2, x, y), tone(P.cyan, v, x, y), power) : tone(P.armor, 1 + bulge * 2, x, y); }
+    c.set(x, y, color);
   }
-  const pin = [PIVOT[0] + (i ? 1 : -1) * Math.sqrt(ARM * ARM - out * out), PIVOT[1] + out], from = at(END + 18), len = Math.hypot(pin[0] - from[0], pin[1] - from[1]), on = (s, o = 0) => { const ux = (pin[0] - from[0]) / len, uy = (pin[1] - from[1]) / len; return [from[0] + ux * s - uy * o, from[1] + uy * s + ux * o]; };
-  rod(c, on(0), on(len - 12), 5.4, P.chrome, { caps: false }); rod(c, on(len - 13), on(len), 7, P.titan, { caps: false }); rod(c, on(len - 13, -7), on(len - 13, 7), 2, P.armor); sphere(c, ...pin, 8.6, P.titan); screw(c, ...pin, 3.8);
-}
-const BEAM = () => keep('beam', () => sheet((c) => { const [x, y] = PIVOT; plate(c, B([[x - 58, y], [x - 54, y - 8], [x - 44, y - 9.6], [x - 20, y - 11], [x, y - 16], [x + 20, y - 11], [x + 44, y - 9.6], [x + 54, y - 8], [x + 58, y], [x + 54, y + 8], [x + 44, y + 9.6], [x + 20, y + 11], [x, y + 16], [x - 20, y + 11], [x - 44, y + 9.6], [x - 54, y + 8]]), { bevel: 4, engrave: 0 }); for (const s of [-1, 1]) { solid(c, O(x + s * ARM, y, 8.4), P.armor, { round: 3 }); } solid(c, O(x, y, 14), P.armor, { round: 4 }); }));
-function turned(c, sprite, [x0, y0], angle, w, h) { const ca = Math.cos(angle), sa = Math.sin(angle); for (let j = -h; j <= h; j++) for (let i = -w; i <= w; i++) { const v = sprite.get(x0 + i * ca + j * sa, y0 - i * sa + j * ca); if (v >= 0) c.set(x0 + i, y0 + j, v); } } // a picture that was drawn once, turned around one point
-const hole = (c, x0, y0, r) => { for (let y = Math.floor(y0 - r - 1); y <= y0 + r + 1; y++) for (let x = Math.floor(x0 - r - 1); x <= x0 + r + 1; x++) { const dx = x + 0.5 - x0, dy = y + 0.5 - y0, d = Math.hypot(dx, dy); if (d < r + 1) c.set(x, y, d < r ? INK : P.titan[dx + dy > 0 ? 11 : 2]); } };
-function rocker(c, angle, both, linked) { // a small gear on top of the beam turns with it. Once there is a turbo, it moves the rod that opens and closes the exhaust side
-  if (both) { const b = angle * -1.4 + 0.3, x = PIVOT[0] - 7 * Math.sin(b * 2.4), y = 163 - 4 * Math.cos(b); if (linked) rod(c, [x, y], [147, 122], 2, P.chrome); gear(c, PIVOT[0], 164, 9, 11, b); screw(c, x, y, 2); }
-  turned(c, BEAM(), PIVOT, angle, 62, 26); for (const q of [-30, -21, 21, 30]) hole(c, PIVOT[0] + q * Math.cos(angle), PIVOT[1] + q * Math.sin(angle), 4.4 - Math.abs(q) / 20); gear(c, PIVOT[0], PIVOT[1], 11.4, 14, angle);
+  gear(c, ...b, 11, 12, angle); rod(c, at(END + 10), pin, 3, P.chrome); sphere(c, ...pin, 4.4, P.titan); screw(c, ...pin, 2);
 }
 
 // The turbocharger: air is drawn in at the front, thrown outward by the wheel, and pressed through the snail into the pipe above.
-const TURBO = [147, 88], BORE = 19;
+// It is drawn twice as large on a layer of its own, then put down at half size in the gap where the thigh bone shows.
+const TURBO = [147, 88], BORE = 19, SEAT = [122, 88];
+function half(c, big, reach) { // the part of `big` around TURBO, at half size, around SEAT
+  for (let y = -reach; y <= reach; y++) for (let x = -reach; x <= reach; x++) {
+    let r = 0, g = 0, b = 0, n = 0; for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) { const v = big.get(TURBO[0] + x * 2 + i, TURBO[1] + y * 2 + j); if (v >= 0) { r += v >> 16; g += (v >> 8) & 255; b += v & 255; n++; } }
+    if (n > 1) { const color = (Math.round(r / n) << 16) | (Math.round(g / n) << 8) | Math.round(b / n); if (n === 4) c.set(SEAT[0] + x, SEAT[1] + y, color); else c.blend(SEAT[0] + x, SEAT[1] + y, color, n / 4); }
+  }
+}
 const snail = () => keep('snail', () => { const [x, y] = TURBO, p = []; for (let k = 0; k <= 16; k++) { const f = k / 16, a = ((-14 - 346 * f) * Math.PI) / 180, r = 24 + f * 7; p.push([x + Math.cos(a) * r, y + Math.sin(a) * r]); } return join(T(p, (f) => 6 + f * 6.6), T([p[16], [x + 32, y - 16], [x + 33, y - 32]], (f) => 12.6 - f * 2.4), O(x, y, 24)); });
 function turbo(c) {
   const [x, y] = TURBO; plate(c, B([[108, 72], [118, 54], [150, 46], [178, 56], [190, 88], [178, 118], [147, 130], [116, 120], [104, 98]]), { colors: P.armor, bevel: 4, engrave: 0, screws: [[116, 62], [111, 98], [122, 119], [174, 119], [185, 100]], size: 2.6 });
   solid(c, snail(), P.titan, { round: 13, grain: 0.3 }); const seam = track([...Array(15)].map((_, k) => { const f = k / 14, a = ((-20 - 320 * f) * Math.PI) / 180, r = 26 + f * 13.5; return [x + Math.cos(a) * r, y + Math.sin(a) * r]; })); for (let i = 0; i <= 260; i++) { const [a, b] = seam.at(i / 260); c.blend(a, b, P.titan[1], 0.45); }
   solid(c, O(x, y, 25), P.titan, { round: 4, grain: 0.2 }); for (let k = 0; k < 8; k++) { const a = (k / 8) * TAU + 0.2; screw(c, x + Math.cos(a) * 22, y + Math.sin(a) * 22, 1.8); } disc(c, x, y, BORE + 0.6, P.carbon[0]);
-  rod(c, [170, 56], [190, 56], 3, P.titan); for (const s of [172, 188]) screw(c, s, 56, 2);
 }
 function impeller(c, spin, power) { // six long blades and six short ones around a pointed nut
   const [x0, y0] = TURBO; for (let y = y0 - BORE - 1; y <= y0 + BORE + 1; y++) for (let x = x0 - BORE - 1; x <= x0 + BORE + 1; x++) {
@@ -153,20 +147,20 @@ function impeller(c, spin, power) { // six long blades and six short ones around
   }
   sphere(c, x0, y0, 3.4, power ? P.cyan : P.titan);
 }
-const PIPE = [[88, 14], [98, 8], [122, 7], [147, 8], [172, 7], [196, 8], [206, 14]], VALVES = [114, 160], GAUGE = [137, 29], HOSES = [[[121, 112], [116, 126], [112, 134], [104, 136]], [[173, 114], [178, 126], [182, 134], [190, 136]]], RISER = [[180, 54], [181, 36], [180, 16]];
+const PIPE = [[30, 66], [38, 36], [62, 14], [104, 8], [147, 7], [190, 8], [232, 14], [256, 36], [264, 66]], VALVES = [107, 142], GAUGE = [125, 27], RISER = [[139, 74], [139, 50], [138, 12]];
 function valves(c, lift, power) { // lift -1 to 1: one valve opens while the other one closes, and the needle of the gauge follows
   VALVES.forEach((x, i) => { const y = 37 + (i ? -1 : 1) * lift * 4; spring(c, [x, 20], [x, y], { r: 5.4, coils: 4, wire: 1.3 }); rod(c, [x - 6, y], [x + 6, y], 2, P.titan); rod(c, [x, y + 3], [x, y + 5], 2.6, power ? P.cyan : P.copper); });
   const [x, y] = GAUGE, a = -Math.PI / 2 + lift * 1.1; for (let q = 0; q <= 7; q += 0.5) c.set(x + Math.cos(a) * q, y + Math.sin(a) * q, P.gold[q > 5 ? 11 : 8]); screw(c, x, y, 1.6);
 }
 function dial(c) { const [x, y] = GAUGE; rod(c, [x, 14], [x, 20], 3, P.copper); solid(c, O(x, y, 11.4), P.titan, { round: 3 }); disc(c, x, y, 8.8, P.armor[1]); for (let k = 0; k < 9; k++) { const a = Math.PI * (0.86 + k * 0.16); c.set(x + Math.cos(a) * 7.6, y + Math.sin(a) * 7.6, k > 6 ? P.torn[8] : P.titan[11]); } for (const v of VALVES) plate(c, box([v, 17], 0, 8.4, 4.4), { bevel: 2, engrave: 0, screws: [[v - 5, 17], [v + 5, 17]], size: 1.6 }); }
-const TIPS = [[[70, 48], [54, 46], [38, 56], [28, 80], [23, 104]], [[75, 78], [60, 76], [48, 86], [41, 110], [36, 134]], [[80, 106], [68, 106], [60, 118], [55, 140], [49, 164]]].flatMap((p) => [p, p.map(([x, y]) => [294 - x, y])]); // three exhaust pipes on each side
-const WAY = TIPS.map((p) => track(p).at(1)), LIT = track(RISER), BOLTS = RAMS.flatMap(({ at }) => [-15.6, 15.6].map((o) => track([at(CAP + 6, o), at(67, o), at(END - 6, o)]))); // and the tie rods, which glow at full power 
+const TIPS = [30, 58, 86].flatMap((s) => [0, 1].map((i) => { const w = i ? 1 : -1, [x, y] = RAMS[i].at(s, -w * 6); return [[x, y], [x + w * 9, y + 1], [x + w * 15, y + 9], [x + w * 16, y + 23]]; })); // three short exhaust pipes on the outside of each piston
+const WAY = TIPS.map((p) => track(p).at(1)), PIPE_LINE = track(PIPE), LIT = track(RISER);
 const HEATED = [[0, P.titan], [0.6, P.gold], [0.8, shades('#1a0c2a', '#4a2460', '#7c4494', '#a878c0', '#d8b4e4', '#ffffff')], [1, shades('#0a1638', '#1c3c7a', '#3468b4', '#68a0dc', '#b0d8f8', '#ffffff')]]; // hot titanium turns gold, purple and blue
 function exhaust(c, p) {
-  const m = T(p, 6.4), path = track(p), { lit } = relief(m, 7); m.grow(1).minus(m).each((x, y) => c.set(x, y, P.titan[0]));
-  const from = tubeMap(p, 7.4);
+  const m = T(p, 3.7), path = track(p), { lit } = relief(m, 4); m.grow(1).minus(m).each((x, y) => c.set(x, y, P.titan[0]));
+  const from = tubeMap(p, 4.6);
   m.each((x, y) => { const s = from.get(y * FW + x)?.[0] ?? 1, v = 0.8 + lit[y * FW + x] * 11; let i = HEATED.findIndex(([at]) => at >= s); i = Math.max(1, i); const [a, one] = HEATED[i - 1], [b, two] = HEATED[i]; c.set(x, y, mix(tone(P.titan, v, x, y), mix(tone(one, v, x, y), tone(two, v, x, y), (s - a) / (b - a)), 0.62)); });
-  for (const s of [0.02, 0.36]) { const [a, b] = [path.at(s, 8), path.at(s, -8)]; rod(c, a, b, 2.2, P.titan); } for (const [s, r] of [[0.93, 8.4], [1, 9.4]]) { const [a, b] = [path.at(s, r - 1), path.at(s, 1 - r)]; rod(c, a, b, 2.4, P.armor); }
+  for (const [s, r, colors] of [[0.34, 3.8, P.titan], [1, 4.6, P.armor]]) rod(c, path.at(s, r).slice(0, 2), path.at(s, -r).slice(0, 2), 1.6, colors);
 }
 
 // ---- layers ------------------------------------------------------------------------------------
@@ -196,7 +190,7 @@ function lid(k) { // everything in front of the thigh bone and the big vessels
   const open = new Mask(FW, FH); for (let i = 0; i < s.data.length; i++) open.d[i] = s.data[i] < 0 ? 1 : 0;
   const made = { s, open }; lids.set(key, made); if (lids.size > 6) lids.delete(lids.keys().next().value); return made;
 }
-const swing = (k, t) => (k.level >= 24 ? 0.25 * Math.sin(t * 2 * TAU) : k.level >= 18 ? 0.13 * Math.sin(t * TAU) : 0.1 * Math.sin(t * TAU)); // the angle of the rocking beam
+const turnOf = (k, t) => t * TAU * (k.level >= 24 ? 2 : 1); // how far the wheels at the knee have turned
 
 export const { draw, focus, surface } = section({
   id: 'quads', skin, sore: SORE, wraps: WRAPS, hot: (x, y) => y < 236,
@@ -215,10 +209,10 @@ export const { draw, focus, surface } = section({
     const n = k.level;
     if (k.heal(5) >= 1 && k.heal(6) < 1) k.skin.edge().each((x, y) => { if (x < 148 && (y < 64 || y > 124)) c.set(x, y, C.rim); });
     if (n >= 21) TIPS.forEach((p) => exhaust(c, p));
-    if (n >= 20) { for (const h of HOSES) cable(c, h, 4, { ends: false }); cable(c, RISER, 6, { ends: false, colors: P.titan }); }
+    if (n >= 20) { cable(c, RISER, 3.2, { ends: false, colors: P.titan }); }
     if (n >= 17) cylinder(c, 0); if (n >= 18) cylinder(c, 1);
-    if (n >= 19) { solid(c, T(PIPE, 6.6), P.titan, { round: 7, grain: 0.2 }); for (const x of [99, 126, 148, 172, 195]) rod(c, [x, 1], [x, 15], 2.2, P.armor); dial(c); }
-    if (n >= 20) turbo(c);
+    if (n >= 19) { solid(c, T(PIPE, 3.8), P.titan, { round: 4, grain: 0.2 }); for (const s of [0.02, 0.2, 0.36, 0.5, 0.64, 0.8, 0.98]) rod(c, PIPE_LINE.at(s, 4.6).slice(0, 2), PIPE_LINE.at(s, -4.6).slice(0, 2), 1.6, P.armor); dial(c); }
+    if (n >= 20) { halo(c, ...SEAT, 30, INK, 0.7); half(c, keep('turbo', () => sheet(turbo)), 30); }
   },
 
   moving(c, k, t) {
@@ -226,19 +220,18 @@ export const { draw, focus, surface } = section({
     flow(open, FLOW_V, 1 - t, { colors: P.vein, gap: 15, size: 3, trips: 2 }); flow(open, FLOW_A, t, { gap: 14, size: 3, trips: 3 }); flow(open, TWIG, t, { gap: 13, size: 2, trips: 2 }); if (n < 15) flow(c, SURFACE, t, { colors: P.vein, gap: 14, size: 1, trips: 1 });
     NERVES.forEach((p, i) => spark(open, p, t + i * 0.3, { color: P.nerve[10], k: 0.95 - 0.6 * hurt }));
     for (let i = 0; i < 3; i++) if (n >= 5 + i) for (let q = 0, list = thread(i); q < list.length; q += 4) { const o = list[q + 3], w = turn((list[q + 2] + o * 3.4) / 7 - t * 3); open.set(list[q], list[q + 1], tone(P.copper, 3 + Math.sqrt(1 - o * o) * 6 - o * 2.4 - (w < 0.34 ? 4.4 : 0), list[q], list[q + 1])); }
-    if (n >= 24) { halo(open, ...TURBO, 96, P.cyan[6], 0.4); for (const [i, f] of FIBERS.entries()) energy(c, f, t + i * 0.13, { k: 0.8, pulses: 3 }); k.skin.edge().each((x, y) => c.blend(x, y, P.cyan[9], 0.35 + 0.5 * wave(y / 100 - t * 2))); }
-    else if (n >= 9) FIBERS.forEach((f, i) => { if (n >= FROM[i]) glint(c, f, t + i * 0.23, P.titan[11]); }); // light runs along the carbon fiber
+    if (n >= 23) for (const [i, f] of FIBERS.entries()) energy(c, f, t + i * 0.13, { k: n >= 24 ? 0.95 : 0.5, wide: n >= 24 ? 2 : 1, pulses: 2 });
+    if (n >= 24) { halo(open, ...SEAT, 60, P.cyan[6], 0.4); k.skin.edge().each((x, y) => c.blend(x, y, P.cyan[9], 0.35 + 0.5 * wave(y / 100 - t * 2))); }
+    else if (n >= 9 && n < 23) FIBERS.forEach((f, i) => { if (n >= FROM[i]) glint(c, f, t + i * 0.23, P.titan[11]); }); // light runs along the carbon fiber
     if (n >= 1) gear(c, 147, 218, 7.4, 9, (t / 9) * TAU); if (n >= 3) gear(open, 110, 236, 8.8, 10, (t / 10) * TAU); if (n >= 4) gear(open, 184, 236, 8.8, 10, (-t / 10) * TAU); if (n >= 8) gear(open, 106, 27, 8, 9, (-t / 9) * TAU);
   },
   over(c, k, t) {
-    const n = k.level, a = swing(k, t), out = ARM * Math.sin(a), power = n >= 23 ? 1 : 0; if (n < 17) return;
-    rocker(c, -a, n >= 18, n >= 20); ram(c, 0, out, power, t); if (n >= 18) ram(c, 1, -out, power, t);
-    if (n >= 19) valves(c, a / (n >= 24 ? 0.25 : 0.13), power);
-    if (n >= 22) halo(c, ...TURBO, n >= 24 ? 62 : 40, P.cyan[8], n >= 24 ? 0.55 : 0.4); // light from the wheel falls on its housing
-    if (n >= 20) impeller(c, n >= 24 ? t * 5 : t * 2, n >= 24 ? 1.6 : n >= 22 ? 1 : 0);
-    if (n >= 24) { for (const [i, h] of BOLTS.entries()) energy(c, h, t * 2 + i * 0.25, { k: 0.8, pulses: 2 }); }
-    if (n >= 23) { for (const h of HOSES) coolant(c, h, 3.2, t, { trips: 2 }); energy(c, LIT, t, { k: 0.9, wide: 2, pulses: 2 }); }
-    if (n >= 24) TIPS.forEach((p, i) => { const [x, y, d] = WAY[i], push = 0.5 + 0.5 * Math.sin(t * 2 * TAU + (i % 2 ? Math.PI : 0)); jet(c, x, y, d, 11 + 2 * push, 52 + 16 * push, t + i * 0.2); });
+    const n = k.level, a = turnOf(k, t), power = n >= 23 ? 1 : 0; if (n < 17) return;
+    ram(c, 0, a, power, t); if (n >= 18) ram(c, 1, Math.PI - a, power, t);
+    if (n >= 19) valves(c, Math.sin(a), power);
+    if (n >= 20) { if (n >= 22) halo(c, ...SEAT, n >= 24 ? 38 : 26, P.cyan[8], n >= 24 ? 0.5 : 0.36); const big = new Canvas(FW, FH); impeller(big, n >= 24 ? t * 5 : t * 2, n >= 24 ? 1.6 : n >= 22 ? 1 : 0); half(c, big, 12); }
+    if (n >= 23) { energy(c, LIT, 1 - t, { k: 0.9, pulses: 1 }); energy(c, PIPE_LINE, t, { k: 0.9, wide: n >= 24 ? 2 : 1, pulses: 4 }); }
+    if (n >= 24) TIPS.forEach((p, i) => { const [x, y, d] = WAY[i], push = 0.5 + 0.5 * Math.sin(a + (i % 2 ? Math.PI : 0)); jet(c, x, y, d, 5.4 + push, 22 + 9 * push, t + i * 0.2); });
   },
 
   muscles(c, m) {
@@ -258,4 +251,4 @@ export const { draw, focus, surface } = section({
 });
 const FROM = [9, 9, 11, 11, 13, 14], FIBERS = [[OUTER, 0.34], [OUTER, 0.67], [INNER, 0.34], [INNER, 0.67], [LONG, 0.5], [STRAP, 0.5]].map(([d, u]) => track([0.08, 0.2, 0.32, 0.44, 0.56, 0.68, 0.8].map((s) => fanMap(d).point(u, s))));
 const done22 = (k) => clamp(k.step / 22);
-const WHERE = [[147, 218], [147, 288], [110, 236], [184, 236], [132, 152], [126, 108], [122, 76], [150, 30], [76, 110], [114, 206], [206, 150], [181, 212], [164, 96], [222, 120], [240, 60], [148, 270], [90, 100], [204, 100], [147, 8], TURBO, [147, 120], TURBO, [147, 100], TURBO];
+const WHERE = [[147, 218], [147, 288], [110, 236], [184, 236], [132, 152], [126, 108], [122, 76], [150, 30], [76, 110], [114, 206], [206, 150], [181, 212], [164, 96], [222, 120], [240, 60], [148, 270], [52, 150], [242, 150], [147, 8], SEAT, [22, 150], SEAT, [56, 160], [147, 120]];

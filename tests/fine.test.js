@@ -1,11 +1,11 @@
-// Checks for the fine pictures of the body sections. One section: ART=ankles node --test tests/fine.test.js
+// Checks for the fine pictures of the body sections. The fine lungs are in lungs.test.js. One section: ART=ankles node --test tests/fine.test.js
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import { FW, FH } from '../art/fine/kit.js';
 import { stepColors } from '../art/body.js';
 
-const ids = process.env.ART ? process.env.ART.split(',') : readdirSync(new URL('../art/fine/', import.meta.url)).filter((f) => f.endsWith('.js') && f !== 'kit.js').map((f) => f.slice(0, -3));
+const ids = process.env.ART ? process.env.ART.split(',') : readdirSync(new URL('../art/fine/', import.meta.url)).filter((f) => f.endsWith('.js') && !['kit.js', 'lungs.js'].includes(f)).map((f) => f.slice(0, -3));
 const differ = (a, b) => { let n = 0; for (let i = 0; i < a.data.length; i++) if (a.data[i] !== b.data[i]) n++; return n; };
 // The average light in blocks of 8 x 8 pixels, so moving details do not count as flashing.
 const blocks = (c) => { const out = new Float32Array((FW >> 3) * (FH >> 3)); for (let i = 0; i < c.data.length; i++) out[((i / FW) >> 3) * (FW >> 3) + ((i % FW) >> 3)] += light(c.data[i]) / 64; return out; };

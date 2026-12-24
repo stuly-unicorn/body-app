@@ -1,7 +1,7 @@
 // The right glute from behind in fine detail: tailbone at the left edge, outer hip at the right. Same anatomy as ../glutes.js, twice as fine.
 // The big glute leaves a window in the middle, like in an anatomy atlas: there the ball of the hip, the small deep muscles and the sciatic nerve show.
 // At full power a radial engine sits around the hip joint. Its crank, rods, pistons and valves are worked out like in a real one (see kin() and beat()).
-import { FW, FH, P, Canvas, Mask, clipped, INK, WHITE, TAU, FILM, up, B, L, O, T, join, slab, lerp, wave, mix, clamp, noise, soft, tone, tint, turn, shades, between, sheet, stamp, track, fanMap, solid, bone, cartilage, muscle, band, knot, vessel, relief, flow, spark, rod, sphere, halo, plate, carbon, screw, cable, piston, coolant, energy, jet, section } from './kit.js';
+import { FW, FH, P, Canvas, Mask, clipped, INK, WHITE, TAU, FILM, up, B, L, O, T, join, slab, lerp, wave, mix, clamp, noise, soft, tone, tint, turn, shades, between, sheet, stamp, track, fanMap, solid, bone, cartilage, muscle, band, knot, vessel, relief, flow, spark, rod, sphere, halo, plate, cords, screw, cable, piston, coolant, energy, jet, section } from './kit.js';
 
 // ---- anatomy ------------------------------------------------------------------------------
 
@@ -119,11 +119,7 @@ function veil(c, layer, under, metal, inside, shine = 0.6, bare = false) {
     const near = clamp((Math.hypot((i % FW) + 0.5 - X, ((i / FW) | 0) + 0.5 - Y) - 25) / 16), k = lerp(0.42, metal.data[i] >= 0 ? shine : 0.88, near * near * (3 - 2 * near)) * (bare ? lerp(0.62, 1, clamp((Math.hypot((i % FW) - 126, (i / FW) - 238) - 22) / 12)) : 1); c.data[i] = mix(c.data[i], v, k);
   }
 }
-// Carbon fiber muscle: the weave, split into round strands that run the way the fibers of the muscle ran.
-function woven(c, def, seed) {
-  carbon(c, def, { seed }); const map = fanMap(def), many = Math.max(3, Math.round((def.strands ?? map.wide / 7) * 0.7));
-  for (const [i, [, u, w]] of map.at) { const x = i % FW, y = (i / FW) | 0, f = turn(u * many), across = Math.sin(Math.PI * u) - 0.55 + (0.4 - u) * 0.7; if (across > 0) c.blend(x, y, P.carbon[11], 0.24 * across); else c.blend(x, y, P.carbon[0], -0.7 * across); if (w > many * 3.4 && u > 0.02 && u < 0.98) { if (f * w < many * 1.1) c.blend(x, y, P.carbon[0], 0.75); else if (f * w < many * 2.4) c.blend(x, y, P.carbon[11], 0.4); } }
-}
+const woven = (c, def, seed) => cords(c, def, { seed }); // bundles of carbon cord that run the way the fibers of the muscle ran
 // A flat bar with round ends that looks like plate() in the kit, but is worked out from its middle line, which is much quicker for the many small ones.
 function bar(c, a, b, r, screws, { colors = P.titan, size = 2.4 } = {}) {
   const dx = b[0] - a[0], dy = b[1] - a[1], len = dx * dx + dy * dy || 1;
@@ -189,6 +185,14 @@ const ORDER = [2, 3, 4, 5, 6, 0, 1], fitted = (n) => (n >= 20 ? ORDER : n >= 19 
 const COVERED = AXES.map((axis, k) => { const m = new Mask(FW, FH); around(k, 34, 86, 18.6, (s, o, x, y) => { if (Math.abs(o) <= (s < 41 ? 13.6 : s < 64 ? 15.4 + (s - 41) * 0.16 : 14.6)) m.add(x, y); }); return m; });
 const PAN = O(X, Y, 30.6), openAt = new Map(), openings = (n) => { const key = fitted(n).length; if (!openAt.has(key)) openAt.set(key, join(PAN, ...fitted(n).map((k) => BORES[k]))); return openAt.get(key); };
 
+// The engine is worked out and drawn twice as large on a layer of its own, then put down at half size. That way it fits in the window between the two halves of the big glute.
+const small = ([x, y]) => [X + (x - X) / 2, Y + (y - Y) / 2];
+function shrink(c, big) {
+  for (let y = Y - 62; y <= Y + 62; y++) for (let x = X - 62; x <= X + 62; x++) {
+    let r = 0, g = 0, b = 0, n = 0; for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) { const v = big.get(X + (x - X) * 2 + i, Y + (y - Y) * 2 + j); if (v >= 0) { r += v >> 16; g += (v >> 8) & 255; b += v & 255; n++; } }
+    if (n > 1) { const color = (Math.round(r / n) << 16) | (Math.round(g / n) << 8) | Math.round(b / n); if (n === 4) c.set(x, y, color); else c.blend(x, y, color, n / 4); }
+  }
+}
 const LEGS = [[123, 68], [190, 71], [141, 258]];
 function mount(c) { // three legs, bolted to the hip bone only, and a ring that carries the engine
   for (const p of LEGS) { const a = Math.atan2(p[1] - Y, p[0] - X), q = spot(a, 50); bar(c, q, p, 7, 0, { colors: P.armor }); }
@@ -255,11 +259,10 @@ function pipes(c) { // the exhaust ring, drawn like a round tube, with collars n
   for (let k = 0; k < N; k++) for (const o of [-0.29, 0.29]) rod(c, spot(ang(k + o), PIPE - PIPE_R - 0.6), spot(ang(k + o), PIPE + PIPE_R + 0.6), 1.9, P.titan);
 }
 const GLOW = []; O(X, Y, PIPE + 3).minus(O(X, Y, PIPE - 3)).each((x, y) => { const dx = x + 0.5 - X, dy = y + 0.5 - Y; if (!COVERED.some((m) => m.has(x, y))) GLOW.push([x, y, turn(Math.atan2(dy, dx) / TAU + 0.25) * N, 1 - Math.abs(Math.hypot(dx, dy) - PIPE) / 3.4]); });
-const STACKS = [[[187, 107], [197, 88], [216, 68], [246, 42]], [[218, 118], [230, 104], [243, 92], [262, 76]], [[226, 154], [240, 146], [255, 132], [273, 114]]], STACK_WAY = -0.76;
-function stack(c, p) { // an open exhaust pipe through the outer hip
-  const g = track(p), m = T(p, (s) => 5 + s * 1.8), { lit } = relief(m, 6); m.grow(1).minus(m).each((x, y) => c.set(x, y, HEAT[0])); m.each((x, y) => { const s = clamp(((x - p[0][0]) * 0.72 - (y - p[0][1]) * 0.69) / 84); c.set(x, y, tone(TINTS[Math.round(6 * clamp(Math.abs(s - 0.42) * 3 - 0.35))], 0.8 + lit[y * FW + x] * 11, x, y)); }); const end = g.at(1), [ux, uy] = [Math.cos(STACK_WAY), Math.sin(STACK_WAY)];
-  for (const s of [0.42, 0.72]) { const [x, y, a] = g.at(s); rod(c, [x - Math.sin(a) * 7, y + Math.cos(a) * 7], [x + Math.sin(a) * 7, y - Math.cos(a) * 7], 2.3, P.titan); }
-  rod(c, [end[0] + uy * 7.6 - ux * 2, end[1] - ux * 7.6 - uy * 2], [end[0] - uy * 7.6 - ux * 2, end[1] + ux * 7.6 - uy * 2], 3, P.titan);
+const STACKS = [[[190, 152], [210, 142], [232, 135], [262, 128]], [[196, 169], [216, 164], [238, 159], [270, 153]], [[194, 187], [214, 186], [236, 184], [267, 179]]], STACK_WAY = -0.2;
+function stack(c, p) { // an open exhaust pipe that leaves over the outer hip bone, clear of the muscles
+  const g = track(p), m = T(p, (s) => 3 + s * 1.1), { lit } = relief(m, 4); m.grow(1).minus(m).each((x, y) => c.set(x, y, HEAT[0])); m.each((x, y) => { const s = clamp((x - p[0][0]) / (p[3][0] - p[0][0])); c.set(x, y, tone(TINTS[Math.round(6 * clamp(Math.abs(s - 0.42) * 3 - 0.35))], 0.8 + lit[y * FW + x] * 11, x, y)); });
+  for (const s of [0.42, 0.72, 0.97]) { const [x, y, a] = g.at(s), w = s > 0.9 ? 4.8 : 4.4; rod(c, [x - Math.sin(a) * w, y + Math.cos(a) * w], [x + Math.sin(a) * w, y - Math.cos(a) * w], s > 0.9 ? 2 : 1.5, P.titan); }
 }
 
 const WAY = ang(2.5), [WX, WY] = [Math.cos(WAY), Math.sin(WAY)], HIP_GEAR = spot(WAY, 101), GEAR_R = 15;
@@ -292,9 +295,9 @@ const RIM = new Mask(FW, FH).map((i) => !openings(24).d[i]), CASE_LINE = track(A
 const POWER_LINES = [...[0.2, 0.5, 0.8].map((u) => [0.1, 0.3, 0.55, 0.8].map((s) => fanMap(LOWER).point(u, s))), ...[0.25, 0.7].map((u) => [0.1, 0.35, 0.6, 0.84].map((s) => fanMap(UPPER).point(u, s))), ...[0.3, 0.55, 0.8].map((u) => [0.16, 0.4, 0.62, 0.84].map((s) => fanMap(MIDDLE).point(u, s)))].map(track);
 const HARD = new Mask(FW, FH); // where the engine covers the muscles, so the light in them passes behind it
 O(X, Y, 58).each((x, y) => HARD.add(x, y)); for (const m of COVERED) m.each((x, y) => HARD.add(x, y)); O(...HIP_GEAR, 20).each((x, y) => HARD.add(x, y)); O(X, Y, 78).minus(O(X, Y, 67)).each((x, y) => HARD.add(x, y));
-const behind = new Mask(FW, FH).map((i) => !HARD.d[i]);
+const behind = new Mask(FW, FH).map((i) => !HARD.has(X + ((i % FW) - X) * 2, Y + (((i / FW) | 0) - Y) * 2));
 const OUTSIDE = []; { const s = skin(0, 0); for (let y = 0; y < FH; y++) for (let x = 190; x < FW; x++) if (!s.has(x, y)) OUTSIDE.push([y * FW + x, Math.hypot(x - X, y - Y), x, y]); }
-const BESIDE = new Mask(FW, FH).map((i) => Math.hypot((i % FW) + 0.5 - X, ((i / FW) | 0) + 0.5 - Y) > 59), OUTER_TRACK = track(OUTER);
+const BESIDE = new Mask(FW, FH).map((i) => Math.hypot((i % FW) + 0.5 - X, ((i / FW) | 0) + 0.5 - Y) > 30), OUTER_TRACK = track(OUTER);
 
 export const { draw, focus, surface } = section({
   id: 'glutes', skin, sore: SORE, wraps: WRAPS, hot: (x, y) => x > 120 && y > 0 && y < 290,
@@ -327,12 +330,10 @@ export const { draw, focus, surface } = section({
     LATE.forEach((l, i) => knot(c, l, 1 - k.heal(19 + i)));
     if (on(15)) { cable(c, [[240, 170], [243, 196], [242, 238], [237, 292]], 5.4); cable(c, [[237, 284], [235, 316]], 5.4, { ends: false }); } else band(c, OUTER, OUTER_R, { progress: k.knit(3), tear: 0.5, seed: 24, flare: 0.15 });
     ANCHORS.forEach((make, i) => { if (on(10 + i * 2)) stamp(c, once(`anchor-${i}`, make)); });
-    if (on(17)) { O(X, Y, 60).each((x, y) => c.blend(x, y, INK, 0.32)); stamp(c, once('mount', mount)); if (!on(18)) O(X, Y, 39).each((x, y) => { const v = once('dome', dome).get(x, y); if (v >= 0) c.set(x, y, v); }); }
-    if (on(18)) { for (let y = Y - 86; y <= Y + 86; y++) for (let x = X - 86; x <= X + 86; x++) { const d = Math.hypot(x + 0.5 - X, y + 0.5 - Y); if (d > 58 && d < 86) c.blend(x, y, INK, 0.62 * clamp((86 - d) / 22)); } stamp(c, once('case', engineCase)); }
-    if (on(21)) stamp(c, once('pipes', pipes));
-    if (on(22)) stamp(c, once('house', shaftHouse));
-    for (const i of fitted(n)) stamp(c, once(`cylinder-${i}`, (s) => cylinder(s, i)));
-    if (on(18)) { stamp(c, once('rim', engineRim)); doors(c, n); }
+    if (!on(17)) return; for (let y = Y - 48; y <= Y + 48; y++) for (let x = X - 48; x <= X + 48; x++) { const d = Math.hypot(x + 0.5 - X, y + 0.5 - Y); if (d < 48) c.blend(x, y, INK, 0.5 * clamp((48 - d) / 14)); } // the shadow of the engine
+    const e = (k.engine = new Canvas(FW, FH)); stamp(e, once('mount', mount)); if (on(18)) stamp(e, once('case', engineCase)); if (on(21)) stamp(e, once('pipes', pipes)); if (on(22)) stamp(e, once('house', shaftHouse));
+    for (const i of fitted(n)) stamp(e, once(`cylinder-${i}`, (s) => cylinder(s, i))); if (on(18)) { stamp(e, once('rim', engineRim)); doors(e, n); }
+    shrink(c, e);
   },
   front(c, k) { if (k.level >= 21) for (const p of STACKS) stack(c, p); },
 
@@ -349,8 +350,8 @@ export const { draw, focus, surface } = section({
     if (on(8)) { cog(c, 207, 281, 10.4, 10, (t * speed / 10) * TAU * 5, 0); cog(c, 207, 302, 10.4, 10, -(t * speed / 10) * TAU * 5 + Math.PI / 10, 0); }
     PULLS.forEach((list, i) => { if (on(10 + i * 2)) list.forEach(([a, b], j) => piston(c, a, b, { r: 3.8, out: wave(t + i * 0.3 + j * 0.2), lit: on(23) ? 1 : 0, t })); });
     if (on(15)) { const [a, b] = [[242.6, 246], [240.8, 268]]; rod(c, a, b, 7, P.titan); for (let j = 0; j < 6; j++) { const w = turn(j / 6 + t * speed / 6) - 0.5, o = Math.sin(w * Math.PI) * 6; for (let s = 0.08; s <= 0.92; s += 0.04) c.blend(lerp(a[0], b[0], s) + o, lerp(a[1], b[1], s), P.titan[1], 0.8 * Math.cos(w * Math.PI)); } rod(c, [a[0] - 6, a[1]], [a[0] + 6, a[1]], 2, P.armor); rod(c, [b[0] - 6, b[1]], [b[0] + 6, b[1]], 2, P.armor); } // the nut that keeps the cable tight
-    if (on(23)) { const s = clipped(c, behind); energy(s, OUTER_TRACK, t, { k: go ? 1 : 0.6, wide: go ? 2 : 1, pulses: 2 }); if (go) POWER_LINES.forEach((p, i) => energy(s, p, turn(t + i * 0.13), { k: 0.8, wide: 2, pulses: 1 })); }
-    if (!on(18)) return;
+    if (on(23)) { const s = clipped(c, behind); energy(s, OUTER_TRACK, t, { k: go ? 1 : 0.6, wide: go ? 2 : 1, pulses: 2 }); POWER_LINES.forEach((p, i) => energy(s, p, turn(t + i * 0.13), { k: go ? 0.95 : 0.5, wide: go ? 2 : 1, pulses: 1 })); }
+    if (!on(18)) return; const big = c; c = new Canvas(FW, FH); c.data.set(k.engine.data);
     const th = ang(0) + t * speed * TAU, state = kin(th), drive = t * speed * 6, inside = clipped(c, openings(n)); // six teeth of the big ring go by in every turn of the crank
     toothedRing(c, n, drive / TEETH); crank(inside, state, th, n); pistons(inside, state, t, n); if (on(23)) halo(inside, X, Y, 32, P.cyan[7], go ? 0.34 : 0.24); core(c, t, on(23));
     if (on(22)) { driveShaft(c, drive, on(23)); cog(c, ...HIP_GEAR, GEAR_R, 12, -(drive / 12) * TAU, 6, on(23) ? 1 : 0); }
@@ -359,13 +360,14 @@ export const { draw, focus, surface } = section({
     rockers(c, t, n);
     if (go) {
       const out = AXES.map((_, i) => beat(i, t, true)); for (const [x, y, a, near] of GLOW) { const i = Math.floor(a) % N, f = a - Math.floor(a), v = Math.max(out[i].outlet * (1 - f), out[(i + 1) % N].outlet * f) * near; c.blend(x, y, mix(P.copper[9], P.gold[11], v), (0.4 + 0.6 * v) * near); }
-      for (let i = 0; i < N; i++) if (out[i].fire > 0.06) { const [x, y] = AXES[i].at(66); halo(c, x, y, 25, P.cyan[8], 0.62 * out[i].fire); }
     }
+    if (on(23)) halo(big, X, Y, 58, P.cyan[6], go ? 0.4 : 0.22); shrink(big, c);
+    if (go) for (let i = 0; i < N; i++) { const { fire } = beat(i, t, true); if (fire > 0.06) halo(big, ...small(AXES[i].at(66)), 14, P.cyan[8], 0.7 * fire); }
   },
   over(c, k, t) {
     if (k.level < 24) return;
     for (const [i, d, x, y] of OUTSIDE) { const v = wave(d / 38 - t) ** 3 * clamp((230 - d) / 70), a = Math.round((v + ((x + y) & 1 ? 0.06 : -0.06)) * 6) / 6; if (a > 0.1 && c.data[i] < 0) c.data[i] = mix(FILM, P.cyan[6], 0.5 * a); } // waves of power on the dark film
-    STACKS.forEach((p, i) => { const [x, y] = p.at(-1), u = Math.cos(STACK_WAY), v = Math.sin(STACK_WAY); jet(c, x + u, y + v, STACK_WAY, 9.4, 44, t + i / 3); });
+    STACKS.forEach((p, i) => { const [x, y] = p.at(-1), u = Math.cos(STACK_WAY), v = Math.sin(STACK_WAY); jet(c, x + u, y + v, STACK_WAY, 5.6, 26, t + i / 3); });
   },
 
   muscles(c, m) {
@@ -396,6 +398,6 @@ const WHOLE = { a: UPPER.a, b: LOWER.b, tendon: 0.86, root: 0.05, strands: 19 },
 const PLACES = [ // where every titanium step happens
   [[36, 80]], [[30, 150], [16, 222]], [[160, 18], [110, 40]], [[110, 104], [180, 100]], [[124, 240]], [HUB], [[226, 176]], [[208, 262]],
   [[190, 80]], [[128, 38], [164, 24], [204, 34]], [[150, 118]], [[90, 86], [236, 198]], [[120, 238]], [[40, 190], [218, 248]], [OUTER[1], OUTER[2]], [[110, 288], [146, 288]],
-  LEGS, [HUB], [2, 3, 4, 5].map((k) => spot(ang(k), 62)), [6, 0, 1].map((k) => spot(ang(k), 62)),
-  [spot(ang(0.5), PIPE), spot(ang(3.5), PIPE), [255, 80]], [spot(WAY, 70), HIP_GEAR], [HUB, ...AXES.map((_, k) => spot(ang(k), 60))], [HUB, ...AXES.map((_, k) => spot(ang(k), 66))],
+  LEGS.map(small), [HUB], [2, 3, 4, 5].map((k) => small(spot(ang(k), 62))), [6, 0, 1].map((k) => small(spot(ang(k), 62))),
+  [small(spot(ang(0.5), PIPE)), small(spot(ang(3.5), PIPE)), [250, 156]], [small(spot(WAY, 70)), small(HIP_GEAR)], [HUB, [150, 100], [90, 235]], [HUB, [160, 60], [110, 110], [90, 235], [170, 250]],
 ];

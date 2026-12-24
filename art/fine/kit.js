@@ -285,6 +285,14 @@ export function carbon(c, what, { seed = 15, angle = 0.7, cap = true } = {}) {
   mask.grow(1).minus(mask).each((x, y) => c.blend(x, y, P.carbon[0], 0.95));
   mask.each((x, y) => { const i = y * FW + x, m = map?.at.get(i), p = m ? m[0] * map.len : x * ca + y * sa, q = m ? m[1] * wide : -x * sa + y * ca, a = Math.floor(p / 4), b = Math.floor(q / 4), over = (((a + b) % 4) + 4) % 4 < 2, f = over ? turn(q / 4) : turn(p / 4), v = 1.2 + lit[i] * 5.6 + (over ? 1.9 : 0) + Math.sin(f * Math.PI) * 1.5 + (d[i] < 1.5 ? -1 : 0) + 1.8 * Math.max(0, Math.sin((p + q * 0.5) / 26 + seed)) ** 6; const end = m && cap && ((what.tendon && m[0] > what.tendon) || (what.root && m[0] < what.root)); c.set(x, y, end ? tone(P.titan, 1 + lit[i] * 10 + (Math.floor(p) % 5 === 0 ? -2 : 0), x, y) : tone(P.carbon, v, x, y)); });
 }
+// A muscle rebuilt from bundles of carbon cord. Unlike carbon() it keeps the fibers, so it is still clear which muscle it is.
+export const CORD = shades('#05080e', '#111a28', '#20304a', '#38506e', '#587a9e', '#8cb0d4', '#d8eafa');
+export const cords = (c, def, { seed = 5, alpha = 1 } = {}) => muscle(c, def, { colors: CORD, cord: P.titan, seed, alpha });
+// Light that runs along the fibers of a muscle. at: which fibers, 0 to 1 across. from, to: which part of their length.
+const threadTracks = new Map();
+export function glowFibers(c, def, t, { k = 1, at = [0.2, 0.5, 0.8], from = 0.06, to = 0.8, wide = 1, pulses = 1 } = {}) {
+  const map = fanMap(def); at.forEach((u, i) => { const key = `${def.a}/${u}/${from}/${to}`; if (!threadTracks.has(key)) threadTracks.set(key, track(Array.from({ length: 12 }, (_, n) => map.point(u, lerp(from, to, n / 11))))); energy(c, threadTracks.get(key), t + i * 0.37, { k, wide, pulses }); });
+}
 export function cable(c, points, r = 4, { colors = P.carbon, ends = true, glow = 0 } = {}) { // braided, with metal fittings
   const map = tubeMap(points, r), m = new Mask(FW, FH); for (const i of map.keys()) m.d[i] = 1; m.grow(1).minus(m).each((x, y) => c.blend(x, y, colors[0], 0.95));
   for (const [i, [s, o]] of map) { const p = s * map.len, a = turn((p + o * r) / 5), b = turn((p - o * r) / 5), v = 2 + Math.sqrt(1 - o * o) * 5 - o * 2.4 + (a < 0.5 !== b < 0.5 ? 2 : -0.6) + (a < 0.12 || b < 0.12 ? -1.6 : 0); c.set(i % FW, (i / FW) | 0, tone(colors, v, i % FW, (i / FW) | 0)); }

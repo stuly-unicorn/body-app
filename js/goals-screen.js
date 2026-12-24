@@ -11,8 +11,7 @@ import { stageOf } from '../data/lungs.js';
 import { REGIONS, semesterName } from '../data/brain.js';
 import { block, EDGE } from '../art/blocks.js';
 import { W, H } from '../art/tissue.js';
-import * as LungArt from '../art/lungs.js';
-import { drawSport } from './pictures.js';
+import { drawSport, loadLungs, lungs } from './pictures.js';
 import { blit, cycle, fit, show } from './stage.js';
 
 const GLOW = 30, TEXEL = 4; // TEXEL: screen points for one pixel of the stone
@@ -37,7 +36,7 @@ export function goalsScreen({ $, el, store, count, day, whenClosed, loadGut, loa
     lungs: {
       name: 'Lungs', effort: () => `${Lungs.lungs(store.events, store.today()).target} minutes`, phase: (at) => `Level ${at}: ${stageOf(at).name}`,
       list: () => { const l = Lungs.lungs(store.events, store.today()); return steps({ top: Lungs.TOP, level: l.level, weeks: l.weeks.map((w) => w.level), earned: l.reached }); },
-      art: async () => ({ w: W, h: H, frames: 44, draw: (at, t) => LungArt.draw(at, { air: 'calm', breath: (1 - Math.cos(t * Math.PI * 2)) / 2, spin: t }) }),
+      art: async () => { await loadLungs(); const pic = lungs('calm'); return { ...pic, draw: (at, t) => pic.draw(at, { t }) }; },
     },
   };
   for (const about of CHARACTERS) {

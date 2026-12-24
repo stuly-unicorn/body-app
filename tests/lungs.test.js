@@ -127,3 +127,27 @@ test('every lung level has its own text and a visible change', () => {
     const f = focus(l); assert.ok(f.points.length && f.points.every(([x, y]) => x >= 0 && x < 148 && y >= 0 && y < 152), `focus ${l}`);
   }
 });
+
+// ---- the fine pictures ----
+const Fine = await import('../art/fine/lungs.js'), FW = 296, FH = 304;
+const differ = (a, b) => a.data.reduce((n, c, i) => n + (c !== b.data[i]), 0);
+const light = (v) => (v < 0 ? 0 : ((v >> 16) * 0.3 + ((v >> 8) & 255) * 0.59 + (v & 255) * 0.11) / 255);
+const blocks = (c) => { const out = new Float32Array((FW >> 3) * (FH >> 3)); for (let i = 0; i < c.data.length; i++) out[((i / FW) >> 3) * (FW >> 3) + ((i % FW) >> 3)] += light(c.data[i]) / 64; return out; };
+
+test('fine lungs: every level draws, changes something you can see, and says where', () => {
+  assert.equal(Fine.LEVELS, LEVELS);
+  for (let l = 0; l <= LEVELS; l++) {
+    const now = Fine.draw(l); assert.equal(now.w, FW); assert.equal(now.h, FH); assert.ok(now.data.every((v) => Number.isInteger(v) && v >= -1 && v <= 0xffffff), `level ${l} has a broken color`);
+    if (!l) continue;
+    const before = Fine.draw(l - 1), half = Fine.draw(l - 0.5); assert.ok(differ(before, now) > 500, `level ${l} changes only ${differ(before, now)} pixels`); assert.ok(differ(before, half) > 30 && differ(half, now) > 30, `halfway to level ${l}`);
+    const f = Fine.focus(l); assert.ok(['knit', 'color', 'gold', 'power'].includes(f.kind) && f.points.length && f.points.every(([x, y]) => x >= 0 && x < FW && y >= 0 && y < FH), `focus ${l}`);
+  }
+});
+test('fine lungs: they breathe without a seam, and nothing depends on what was drawn before', () => {
+  for (const l of [0, 4, 8, 12, 16, 20, 24]) for (const air of ['calm', 'easy', 'hard']) { const a = Fine.draw(l, { t: 0, air }); assert.ok(differ(a, Fine.draw(l, { t: 0.5, air })) > 4000, `level ${l} hardly moves`); assert.ok(differ(a, Fine.draw(l, { t: 1, air })) <= 12, `level ${l}, ${air}: the loop jumps`); }
+  const a = Fine.draw(7, { t: 0.3 }); Fine.draw(24, { t: 0.7, air: 'hard' }); Fine.draw(0); Fine.draw(12.5); assert.equal(differ(a, Fine.draw(7, { t: 0.3 })), 0);
+  assert.ok(differ(Fine.draw(6, { air: 'easy' }), Fine.draw(6, { air: 'hard' })) > 2000);
+});
+test('fine lungs: no flashing', () => {
+  for (const [l, air] of [[0, 'hard'], [12, 'calm'], [20, 'easy'], [22, 'calm'], [24, 'hard']]) { let before = blocks(Fine.draw(l, { t: 1 - 1 / Fine.FRAMES, air })); for (let f = 0; f < Fine.FRAMES; f++) { const now = blocks(Fine.draw(l, { t: f / Fine.FRAMES, air })); let big = 0, sum = 0; now.forEach((v, i) => { sum += v - before[i]; if (Math.abs(v - before[i]) > 0.2) big++; }); assert.ok(big <= now.length * 0.02, `level ${l}, frame ${f}: ${big} blocks flash`); assert.ok(Math.abs(sum) / now.length < 0.015, `level ${l}, frame ${f}: the whole picture flashes`); before = now; } }
+});

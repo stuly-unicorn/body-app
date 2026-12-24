@@ -1,7 +1,7 @@
 # How to draw a body section
 
 Every section has two pictures. The detailed one in `art/fine/<section id>.js` is what the app shows. The original in `art/<section id>.js` steps in if you choose
-"Original" under Section pictures in Settings, or if a detailed file is missing. Both show the same anatomy, the same 48 steps and the same texts.
+"Original" under Body and lung pictures in Settings, or if a detailed file is missing. Both show the same anatomy, the same 48 steps and the same texts.
 
 ## The detailed pictures
 
@@ -9,7 +9,10 @@ Every section has two pictures. The detailed one in `art/fine/<section id>.js` i
 - `art/fine/kit.js` has all the tools (muscle fibers, bones, vessels, plates, pistons, springs, gears, the power core) and `section()`, which adds what every section
   shares: skin, heat, bruises, defenders, repair cells, bandages. `art/fine/ankles.js` is the example to copy.
 - They always move. `draw(step, { t })` with t from 0 to 1 is one loop without a seam. Still things are drawn once per step, moving things every frame.
+- Up to the last step you must be able to see which body part it is. Carbon muscles keep their shape and their fibers: draw them with `cords`, and let light run along them with
+  `glowFibers`. Machines sit around the muscle, in a gap, or beside the limb, never on top of it. A big machine can be drawn large on its own layer and put down at half size.
 - Test one with `ART=<section id> node --test tests/fine.test.js`.
+- The lungs work the same way, with 24 levels: `art/fine/lungs.js`, or `art/lungs.js` for the original. One loop is one breath, in and out. No ribs in either one.
 
 ## The original pictures
 

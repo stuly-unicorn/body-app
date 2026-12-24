@@ -276,7 +276,7 @@ select { padding-right: 44px; background: var(--panel) linear-gradient(var(--dim
 /* ---- reveal ---- */
 .reveal { background: var(--film); }
 .reveal-body { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; padding: 0 var(--edge); overflow-y: auto; }
-#reveal-art { margin: 10px auto 20px; }
+#reveal-art { margin-block: 10px 20px; } /* the sides are set by .closeup, so detailed pictures stay in the middle */
 #reveal-text { min-height: 2.8em; }
 .reveal.big-moment h2 { color: #93f5ff; }
 .reveal.wait #reveal-text { visibility: hidden; }
