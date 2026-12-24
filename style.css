@@ -245,7 +245,16 @@ select { padding-right: 44px; background: var(--panel) linear-gradient(var(--dim
 .goals-button:active { background: #3d4958; box-shadow: inset 3px 3px 0 #171d26, inset -3px -3px 0 #64748a; }
 .goals-button small { display: block; margin-top: 3px; font-size: 16px; color: #c3d2ea; }
 .goals-button:focus-visible { outline: 3px solid var(--rim); outline-offset: 2px; box-shadow: inset 3px 3px 0 #64748a, inset -3px -3px 0 #171d26; }
-#goals-count { padding: 0 var(--edge) 8px; }
+.moves-button { flex: none; min-width: 104px; min-height: 56px; padding: 4px 14px; background: var(--box); clip-path: var(--notch); }
+.moves-button:active { background: var(--line); }
+.moves-button small { display: block; margin-top: 3px; font-size: 16px; color: #c3d2ea; }
+.moves { list-style: none; padding: 0; margin: 6px 0 24px; display: grid; gap: 10px; }
+.moves li { padding: 14px 16px 16px; background: var(--panel); clip-path: var(--notch); }
+.moves h4 { font: 24px/1.1 var(--pixel); text-wrap: balance; }
+.moves p { margin-top: 8px; }
+.moves .dim { margin-top: 4px; font-size: 16px; }
+.moves .much { font: 20px/1.2 var(--pixel); color: #7fd98f; }
+#goals-count, #moves-part { padding: 0 var(--edge) 8px; }
 .goal-list { list-style: none; padding: 0; position: relative; }
 .goal { position: relative; padding: 20px; }
 .goal + .goal { margin-top: 26px; }

@@ -60,7 +60,16 @@
     <label id="jump" class="jump" hidden>Jump to step <output id="jump-value"></output><input type="range" id="jump-range" min="0" max="48" step="1"></label>
     <button type="button" id="section-injury" class="plain quiet"></button>
   </div>
-  <footer><button type="button" id="section-log" class="big"></button></footer>
+  <footer><div class="act"><button type="button" id="section-moves" class="moves-button"></button><button type="button" id="section-log" class="big"></button></div></footer>
+</dialog>
+
+<dialog id="moves" class="sheet" aria-labelledby="moves-title moves-part">
+  <header class="sheet-top"><h2 tabindex="-1" autofocus id="moves-title">Moves</h2><button type="button" class="plain" data-close>Close</button></header>
+  <p id="moves-part" class="dim"></p>
+  <div class="scroll">
+    <div id="moves-list"></div>
+    <p class="dim">Go slowly. A stretch should pull, not hurt. With a new or bad injury, ask a doctor or physio which of these are safe for you.</p>
+  </div>
 </dialog>
 
 <dialog id="log" class="sheet" aria-labelledby="log-title">

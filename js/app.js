@@ -5,6 +5,7 @@ import * as Body from './body-rules.js';
 import * as Lungs from './lungs-rules.js';
 import { makeBackup, readBackup } from './saved.js';
 import * as Sports from './sports-rules.js';
+import { MOVES } from '../data/moves.js';
 import { SPORTS, CHARACTERS, BELT_NAMES, sportById, sportName, stageName } from '../data/sports.js';
 import { STAGES, stageOf, LEVEL_TEXT } from '../data/lungs.js';
 import { drawLogo as drawLungsLogo } from '../art/lungs.js';
@@ -265,10 +266,20 @@ function renderSection() {
   };
   $('jump').hidden = !store.testing;
   $('jump-range').value = p?.step ?? 0; $('jump-value').textContent = p?.step ?? 0;
+  $('section-moves').replaceChildren('Moves', el('small', { textContent: `${movesOf(section.id)} to try` })); $('section-moves').onclick = () => openMoves(section);
   const log = $('section-log');
   log.textContent = !p ? 'Set a level' : w < 1 ? `Starts ${day(Log.WEEK_ONE)}` : 'Log a session';
   log.disabled = Boolean(p) && w < 1;
   log.onclick = () => { $('section').close(); if (p) openLog(partsOf(section)); else openSettings(); };
+}
+// ---- suggested moves of a section ---------------------------------------------------------
+
+const movesOf = (id) => MOVES[id].strengthen.length + MOVES[id].stretch.length;
+function openMoves(section) {
+  const group = (title, list) => [el('h3', { className: 'part-title', textContent: title }), el('ul', { className: 'moves' }, ...list.map(([name, reaches, how, much]) => el('li', {}, el('h4', { textContent: name }), el('p', { className: 'dim', textContent: reaches }), el('p', { textContent: how }), el('p', { className: 'much', textContent: much }))))];
+  $('moves-part').textContent = section.name;
+  $('moves-list').replaceChildren(...group('Strengthen the small muscles', MOVES[section.id].strengthen), ...group('Stretch', MOVES[section.id].stretch));
+  $('moves').showModal(); $('moves').querySelector('.scroll').scrollTop = 0;
 }
 const injuryQuestion = (part, p) => ({
   title: `Restart the ${partName(part).toLowerCase()}?`,
