@@ -39,6 +39,7 @@
     </div>
     <div class="actions corner bottom right">
       <button type="button" id="undo" class="plain">Undo</button>
+      <button type="button" id="open-checkin" class="mid" hidden>Check-in</button>
       <button type="button" id="main-action" class="big"></button>
     </div>
     <p id="touch-name" class="touch-name" aria-hidden="true" hidden></p>
@@ -83,6 +84,19 @@
   <footer><button type="submit" form="log-form" id="log-save" class="big"></button></footer>
 </dialog>
 
+<dialog id="checkin" class="sheet" aria-labelledby="checkin-title">
+  <header class="sheet-top"><h2 tabindex="-1" autofocus id="checkin-title">Weekly check-in</h2><button type="button" class="plain" data-close>Cancel</button></header>
+  <form id="checkin-form" class="scroll">
+    <div class="switch" id="checkin-weeks" role="group" aria-label="Which week"><button type="button" data-week="last">Last week</button><button type="button" data-week="this">This week</button></div>
+    <p id="checkin-dates" class="dim"></p>
+    <h3 class="part-title">Gut</h3>
+    <div id="checkin-gut"></div>
+    <h3 class="part-title">Did you train it well enough?</h3>
+    <div id="checkin-body"></div>
+  </form>
+  <footer><button type="submit" form="checkin-form" id="checkin-save" class="big"></button></footer>
+</dialog>
+
 <dialog id="reveal" class="sheet reveal" aria-labelledby="reveal-title">
   <div class="reveal-body">
     <p id="reveal-who" class="dim"></p>
@@ -91,7 +105,7 @@
     <div id="reveal-bar" class="bars" aria-hidden="true"></div>
     <p id="reveal-text"></p>
   </div>
-  <footer><button type="button" id="reveal-next" class="big"></button></footer>
+  <footer><button type="button" id="reveal-skip" class="plain quiet" hidden>Skip the rest</button><button type="button" id="reveal-next" class="big"></button></footer>
 </dialog>
 
 <dialog id="lungs" class="sheet" aria-labelledby="lungs-title">

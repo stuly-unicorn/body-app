@@ -19,6 +19,7 @@ import { BELTS } from '../art/jiujitsu.js';
 import { brainScreens, loadBrain } from './brain-screen.js';
 import { brain } from './brain-rules.js';
 import { goalsScreen } from './goals-screen.js';
+import { checkinScreen } from './checkin-screen.js';
 import { drawNerves, wave } from '../art/nerves.js';
 import { blit, show, fit, fitWide, loop, idle, cycle, playUpgrade, scanIn, twinkle, calm } from './stage.js';
 import { glowing } from '../art/scan.js';
@@ -178,6 +179,8 @@ function render() {
   if (today) $('undo').setAttribute('aria-label', `Undo today's session: ${describe(last)}`);
   $('main-action').textContent = started && set.length ? 'Log a session' : 'Set your levels';
 
+  checkinArea.button(started && set.length > 0);
+
   $('section-list').replaceChildren(...PARTS.map((part) => {
     const p = now[part], b = el('button', { type: 'button', textContent: `${partName(part)}: ${p ? `${stepName(p.step)}${started ? (Body.sessionsIn(p, w) ? ', done this week' : ', needs a session') : ''}` : 'level not set'}` });
     b.onclick = () => openSection(part);
@@ -195,6 +198,7 @@ function render() {
 }
 $('main-action').onclick = () => (week() >= 1 && Object.keys(progress()).length ? openLog() : openSettings());
 $('open-settings').onclick = () => openSettings();
+$('open-checkin').onclick = () => checkinArea.open();
 $('undo').onclick = () => { const last = Log.lastEntered(store.events); if (last) change(Log.deleteSession(store.events, last.id)); };
 
 // ---- one section --------------------------------------------------------------
@@ -521,6 +525,14 @@ const brainArea = brainScreens({ $, el, store, change, ask, whenClosed, count, d
 
 const goalsArea = goalsScreen({ $, el, store, count, day, whenClosed, loadGut, loadBrain, gutName, lookOf });
 
+// ---- weekly check-in --------------------------------------------------------------------
+
+const checkinArea = checkinScreen({ $, el, store, change, range, async celebrate(before, after, parts, w) {
+  const result = Gut.compareGut(before, after, store.today());
+  if (parts.length && !(await reveal(Body.compare(before, after, parts, w), w === week(), null, null, result.earned))) return;
+  if (result.earned) await revealGut(await loadGut(), result);
+} });
+
 // ---- logging and editing ----------------------------------------------------------
 
 let editing = null; // the session being changed, or null while logging a new one
@@ -625,7 +637,7 @@ function renderSessions() {
 // ---- the reveal -------------------------------------------------------------------
 
 let stopReveal = () => {};
-async function reveal(results, thisWeek = true, cardio = null, sport = null) {
+async function reveal(results, thisWeek = true, cardio = null, sport = null, more = false) { // more: another reveal follows. Returns false when the rest was skipped
   // Left and right share one reveal when they are at the same step.
   const shows = [];
   for (const r of results) {
@@ -637,21 +649,22 @@ async function reveal(results, thisWeek = true, cardio = null, sport = null) {
   if (sport && (sport.to.level > sport.from.level || grew.length)) shows.push({ sport });
   if (cardio) shows.push({ cardio, earned: cardio.earned });
   stopLungs(); stopSport();
-  const box = $('reveal'), next = $('reveal-next');
+  const box = $('reveal'), next = $('reveal-next'), skip = $('reveal-skip'); let finished = true;
   box.showModal();
   for (const [i, s] of shows.entries()) {
+    skip.hidden = i === shows.length - 1 && !more; skip.onclick = () => box.oncancel();
     if (s.sport) {
       stopReveal();
-      const { about, from, to } = s.sport, up = to.level > from.level, stage = stageName(about, to.level), big = up && (to.level % 6 === 1 || to.level === Sports.TOP), more = grew.map((g) => `${g.name} is now size ${g.size} of 3.`).join(' ');
+      const { about, from, to } = s.sport, up = to.level > from.level, stage = stageName(about, to.level), big = up && (to.level % 6 === 1 || to.level === Sports.TOP), sizes = grew.map((g) => `${g.name} is now size ${g.size} of 3.`).join(' ');
       $('reveal-who').textContent = `${about.name}${shows.length > 1 ? `, ${i + 1} of ${shows.length}` : ''}`;
       $('reveal-title').textContent = !up ? `${grew[0].name} grows` : big ? stage : `Level ${to.level} of ${Sports.TOP}`;
-      $('reveal-text').textContent = [up ? `${about.steps[to.level - 1]}.` : '', more].filter(Boolean).join(' ');
+      $('reveal-text').textContent = [up ? `${about.steps[to.level - 1]}.` : '', sizes].filter(Boolean).join(' ');
       box.classList.toggle('big-moment', big); box.classList.add('wait');
       sportBar($('reveal-bar'), from.level);
       fit($('reveal-art'), W, H, ...artRoom(360));
-      next.textContent = i < shows.length - 1 ? 'Next' : 'Done';
+      next.textContent = i < shows.length - 1 || more ? 'Next' : 'Done';
       stopReveal = playUpgrade($('reveal-art'), sportChange(about.id, from, to), { from: 0, to: 1, big, onDone: () => { box.classList.remove('wait'); sportBar($('reveal-bar'), to.level, up ? to.level : 0); } });
-      if (!await new Promise((resolve) => { next.onclick = () => resolve(true); box.oncancel = () => resolve(false); })) break;
+      if (!await new Promise((resolve) => { next.onclick = () => resolve(true); box.oncancel = () => resolve(false); })) { finished = false; break; }
       continue;
     }
     if (s.cardio) {
@@ -664,11 +677,11 @@ async function reveal(results, thisWeek = true, cardio = null, sport = null) {
       box.classList.toggle('big-moment', big || (c.earned && c.to === Lungs.TOP)); box.classList.add('wait');
       lungBar($('reveal-bar'), c.from);
       fit($('reveal-art'), W, H, ...artRoom(360));
-      next.textContent = i < shows.length - 1 ? 'Next' : 'Done';
+      next.textContent = i < shows.length - 1 || more ? 'Next' : 'Done';
       const done = () => { box.classList.remove('wait'); lungBar($('reveal-bar'), c.to, c.earned ? c.to : 0); };
       if (c.earned) stopReveal = playUpgrade($('reveal-art'), lungPicture(c.air), { from: c.from, to: c.to, big, onDone: done });
       else { done(); $('reveal-art').classList.remove('mirror'); stopReveal = cycle($('reveal-art'), 44, (t) => LungArt.draw(c.to, { air: c.air, breath: (1 - Math.cos(t * Math.PI * 2)) / 2, spin: t })); }
-      if (!await new Promise((resolve) => { next.onclick = () => resolve(true); box.oncancel = () => resolve(false); })) break;
+      if (!await new Promise((resolve) => { next.onclick = () => resolve(true); box.oncancel = () => resolve(false); })) { finished = false; break; }
       continue;
     }
     const section = sectionOf(s.part), pic = picture(s.part), unlocked = s.earned && s.to === Body.HEAL, big = unlocked || (s.earned && s.to === Body.TOTAL);
@@ -679,14 +692,15 @@ async function reveal(results, thisWeek = true, cardio = null, sport = null) {
     box.classList.toggle('big-moment', big); box.classList.add('wait');
     bars($('reveal-bar'), s.from);
     fit($('reveal-art'), W, H, ...artRoom(360));
-    next.textContent = i < shows.length - 1 ? 'Next' : 'Done';
+    next.textContent = i < shows.length - 1 || more ? 'Next' : 'Done';
     stopReveal = playUpgrade($('reveal-art'), pic, { from: s.from, to: s.to, bonus: !s.earned, big, onDone: () => { box.classList.remove('wait'); bars($('reveal-bar'), s.to, s.earned ? s.to : 0); } });
-    const more = await new Promise((resolve) => { next.onclick = () => resolve(true); box.oncancel = () => resolve(false); });
-    if (!more) break;
+    if (!await new Promise((resolve) => { next.onclick = () => resolve(true); box.oncancel = () => resolve(false); })) { finished = false; break; }
   }
   stopReveal();
+  skip.hidden = true;
   box.close();
   resumeLungs(); resumeSports();
+  return finished;
 }
 
 // ---- settings ------------------------------------------------------------------------

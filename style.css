@@ -78,6 +78,11 @@ header.corner .status { font-size: 20px; line-height: 1.15; color: var(--bone); 
 .views button[aria-pressed='true'] { color: var(--bone); border-color: var(--bone); }
 .actions { width: 93px; text-align: center; }
 .actions .big { min-height: 76px; padding: 8px 1px; }
+#open-checkin { width: 100%; margin-bottom: 8px; padding: 6px 1px; }
+#checkin-form .who { justify-content: space-between; }
+#checkin-form .tick { font: 20px var(--pixel); color: #7fd98f; }
+#checkin-dates { margin-top: 10px; }
+#reveal-skip { display: block; margin: 0 auto 6px; }
 #undo { width: 100%; margin-bottom: 4px; color: var(--rim); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
 .touch-name { position: absolute; z-index: 2; padding: 9px 14px; background: #ffe94a; color: #1c1704; font: 20px/1.1 var(--pixel); white-space: nowrap; clip-path: var(--notch); pointer-events: none; transform: translate(-50%, -100%); }
 .switch { display: flex; justify-content: center; gap: 4px; }
