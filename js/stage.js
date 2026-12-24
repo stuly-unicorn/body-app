@@ -17,6 +17,7 @@ export const show = (el, canvas, reach) => blit(el, glowing(canvas, reach));
 
 // Largest size that fits where every art pixel covers a whole number of screen pixels, so nothing looks uneven.
 export function fit(el, w, h, maxW, maxH) {
+  el.classList.remove('fine'); // only the detailed section pictures use the full width, see place() in app.js
   const dpr = window.devicePixelRatio || 1, scale = Math.max(1, Math.floor(Math.min(maxW / w, maxH / h) * dpr)) / dpr;
   el.style.width = `${w * scale}px`; el.style.height = `${h * scale}px`;
 }

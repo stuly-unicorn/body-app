@@ -100,9 +100,10 @@ dialog::backdrop { background: rgb(0 0 0 / 0.75); }
 .sheet[open] { display: flex; flex-direction: column; }
 .sheet-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 0 var(--edge) 8px; }
 .sheet-top .plain { color: var(--dim); }
-.scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px var(--edge) 20px; }
+.scroll { flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; padding: 4px var(--edge) 20px; }
 .sheet > footer { padding: 12px var(--edge) max(12px, var(--low)); }
 .closeup { margin: 10px auto; background: var(--film); }
+.closeup.fine { position: relative; left: 50%; translate: -50% 0; margin-inline: 0; max-width: none; } /* may use the full width */
 .step { font-size: 30px; line-height: 1.1; }
 .bars { display: grid; gap: 4px; margin: 10px 0 12px; }
 .bars div { display: grid; grid-template-columns: repeat(24, 1fr); gap: 2px; }

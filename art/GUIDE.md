@@ -1,5 +1,18 @@
 # How to draw a body section
 
+Every section has two pictures. The detailed one in `art/fine/<section id>.js` is what the app shows. The original in `art/<section id>.js` steps in if you choose
+"Original" under Section pictures in Settings, or if a detailed file is missing. Both show the same anatomy, the same 48 steps and the same texts.
+
+## The detailed pictures
+
+- 296 x 304 pixels, exactly twice as fine as the originals, so any original coordinate times two is the same place.
+- `art/fine/kit.js` has all the tools (muscle fibers, bones, vessels, plates, pistons, springs, gears, the power core) and `section()`, which adds what every section
+  shares: skin, heat, bruises, defenders, repair cells, bandages. `art/fine/ankles.js` is the example to copy.
+- They always move. `draw(step, { t })` with t from 0 to 1 is one loop without a seam. Still things are drawn once per step, moving things every frame.
+- Test one with `ART=<section id> node --test tests/fine.test.js`.
+
+## The original pictures
+
 Each section has one close-up picture in `art/<section id>.js` and 24 short lines of text in `data/steps/<section id>.js`.
 `art/ankles.js` is the finished example. `samples/ankle-steps.png` shows the approved look.
 Newer sections, such as `art/calves.js`, only describe their own anatomy. Everything they share is in `art/section.js`, so start there for a new one.

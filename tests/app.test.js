@@ -9,7 +9,7 @@ import { bodyHit, bodyPlace, bodyArea, bodyOutline } from '../art/body.js';
 const root = new URL('../', import.meta.url), read = (f) => readFileSync(new URL(f, root), 'utf8');
 
 test('every file the app needs is saved for offline use', () => {
-  const files = appFiles(), needed = ['js', 'art', 'data', 'data/steps'].flatMap((d) => readdirSync(new URL(`${d}/`, root)).filter((f) => f.endsWith('.js')).map((f) => `${d}/${f}`));
+  const files = appFiles(), needed = ['js', 'art', 'art/fine', 'data', 'data/steps'].flatMap((d) => readdirSync(new URL(`${d}/`, root)).filter((f) => f.endsWith('.js')).map((f) => `${d}/${f}`));
   assert.deepEqual(needed.filter((f) => !files.includes(f)), []);
   for (const f of files) assert.ok(existsSync(new URL(f, root)), `${f} is listed but missing`);
 });

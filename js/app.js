@@ -12,7 +12,7 @@ import * as Gut from './gut-rules.js';
 import { STEP_TEXT, TAG_NAMES, gutColor } from '../data/gut.js';
 import { drawGutLogo } from '../art/gut-logo.js';
 import { openStore } from './store.js';
-import { loadArt, picture, drawSport, sportChange } from './pictures.js';
+import { loadArt, loadOne, hasArt, detailed, chooseDetailed, picture, drawSport, sportChange } from './pictures.js';
 import { changes } from '../art/titanium.js';
 import { drawSportsLogo } from '../art/kit.js';
 import { BELTS } from '../art/jiujitsu.js';
@@ -206,7 +206,10 @@ $('undo').onclick = () => { const last = Log.lastEntered(store.events); if (last
 // ---- one section --------------------------------------------------------------
 
 let open = null, stopCloseup = () => {}, scanNext = false; // scanNext: the section was just opened, so scan it once
-function openSection(part) { open = part; scanNext = true; $('section').showModal(); $('section').querySelector('.scroll').scrollTop = 0; renderSection(); }
+function openSection(part) {
+  open = part; scanNext = true; $('section').showModal(); $('section').querySelector('.scroll').scrollTop = 0; renderSection();
+  const { id } = sectionOf(part); if (!hasArt(id)) loadOne(id).then(() => { if (open && sectionOf(open).id === id) { scanNext = true; renderSection(); } }); // opened before its picture had arrived
+}
 whenClosed('section', () => { stopCloseup(); stopCloseup = () => {}; open = null; scanNext = false; });
 
 function bars(box, step, fresh) {
@@ -217,6 +220,16 @@ function bars(box, step, fresh) {
   }))));
 }
 const artRoom = (extra) => [Math.min(window.innerWidth, 560) - 40, Math.max(180, window.innerHeight - extra)];
+// The picture of a section. Detailed ones may use the full width of the phone, and never get smaller than one point for every art pixel.
+function place(canvas, pic, extra) {
+  fit(canvas, pic.w, pic.h, ...(pic.fine ? [Math.max(pic.w, Math.min(innerWidth, 560) + 6), Math.max(pic.h, innerHeight - extra)] : artRoom(extra)));
+  canvas.classList.toggle('fine', Boolean(pic.fine));
+}
+// Keeps a detailed picture moving: 3 seconds, over and over. Extra sessions this week make it sparkle.
+function alive(canvas, pic, step, shine = 0) {
+  canvas.classList.toggle('mirror', pic.mirror);
+  return cycle(canvas, 36, (t) => { const c = pic.draw(step, { t }); if (shine) { const lit = []; c.data.forEach((v, i) => { if (v >= 0) lit.push([i % c.w, (i / c.w) | 0]); }); twinkle(c, lit, Math.round(t * 36), Math.min(12, 4 * shine)); } return c; }, 12);
+}
 
 function renderSection() {
   const part = open, section = sectionOf(part), side = sideOf(part), p = progress()[part], w = week(), canvas = $('closeup'), pic = picture(part);
@@ -224,13 +237,15 @@ function renderSection() {
   $('sides').hidden = !section.paired;
   for (const b of $('sides').children) b.setAttribute('aria-pressed', b.dataset.side === side);
   stopCloseup();
-  fit(canvas, W, H, ...artRoom(430));
+  place(canvas, pic, 430);
   canvas.setAttribute('aria-label', `${partName(part)}, ${p ? stepName(p.step) : 'level not set'}`);
   const settle = () => {
-    if (pic.moves?.(p.step)) { canvas.classList.toggle('mirror', pic.mirror); stopCloseup = cycle(canvas, 24, (t) => pic.draw(p.step, { t }), 9); }
+    if (pic.fine) stopCloseup = alive(canvas, pic, p.step, Math.max(0, Body.sessionsIn(p, w) - 1));
+    else if (pic.moves?.(p.step)) { canvas.classList.toggle('mirror', pic.mirror); stopCloseup = cycle(canvas, 24, (t) => pic.draw(p.step, { t }), 9); }
     else stopCloseup = idle(canvas, pic, p.step, { shine: Math.max(0, Body.sessionsIn(p, w) - 1) });
   };
-  if (!p) { canvas.classList.toggle('mirror', pic.mirror); show(canvas, pic.draw(section.art ? Body.HEAL : null)); }
+  if (!hasArt(section.id)) canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height); // its picture arrives in a moment, see openSection
+  else if (!p) { canvas.classList.toggle('mirror', pic.mirror); show(canvas, pic.draw(section.art ? Body.HEAL : null)); }
   else if (scanNext && pic.surface) stopCloseup = scanIn(canvas, pic, p.step, stepColors(p.step), settle);
   else settle();
   scanNext = false;
@@ -690,6 +705,7 @@ async function reveal(results, thisWeek = true, cardio = null, sport = null, mor
       if (!await new Promise((resolve) => { next.onclick = () => resolve(true); box.oncancel = () => resolve(false); })) { finished = false; break; }
       continue;
     }
+    await loadOne(sectionOf(s.part).id);
     const section = sectionOf(s.part), pic = picture(s.part), unlocked = s.earned && s.to === Body.HEAL, big = unlocked || (s.earned && s.to === Body.TOTAL);
     stopReveal();
     $('reveal-who').textContent = `${s.both ? section.name : partName(s.part)}${shows.length > 1 ? `, ${i + 1} of ${shows.length}` : ''}`;
@@ -697,9 +713,9 @@ async function reveal(results, thisWeek = true, cardio = null, sport = null, mor
     $('reveal-text').textContent = !s.earned ? (s.to >= Body.TOTAL ? 'Nothing left to upgrade. It just shines.' : s.sessions < 2 ? 'That was before the reinjury, so healing stays where it is.' : thisWeek ? `Session ${s.sessions} this week. The next upgrade opens on Monday.` : `Session ${s.sessions} that week, which already earned its upgrade.`) : unlocked ? `${stepText(section, s.to)}. Titanium starts next week.` : stepText(section, s.to);
     box.classList.toggle('big-moment', big); box.classList.add('wait');
     bars($('reveal-bar'), s.from);
-    fit($('reveal-art'), W, H, ...artRoom(360));
+    place($('reveal-art'), pic, 360);
     next.textContent = i < shows.length - 1 || more ? 'Next' : 'Done';
-    stopReveal = playUpgrade($('reveal-art'), pic, { from: s.from, to: s.to, bonus: !s.earned, big, onDone: () => { box.classList.remove('wait'); bars($('reveal-bar'), s.to, s.earned ? s.to : 0); } });
+    stopReveal = playUpgrade($('reveal-art'), pic, { from: s.from, to: s.to, bonus: !s.earned, big, onDone: () => { box.classList.remove('wait'); bars($('reveal-bar'), s.to, s.earned ? s.to : 0); }, rest: pic.fine && s.earned && !big ? () => { stopReveal = alive($('reveal-art'), pic, s.to); } : undefined });
     if (!await new Promise((resolve) => { next.onclick = () => resolve(true); box.oncancel = () => resolve(false); })) { finished = false; break; }
   }
   stopReveal();
@@ -742,6 +758,8 @@ function renderSettings() {
   pick('set-belt', 'belt', BELT_NAMES.map(([id, name]) => [id, name, css(BELTS[id][2])]), mine.belt, (v) => Sports.setBelt(store.events, v, v === mine.belt ? mine.stripes : 0, store.today()));
   pick('set-stripes', 'stripes', [0, 1, 2, 3, 4].map((n) => [n, String(n)]), mine.stripes, (v) => Sports.setBelt(store.events, mine.belt, v, store.today()));
   pick('set-unit', 'unit', [['km', 'Kilometers'], ['mi', 'Miles']], mine.unit, (v) => Sports.setUnit(store.events, v, store.today()));
+  pick('set-pictures', 'pictures', [['detailed', 'Detailed'], ['original', 'Original']], detailed() ? 'detailed' : 'original', () => null);
+  for (const input of $('set-pictures').querySelectorAll('input')) input.onchange = () => { chooseDetailed(input.value === 'detailed'); loadArt(); };
   const saved = store.lastBackup();
   $('last-backup').textContent = saved ? `Last backup: ${day(saved)}` : 'No backup saved yet.';
   $('backup-save').disabled = $('backup-load').disabled = store.testing;
@@ -822,11 +840,10 @@ if ('serviceWorker' in navigator) {
 }
 
 render();
-await loadArt();
+setTimeout(loadArt, 1000); // the section pictures come in quietly. One that is opened earlier jumps the line
 loadGut().catch((e) => { gutArt = null; console.error('Could not load the gut pictures', e); });
 loadBrain().catch((e) => console.error('Could not load the brain pictures', e));
 loadLiver().catch((e) => console.error('Could not load the liver pictures', e));
-if ($('section').open) renderSection();
 if (store.split) { // said once, right after the update that split the sections
   let kept = true; try { store.keepUpgrade(); } catch { kept = false; }
   if (kept && !document.querySelector('dialog[open]')) ask({ title: 'Your body has 16 sections now', text: 'Biceps, elbows, quads, hamstrings, glutes and calves each have their own. They start at the level the old section had, with this week\'s sessions included. You can change them in Settings.', yes: 'OK' });

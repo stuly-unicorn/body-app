@@ -6,21 +6,39 @@ import { SECTIONS, sectionOf, sideOf } from '../data/sections.js';
 import { HEAL, EVOLVE } from './body-rules.js';
 import { titanium, changes } from '../art/titanium.js';
 import { FILM } from '../art/scan.js';
+import { FW, FH } from '../art/fine/kit.js';
 import * as jiujitsu from '../art/jiujitsu.js';
 import * as running from '../art/running.js';
 import * as swimming from '../art/swimming.js';
 import * as cycling from '../art/cycling.js';
 
-const art = {};
-// Loads the close-ups. If one is missing or broken, that section falls back to the body map.
-export const loadArt = () => Promise.all(SECTIONS.filter((s) => s.art).map(async (s) => {
-  try { art[s.id] = await import(`../art/${s.art}.js`); } catch (e) { console.error(`Could not load the ${s.name} picture`, e); }
-}));
+// Every section has two pictures: the detailed one in art/fine/, and the original one in art/. Settings has a switch between them.
+// The choice is kept on this phone, apart from the saved progress.
+const CHOICE = 'body-app.pictures', art = {}, rich = {};
+export const detailed = () => { try { return localStorage.getItem(CHOICE) !== 'original'; } catch { return true; } };
+export const chooseDetailed = (yes) => localStorage.setItem(CHOICE, yes ? 'detailed' : 'original');
+// Loads one close-up, once. If the detailed one is missing or broken, the original steps in, and after that the body map.
+const asked = new Map(), arrived = new Set(), key = (id) => `${id}/${detailed()}`;
+export const hasArt = (id) => arrived.has(key(id)); // true as soon as it is clear which picture there is
+export function loadOne(id) {
+  const k = key(id); if (!asked.has(k)) asked.set(k, load(id, detailed()).then(() => { arrived.add(k); })); return asked.get(k);
+}
+async function load(id, best) {
+  const s = SECTIONS.find((x) => x.id === id);
+  if (best) try { rich[id] ??= await import(`../art/fine/${id}.js`); return; } catch (e) { console.error(`Could not load the detailed ${s.name} picture`, e); }
+  if (s.art) try { art[id] ??= await import(`../art/${s.art}.js`); } catch (e) { console.error(`Could not load the ${s.name} picture`, e); }
+}
+// All of them, one after another with a short rest in between, so the app reacts to a finger meanwhile.
+export async function loadArt() { for (const s of SECTIONS) if (!hasArt(s.id)) { await loadOne(s.id); await new Promise((r) => setTimeout(r, 120)); } }
 
 const quiet = LEVELS.unset.map((c) => mix(c, FILM, 0.45));
 
 export function picture(part) {
-  const section = sectionOf(part), side = sideOf(part), close = art[section.id];
+  const section = sectionOf(part), side = sideOf(part), close = art[section.id], best = detailed() && rich[section.id];
+  if (best) return {
+    w: FW, h: FH, mirror: side === 'left', fine: true, slow: true, surface: best.surface, moves: () => true, focus: best.focus,
+    draw(step, { t = 0.1 } = {}) { const low = Math.floor(step); return step <= HEAL || step === low ? best.draw(step, { t }) : weld(best.draw(low, { t }), best.draw(low + 1, { t }), step - low); },
+  };
   if (close) {
     // Titanium steps: whole steps only. While one is being earned, the old picture turns into the new one pixel by pixel.
     const metal = (step, t) => (titanium[section.id] ? titanium[section.id](close.draw(HEAL), step, { t }) : close.draw(step));
@@ -58,6 +76,14 @@ function energize(canvas, amount) {
 function dissolve(a, b, p) {
   const c = new Canvas(W, H);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; c.data[i] = noise(x >> 1, y >> 1, 6) < p ? b.data[i] : a.data[i]; }
+  return c;
+}
+
+// The same for the detailed pictures, with a bright edge where the new metal is being welded on.
+const SPARKLE = hex('#8ff0ff');
+function weld(a, b, p) {
+  const c = new Canvas(a.w, a.h);
+  for (let y = 0; y < c.h; y++) for (let x = 0; x < c.w; x++) { const i = y * c.w + x, d = p * 1.1 - noise(x >> 1, y >> 1, 6), v = d > 0 ? b.data[i] : a.data[i]; c.data[i] = v >= 0 && a.data[i] !== b.data[i] && Math.abs(d) < 0.07 ? mix(v, SPARKLE, 0.75) : v; }
   return c;
 }
 
