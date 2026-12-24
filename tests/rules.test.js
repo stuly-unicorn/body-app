@@ -224,7 +224,7 @@ test('backups come back exactly, and bad files are refused', () => {
   const wrap = (events, version = 2) => JSON.stringify({ format: Saved.FORMAT, version, events }), ok = { date: '2026-12-22', at: 1 };
   for (const bad of ['', 'hello', '{}', '[]', 'null', wrap([{ ...ok, type: 'level', part: 'tail', level: 'red' }]), wrap([{ ...ok, type: 'level', part: 'neck', level: 'pink' }]),
     wrap([{ ...ok, type: 'session', id: 'a', parts: ['neck'], date: '2027-02-31' }]), wrap([{ ...ok, type: 'session', parts: ['neck'] }]), wrap([1, 2].map(() => ({ ...ok, type: 'session', id: 'same', parts: ['neck'] }))),
-    wrap([{ ...ok, type: 'jump', part: 'neck', step: 99 }]), wrap([null]), wrap([null], 1), wrap([{ type: 'level', part: 'neck', level: 'red' }]), wrap([], 6)])
+    wrap([{ ...ok, type: 'jump', part: 'neck', step: 99 }]), wrap([null]), wrap([null], 1), wrap([{ type: 'level', part: 'neck', level: 'red' }]), wrap([], Saved.VERSION + 1)])
     assert.throws(() => Saved.readBackup(bad, PARTS), Error, bad);
 });
 

@@ -6,13 +6,16 @@
 // Version 4: distance, kind and notes on sessions, belt and distance unit. Version 3 data needs no changes.
 // Version 5: 16 body sections instead of 12. Arms, thighs, hips and ankles were split, and each new part keeps
 //            everything the old section had. A "fresh" entry says which parts may still pick their level freely.
+// Version 6: points for the gut, courses and results for the brain. Version 5 data needs no changes.
 import { isDate, weekOf, localDate, WEEK_ONE, goodMinutes, goodHeartRate, goodDistance, NOTE_LENGTH } from './log.js';
 import { levelById, TOTAL } from './body-rules.js';
 import { TOP } from './lungs-rules.js';
+import { TAGS, TOP as CITY } from './gut-rules.js';
+import { goodCourse, goodResult } from './brain-rules.js';
 import { SPORTS, CHARACTERS, BELT_NAMES, sportById } from '../data/sports.js';
 import { SPLIT, FRESH } from '../data/sections.js';
 
-export const VERSION = 5, FORMAT = 'body-app-backup';
+export const VERSION = 6, FORMAT = 'body-app-backup';
 
 export function upgrade(events, version) {
   if (version < 2) events = addDates(events);
@@ -38,13 +41,18 @@ const cardio = (e) => SPORTS.some((s) => s.id === e.sport) && goodMinutes(e.minu
   && (e.distance === undefined || goodDistance(e.distance)) && (e.kind === undefined || sportById(e.sport).kinds.some(([k]) => k === e.kind));
 const note = (n) => n === undefined || (typeof n === 'string' && n.length <= NOTE_LENGTH);
 export function valid(events, knownParts) {
-  const part = (p) => knownParts.includes(p), ids = new Set();
-  return Array.isArray(events) && events.every((e) => e && isDate(e.date) && Number.isFinite(e.at) && (
+  if (!Array.isArray(events)) return false;
+  const part = (p) => knownParts.includes(p), ids = new Set(), courses = new Set(events.filter((e) => e?.type === 'course').map((e) => e.id));
+  return events.every((e) => e && isDate(e.date) && Number.isFinite(e.at) && (
     (e.type === 'level' && part(e.part) && levelById(e.level))
     || (e.type === 'reinjury' && part(e.part))
     || (e.type === 'fresh' && Array.isArray(e.parts) && e.parts.every(part))
     || (e.type === 'jump' && part(e.part) && Number.isInteger(e.step) && e.step >= 0 && e.step <= TOTAL)
     || (e.type === 'session' && typeof e.id === 'string' && !ids.has(e.id) && ids.add(e.id) && Array.isArray(e.parts) && e.parts.every(part) && weekOf(e.date) >= 1 && note(e.notes) && (e.sport ? cardio(e) : e.parts.length > 0))
+    || (e.type === 'point' && typeof e.id === 'string' && !ids.has(e.id) && ids.add(e.id) && weekOf(e.date) >= 1 && (e.tag === undefined || TAGS.includes(e.tag)))
+    || (e.type === 'course' && typeof e.id === 'string' && !ids.has(e.id) && ids.add(e.id) && goodCourse(e))
+    || (e.type === 'result' && typeof e.id === 'string' && !ids.has(e.id) && ids.add(e.id) && courses.has(e.course) && goodResult(e))
+    || (e.type === 'gut' && Number.isInteger(e.step) && e.step >= 0 && e.step <= CITY)
     || (e.type === 'target' && goodMinutes(e.minutes))
     || (e.type === 'freeze' && typeof e.on === 'boolean')
     || (e.type === 'zones' && goodHeartRate(e.easy) && goodHeartRate(e.hard) && e.easy < e.hard)
@@ -61,7 +69,7 @@ export function readBackup(text, knownParts) {
   let data;
   try { data = JSON.parse(text); } catch { throw new Error('That file is not a backup from this app.'); }
   if (data?.format !== FORMAT || !Array.isArray(data.events)) throw new Error('That file is not a backup from this app.');
-  if (![1, 2, 3, 4, 5].includes(data.version)) throw new Error('That backup was made by a newer version of the app.');
+  if (!Number.isInteger(data.version) || data.version < 1 || data.version > VERSION) throw new Error('That backup was made by a newer version of the app.');
   const events = upgrade(data.events, data.version);
   if (!valid(events, knownParts)) throw new Error('That backup is damaged, so nothing was changed.');
   return { savedAt: data.savedAt, events };

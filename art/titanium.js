@@ -163,7 +163,7 @@ function handParts(c, step, t) {
 
 // Where a level changes the picture, for the sparks: a handful of the pixels that are different.
 export function changes(a, b, many = 9) {
-  const spots = []; b.data.forEach((v, i) => { if (v !== a.data[i]) spots.push([i % W, Math.floor(i / W)]); });
-  return spots.length ? Array.from({ length: many }, (_, i) => spots[Math.floor(((i + 0.5) / many) * spots.length)]) : [[W / 2, H / 2]];
+  const spots = []; b.data.forEach((v, i) => { if (v !== a.data[i]) spots.push([i % b.w, Math.floor(i / b.w)]); });
+  return spots.length ? Array.from({ length: many }, (_, i) => spots[Math.floor(((i + 0.5) / many) * spots.length)]) : [[b.w / 2, b.h / 2]];
 }
 export const titanium = { ...Object.fromEntries(Object.entries({ chest, core, upperBack, hands, biceps, elbows, knees, shoulders, hips, glutes, calves }).map(([id, drawIt]) => [id, (c, step, { t = 0 } = {}) => { drawIt(c, step, t); return c; }])), ...more };

@@ -13,13 +13,16 @@ export function blit(el, canvas) {
 }
 
 // The same, on the near-black film with light around it.
-export const show = (el, canvas) => blit(el, glowing(canvas));
+export const show = (el, canvas, reach) => blit(el, glowing(canvas, reach));
 
 // Largest size that fits where every art pixel covers a whole number of screen pixels, so nothing looks uneven.
 export function fit(el, w, h, maxW, maxH) {
   const dpr = window.devicePixelRatio || 1, scale = Math.max(1, Math.floor(Math.min(maxW / w, maxH / h) * dpr)) / dpr;
   el.style.width = `${w * scale}px`; el.style.height = `${h * scale}px`;
 }
+
+// Large pictures: never smaller than one screen point for every art pixel, even if the edges then run off a narrow phone.
+export const fitWide = (el, { W, H }, extra) => fit(el, W, H, Math.max(W, Math.min(innerWidth, 560) - 40), Math.max(H, innerHeight - extra));
 
 export function loop(fn, fps = FPS) {
   let id, last = -1, start;
@@ -82,31 +85,34 @@ const solid = (c) => { const p = []; for (let i = 0; i < c.data.length; i++) if 
 
 // Plays one upgrade: hold on "before", let the change happen, light up exactly the pixels that changed, then settle.
 // The light is one soft glow that fades. It never blinks, because fast blinking is unsafe for some people.
-// Returns a function that stops it. onDone runs once, when the new picture is in place.
-export function playUpgrade(el, pic, { from, to, bonus = false, big = false, onDone }) {
+// Returns a function that stops it. onDone runs once, when the new picture is in place. rest runs once the light has faded,
+// for pictures that then start to move by themselves.
+export function playUpgrade(el, pic, { from, to, bonus = false, big = false, onDone, rest }) {
   const after = pic.draw(to), before = pic.draw(from), focus = bonus ? null : pic.focus(to);
   el.classList.toggle('mirror', pic.mirror);
-  if (calm()) { show(el, after); onDone?.(); return () => {}; }
+  if (calm()) { show(el, after, pic.reach); onDone?.(); rest?.(); return () => {}; }
   const hold = bonus ? 0.2 : 0.7, change = bonus ? 0 : 1.9, glow = big ? 1.1 : 0.7;
   const diff = []; for (let i = 0; i < after.data.length; i++) if (after.data[i] !== before.data[i] && after.data[i] >= 0) diff.push(i);
   const lit = solid(after), white = hex('#ffffff'), tint = SPARK[bonus ? 'bonus' : focus.kind][1];
   let finished = false;
-  show(el, before);
+  show(el, before, pic.reach);
+  const between = new Map(), part = (p) => { const k = Math.round(p * 12) / 12; if (!between.has(k)) between.set(k, pic.draw(from + k)); return between.get(k); }; // big pictures: 12 stages are enough
   return loop((frame, t) => {
     let c;
     if (t < hold) c = before;
     else if (t < hold + change) {
       const p = (t - hold) / change, ease = p * p * (3 - 2 * p);
-      c = copy(to - from === 1 ? pic.draw(from + ease) : p < 0.5 ? before : after);
+      c = copy(to - from === 1 ? (pic.slow ? part(ease) : pic.draw(from + ease)) : p < 0.5 ? before : after);
       sparks(c, focus, p);
     } else {
       if (!finished) { finished = true; onDone?.(); }
       const s = t - hold - change;
       c = copy(after);
       if (s < glow) { const left = (1 - s / glow) ** 1.5; for (const i of diff) c.data[i] = mix(c.data[i], mix(tint, white, 0.5), left * 0.85); }
+      if (rest && s >= glow + 0.4) { rest(); return false; }
       if (s < 2.6 || bonus || big) twinkle(c, lit, frame, bonus || big ? 9 : 4, bonus ? SPARK.bonus : [white, tint]);
     }
-    show(el, c);
+    show(el, c, pic.reach);
   });
 }
 
@@ -125,8 +131,8 @@ export function idle(el, pic, step, { shine = 0 } = {}) {
 }
 
 // A loop that repeats exactly, such as breathing. Each frame is drawn once and then kept.
-export function cycle(el, frames, make, fps = 10) {
-  const kept = [], frame = (t) => glowing(make(t));
+export function cycle(el, frames, make, fps = 10, reach = undefined) {
+  const kept = [], frame = (t) => glowing(make(t), reach);
   blit(el, (kept[0] = frame(0)));
   if (calm()) return () => {};
   return loop((n) => { const i = n % frames; blit(el, (kept[i] ??= frame(i / frames))); }, fps);

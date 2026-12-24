@@ -30,6 +30,8 @@
     <button type="button" id="open-settings" class="plain corner top right">Settings</button>
     <button type="button" id="open-lungs" class="area corner right"><canvas id="lungs-logo" aria-hidden="true"></canvas><i class="fill" aria-hidden="true"></i></button>
     <button type="button" id="open-sports" class="area corner"><canvas id="sports-logo" aria-hidden="true"></canvas></button>
+    <button type="button" id="open-gut" class="area corner right"><canvas id="gut-logo" aria-hidden="true"></canvas><i class="fill" aria-hidden="true"></i></button>
+    <button type="button" id="open-brain" class="area corner"><canvas id="brain-logo" aria-hidden="true"></canvas><i class="fill" aria-hidden="true"></i></button>
     <span class="lead" id="lead-left" aria-hidden="true">R</span>
     <span class="lead" id="lead-right" aria-hidden="true">L</span>
     <div class="views corner bottom left" id="views" role="group" aria-label="Side of the body">
@@ -112,6 +114,89 @@
   <div id="sports-dots" class="dots" role="group" aria-label="Choose a sport"></div>
   <div id="sports-track" class="track"></div>
   <footer><button type="button" id="sports-log" class="big"></button></footer>
+</dialog>
+
+<dialog id="gut" class="sheet" aria-labelledby="gut-title">
+  <header class="sheet-top"><h2 tabindex="-1" autofocus id="gut-title">Gut</h2><button type="button" class="plain" data-close>Close</button></header>
+  <div class="scroll">
+    <div class="wide-art"><canvas id="gut-art" class="closeup" role="img"></canvas><button type="button" id="gut-lens" class="mid lens">Microscope</button></div>
+    <p id="gut-step" class="step"></p>
+    <div id="gut-bar" class="bars" aria-hidden="true"></div>
+    <p id="gut-text"></p>
+    <p id="gut-note" class="dim"></p>
+    <label class="day"><span>Day of the point</span><input type="date" id="gut-date"></label>
+    <button type="button" id="open-points" class="mid wide">See and remove points</button>
+    <label id="gut-jump" class="jump" hidden>Jump to step <output id="gut-jump-value"></output><input type="range" id="gut-jump-range" min="0" max="48" step="1"></label>
+  </div>
+  <footer>
+    <div class="points"><span id="gut-pips" class="pips" aria-hidden="true"></span><p id="gut-count" aria-live="polite"></p><button type="button" id="gut-undo" class="plain">Undo</button></div>
+    <div id="gut-tags" class="chips tags" role="group" aria-label="What was the last point for? Optional"></div>
+    <button type="button" id="gut-add" class="big"></button>
+  </footer>
+</dialog>
+
+<dialog id="brain" class="sheet" aria-labelledby="brain-title">
+  <header class="sheet-top"><h2 tabindex="-1" autofocus id="brain-title">Brain</h2><button type="button" class="plain" data-close>Close</button></header>
+  <div class="scroll">
+    <div class="wide-art"><canvas id="brain-art" class="closeup" role="img"></canvas></div>
+    <p id="brain-step" class="step"></p>
+    <div id="brain-years" class="years"></div>
+    <h3 id="brain-region"></h3>
+    <p id="brain-means" class="dim"></p>
+    <p id="brain-note"></p>
+    <div id="brain-courses" class="list"></div>
+    <label id="brain-jump" class="jump" hidden>Sample semesters <output id="brain-jump-value"></output><input type="range" id="brain-jump-range" min="0" max="8" step="1"></label>
+  </div>
+  <footer><button type="button" id="brain-add" class="big">Add a course</button></footer>
+</dialog>
+
+<dialog id="course" class="sheet" aria-labelledby="course-title">
+  <header class="sheet-top"><h2 tabindex="-1" autofocus id="course-title"></h2><button type="button" class="plain" data-close>Close</button></header>
+  <div class="scroll">
+    <div class="wide-art"><canvas id="course-art" class="closeup" role="img"></canvas></div>
+    <p id="course-where" class="dim"></p>
+    <div id="course-tests" class="list"></div>
+    <div class="pair more"><button type="button" id="course-more" class="mid">Add a test</button><button type="button" id="course-edit" class="mid">Edit course</button></div>
+  </div>
+</dialog>
+
+<dialog id="course-form" class="sheet" aria-labelledby="form-title">
+  <header class="sheet-top"><h2 tabindex="-1" autofocus id="form-title"></h2><button type="button" class="plain" data-close>Cancel</button></header>
+  <form id="form" class="scroll" novalidate>
+    <label class="field"><span>Name</span><input type="text" id="form-name" maxlength="40" autocomplete="off" autocapitalize="sentences" enterkeyhint="done"></label>
+    <label class="field"><span>Semester</span><select id="form-semester"></select></label>
+    <h3 class="part-title">Results come as</h3>
+    <div id="form-kinds" class="chips" role="radiogroup" aria-label="How results are reported"></div>
+    <div id="form-scale" hidden>
+      <label class="number"><span>Worst possible</span><input type="number" id="form-worst" inputmode="decimal" step="any"></label>
+      <label class="number"><span>Best possible</span><input type="number" id="form-best" inputmode="decimal" step="any"></label>
+      <p class="dim">For example 0 and 20. If 1 is the top grade, put 1 as the best.</p>
+    </div>
+    <p id="form-keeps" class="dim" hidden>Results you already entered stay as they are.</p>
+    <p id="form-problem" class="hurt" role="alert" hidden></p>
+    <button type="button" id="form-delete" class="plain hurt">Remove this course</button>
+  </form>
+  <footer><button type="submit" form="form" id="form-save" class="big"></button></footer>
+</dialog>
+
+<dialog id="test-form" class="sheet" aria-labelledby="test-title">
+  <header class="sheet-top"><h2 tabindex="-1" autofocus id="test-title"></h2><button type="button" class="plain" data-close>Cancel</button></header>
+  <form id="result-form" class="scroll" novalidate>
+    <label class="field"><span>Test</span><input type="text" id="test-name" maxlength="40" autocomplete="off" autocapitalize="sentences" placeholder="For example Quiz 1" enterkeyhint="done"></label>
+    <label id="test-typed" class="number"><span id="test-unit"></span><input type="number" id="test-value" inputmode="decimal" step="any"></label>
+    <div id="test-choose"><h3 class="part-title">Result</h3><div id="test-picks" class="chips" role="group" aria-label="Result"></div></div>
+    <p id="test-old" class="dim" hidden></p>
+    <label class="day"><span>Day</span><input type="date" id="test-date"></label>
+    <p id="test-problem" class="hurt" role="alert" hidden></p>
+    <button type="button" id="test-clear" class="plain hurt">Take the result out</button>
+    <button type="button" id="test-delete" class="plain hurt">Remove this test</button>
+  </form>
+  <footer><button type="submit" form="result-form" class="big">Save</button></footer>
+</dialog>
+
+<dialog id="points" class="sheet" aria-labelledby="points-title">
+  <header class="sheet-top"><h2 tabindex="-1" autofocus id="points-title">Gut points</h2><button type="button" class="plain" data-close>Done</button></header>
+  <div class="scroll" id="point-weeks"></div>
 </dialog>
 
 <dialog id="sessions" class="sheet" aria-labelledby="sessions-title">
