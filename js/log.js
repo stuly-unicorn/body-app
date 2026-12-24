@@ -32,6 +32,8 @@ export const weekStart = (week) => fromDay(toDay(WEEK_ONE) + (week - 1) * 7);
 export const weekEnd = (week) => fromDay(toDay(WEEK_ONE) + (week - 1) * 7 + 6);
 export const weekday = (date) => ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][(((toDay(date) - toDay(WEEK_ONE)) % 7) + 7) % 7];
 export const daysUntilStart = (date) => Math.max(0, toDay(WEEK_ONE) - toDay(date));
+export const daysBetween = (a, b) => toDay(b) - toDay(a);
+export const addDays = (date, days) => fromDay(toDay(date) + days);
 
 // ---- sessions (each change returns a new list) ---------------------------
 

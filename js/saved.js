@@ -7,15 +7,17 @@
 // Version 5: 16 body sections instead of 12. Arms, thighs, hips and ankles were split, and each new part keeps
 //            everything the old section had. A "fresh" entry says which parts may still pick their level freely.
 // Version 6: points for the gut, courses and results for the brain. Version 5 data needs no changes.
+// Version 7: drinks, the yearly limit and the size of a standard drink for the liver. Version 6 data needs no changes.
 import { isDate, weekOf, localDate, WEEK_ONE, goodMinutes, goodHeartRate, goodDistance, NOTE_LENGTH } from './log.js';
 import { levelById, TOTAL } from './body-rules.js';
 import { TOP } from './lungs-rules.js';
 import { TAGS, TOP as CITY } from './gut-rules.js';
 import { goodCourse, goodResult } from './brain-rules.js';
+import { goodAmount, goodLimit, goodYear, STANDARDS } from './liver-rules.js';
 import { SPORTS, CHARACTERS, BELT_NAMES, sportById } from '../data/sports.js';
 import { SPLIT, FRESH } from '../data/sections.js';
 
-export const VERSION = 6, FORMAT = 'body-app-backup';
+export const VERSION = 7, FORMAT = 'body-app-backup';
 
 export function upgrade(events, version) {
   if (version < 2) events = addDates(events);
@@ -52,6 +54,9 @@ export function valid(events, knownParts) {
     || (e.type === 'point' && typeof e.id === 'string' && !ids.has(e.id) && ids.add(e.id) && weekOf(e.date) >= 1 && (e.tag === undefined || TAGS.includes(e.tag)))
     || (e.type === 'course' && typeof e.id === 'string' && !ids.has(e.id) && ids.add(e.id) && goodCourse(e))
     || (e.type === 'result' && typeof e.id === 'string' && !ids.has(e.id) && ids.add(e.id) && courses.has(e.course) && goodResult(e))
+    || (e.type === 'drink' && typeof e.id === 'string' && !ids.has(e.id) && ids.add(e.id) && weekOf(e.date) >= 1 && goodAmount(e.amount))
+    || (e.type === 'limit' && goodLimit(e.amount) && goodYear(e.year))
+    || (e.type === 'standard' && STANDARDS.includes(e.grams))
     || (e.type === 'gut' && Number.isInteger(e.step) && e.step >= 0 && e.step <= CITY)
     || (e.type === 'target' && goodMinutes(e.minutes))
     || (e.type === 'freeze' && typeof e.on === 'boolean')

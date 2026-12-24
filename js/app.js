@@ -20,6 +20,7 @@ import { brainScreens, loadBrain } from './brain-screen.js';
 import { brain } from './brain-rules.js';
 import { goalsScreen } from './goals-screen.js';
 import { checkinScreen } from './checkin-screen.js';
+import { liverScreen, loadLiver } from './liver-screen.js';
 import { drawNerves, wave } from '../art/nerves.js';
 import { blit, show, fit, fitWide, loop, idle, cycle, playUpgrade, scanIn, twinkle, calm } from './stage.js';
 import { glowing } from '../art/scan.js';
@@ -98,6 +99,7 @@ function renderBody() {
   // The four picture buttons stand in a square, unless the shoulder is in the way.
   const left = stage.clientWidth - 66 - 48, off = (stage.clientWidth - BODY_W * scale) / 2, up = (stage.clientHeight - (last - first) * scale) / 2 - first * scale;
   stage.classList.toggle('tight', [0, 0.25, 0.5, 0.75, 1].some((k) => bodyHit('front', (left + 48 * k - off) / scale, (96 + 44 - up) / scale, 0)));
+  $('open-liver').style.top = `${Math.max(96, document.querySelector('header.corner').offsetHeight + 12)}px`; // below the week, however many lines it takes
   drawLines(scale);
   const step = (id, side) => now[side ? `${id}.${side}` : id]?.step;
   const still = glowing(drawBody(view, (id, side) => stepColors(step(id, side))), 8);
@@ -188,7 +190,7 @@ function render() {
   }));
   renderBody();
   if ($('section').open) renderSection();
-  renderLungsButton(); renderSportsButton(); renderGutButton(); brainArea.renderButton(); brainArea.resume();
+  renderLungsButton(); renderSportsButton(); renderGutButton(); brainArea.renderButton(); brainArea.resume(); liverArea.renderButton(); liverArea.resume();
   for (const id of ['gut', 'brain', 'lungs']) goalsArea.button($(`${id}-goals`), id);
   goalsArea.resume();
   resumeLungs(); resumeSports(); if ($('gut').open && !$('reveal').open) renderGut();
@@ -521,6 +523,10 @@ function renderPoints() {
 
 const brainArea = brainScreens({ $, el, store, change, ask, whenClosed, count, day, wake: () => { waking = true; renderBody(); } });
 
+// ---- liver ----------------------------------------------------------------------------
+
+const liverArea = liverScreen({ $, el, store, change, ask, whenClosed, count, day, longDay });
+
 // ---- achievements ---------------------------------------------------------------------
 
 const goalsArea = goalsScreen({ $, el, store, count, day, whenClosed, loadGut, loadBrain, gutName, lookOf });
@@ -768,8 +774,8 @@ $('backup-file').onchange = async (e) => {
   if (!file) return;
   let data;
   try { data = readBackup(await file.text(), PARTS); } catch (err) { return ask({ title: 'Could not restore', text: err.message, yes: 'OK' }); }
-  const n = data.events.filter((x) => x.type === 'session').length, points = data.events.filter((x) => x.type === 'point').length, courses = data.events.filter((x) => x.type === 'course').length, when = data.savedAt ? ` from ${day(Log.localDate(new Date(data.savedAt)))}` : '';
-  if (await ask({ title: 'Replace your progress?', text: `This backup${when} has ${listed([count(n, 'session'), ...(points ? [count(points, 'gut point')] : []), ...(courses ? [count(courses, 'course')] : [])])}. It replaces everything on this phone.`, yes: 'Replace', no: 'Cancel' })) change(data.events);
+  const n = data.events.filter((x) => x.type === 'session').length, points = data.events.filter((x) => x.type === 'point').length, courses = data.events.filter((x) => x.type === 'course').length, drinks = data.events.filter((x) => x.type === 'drink').length, when = data.savedAt ? ` from ${day(Log.localDate(new Date(data.savedAt)))}` : '';
+  if (await ask({ title: 'Replace your progress?', text: `This backup${when} has ${listed([count(n, 'session'), ...(points ? [count(points, 'gut point')] : []), ...(courses ? [count(courses, 'course')] : []), ...(drinks ? [count(drinks, 'drink')] : [])])}. It replaces everything on this phone.`, yes: 'Replace', no: 'Cancel' })) change(data.events);
 };
 
 // Five taps on the version number bring up test mode.
@@ -819,6 +825,7 @@ render();
 await loadArt();
 loadGut().catch((e) => { gutArt = null; console.error('Could not load the gut pictures', e); });
 loadBrain().catch((e) => console.error('Could not load the brain pictures', e));
+loadLiver().catch((e) => console.error('Could not load the liver pictures', e));
 if ($('section').open) renderSection();
 if (store.split) { // said once, right after the update that split the sections
   let kept = true; try { store.keepUpgrade(); } catch { kept = false; }

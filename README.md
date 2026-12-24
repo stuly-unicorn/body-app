@@ -33,6 +33,7 @@ In Settings, tap the version number five times. Test mode works on a copy of you
 | `js/body-rules.js` | Healing, titanium, levels and reinjuries |
 | `js/lungs-rules.js` | Weekly cardio target, lung levels and freezing |
 | `js/sports-rules.js` | Sport levels, dust, the slow slip, and extra parts |
+| `js/liver-rules.js`, `js/liver-screen.js` | The liver: drinks against a yearly limit |
 | `js/checkin-rules.js`, `js/checkin-screen.js` | The weekly check-in: one tap for each yes, saved as ordinary sessions and gut points |
 | `js/app.js` | The screens |
 | `js/store.js`, `js/saved.js` | Saving, test mode, backups, and upgrading older saved data |
