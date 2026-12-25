@@ -14,11 +14,11 @@ export const LEVELS = {
   evolved: ramp('#052a3a', '#0c6884', '#19aecb', '#62e4f3', '#dcffff'),
 };
 const GAP = hex('#070c18'), SKIN = hex('#16294d'), RIM = hex('#4a7fc0'), RIM_IN = hex('#21406f');
-const BONE = ramp('#4c5876', '#8c97ad', '#c3c9cf', '#eceadb', '#fffdf0');
+export const BONE = ramp('#4c5876', '#8c97ad', '#c3c9cf', '#eceadb', '#fffdf0');
 
 // Every shape is drawn for one half of the body: [distance from the midline, height]. The other half is mirrored.
 // `f` is the direction the muscle fibers run, in degrees.
-const FRONT = [
+export const FRONT = [
   ['neck', [[0, 33], [3.5, 33], [3, 40], [1, 44], [0, 44]], 90],
   ['neck', [[4, 32], [7, 30], [7.5, 35], [4.5, 41], [1.5, 45], [2, 40]], 70],
   ['upperBack', [[7.5, 35], [10, 39], [18, 42.5], [21, 44], [12, 44.5], [4.5, 44], [6.5, 40]], 20],
@@ -53,7 +53,7 @@ const FRONT = [
   ['ankles', [[8.6, 185], [15.2, 184], [15, 191], [16.5, 197], [20, 203], [19, 206.5], [10, 206.5], [8, 201], [8.8, 192]], 85],
   ['elbows', [[30.4, 82.5], [34.5, 84], [38.6, 82.5], [40.6, 87], [40.6, 92.5], [36.5, 94.5], [32.6, 93.5], [30.8, 88]], 10],
 ];
-const BACK = [
+export const BACK = [
   ['neck', [[0, 31], [6, 30], [7.5, 35], [5, 41], [0, 42]], 80],
   ['upperBack', [[0, 42.5], [5, 41], [8, 36], [10, 39.5], [18, 43], [22, 46], [15, 50], [9, 56], [5, 67], [0, 78]], 25],
   ['shoulders', [[20.5, 47], [25, 44.5], [30, 46.5], [33.5, 53], [34, 61], [31.5, 67.5], [28.5, 61], [24, 53]], 62],

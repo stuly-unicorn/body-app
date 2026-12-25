@@ -53,7 +53,8 @@ canvas.mirror { transform: scaleX(-1); }
 /* A hologram: the body stands in a tall field of light behind a table with five pictures on it. art/hologram.js draws the room. */
 #home { position: relative; isolation: isolate; height: var(--screen); max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; overflow: hidden;
   padding: max(8px, min(24px, env(safe-area-inset-top)), calc(env(safe-area-inset-top) + 9px)) 0 var(--low); } /* iPhones with a camera cutout blur the strip around it, down to about 10 points below the safe area */
-#room { position: absolute; z-index: -1; left: 0; top: 0; }
+#space, #stars, #room { position: absolute; z-index: -1; left: 0; top: 0; pointer-events: none; }
+#space { max-width: none; image-rendering: pixelated; }
 .stage { flex: 1; min-height: 0; position: relative; }
 #body, #lines { position: absolute; }
 #body { touch-action: pinch-zoom; cursor: pointer; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
@@ -71,6 +72,10 @@ header.corner .status { margin-top: 5px; font-size: 14px; line-height: 1.15; col
 .views button[aria-pressed='true'] { color: #fff; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
 .lead { position: absolute; top: 21%; font-size: 18px; line-height: 1; color: #8ccbe0; pointer-events: none; }
 #lead-left { left: 34px; } #lead-right { right: 34px; }
+/* Looks small, but the finger gets the full 44 points. */
+.look { left: 30px; bottom: 20px; min-height: 44px; padding: 0 4px; font-size: 14px; color: #d8fbff; background: none; }
+.look::before { content: ''; position: absolute; z-index: -1; inset: 8px 0; background: #0b2233cc; border: 1px solid #4fe3ff; }
+.look:active::before { background: #14506a; }
 #undo { right: 34px; bottom: 26px; font-size: 14px; color: #8ccbe0; text-decoration: underline; text-underline-offset: 4px; }
 .table { display: grid; grid-template-columns: repeat(5, 1fr); padding-top: 2px; }
 .area { display: grid; justify-items: center; align-content: start; font-size: 12px; line-height: 1; color: #d8fbff; }

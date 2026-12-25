@@ -15,6 +15,7 @@ import { loadArt, loadOne, loadLungs, hasArt, detailed, chooseDetailed, picture,
 import { changes } from '../art/titanium.js';
 import { drawTableSports, drawTableLungs, drawTableGut } from '../art/table.js';
 import { drawRoom, POINT } from '../art/hologram.js';
+import { shootingStars } from './shooting-stars.js';
 import { BELTS } from '../art/jiujitsu.js';
 import { brainScreens, loadBrain } from './brain-screen.js';
 import { brain } from './brain-rules.js';
@@ -24,14 +25,19 @@ import { liverScreen, loadLiver } from './liver-screen.js';
 import { drawNerves, wave } from '../art/nerves.js';
 import { blit, show, fit, fitWide, fitPart, unfitPart, loop, idle, cycle, playUpgrade, scanIn, twinkle, calm } from './stage.js';
 import { glowing } from '../art/scan.js';
-import { drawBody, bodyHit, bodyPlace, bodyOutline, bodyArea, bodyRows, stepColors, W as BODY_W, H as BODY_H } from '../art/body.js';
-import { hex } from '../art/pixel.js';
+import * as firstBody from '../art/body.js';
+import { stepColors } from '../art/body.js';
+import * as figure from '../art/figure.js';
+import { hex, mix } from '../art/pixel.js';
 import { W, H } from '../art/tissue.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 const store = openStore();
 let view = 'front';
+// The body on the main screen: the detailed one, or the first one when Settings asks for the original pictures.
+const BODY_W = firstBody.W, BODY_H = firstBody.H, sharp = () => detailed() && figure.ready(), body = () => (sharp() ? figure : firstBody), fine = () => (sharp() ? figure.K : 1);
+await figure.load().catch((e) => console.error('Could not load the detailed body', e)); // then the first one steps in
 
 // ---- words ---------------------------------------------------------------
 
@@ -92,39 +98,62 @@ function renderBody() {
   stopBody();
   const now = progress(), w = week(), canvas = $('body'), stage = $('stage');
   // As big as the screen allows, between the camera and the table.
-  const [first, last] = bodyRows(view), scale = Math.min(stage.clientHeight / (last - first), (stage.clientWidth - 48) / 104), up = stage.clientHeight - (last - first) * scale;
+  const K = fine(), map = body(), [first, last] = map.bodyRows(view).map((v) => v / K), scale = Math.min(stage.clientHeight / (last - first), (stage.clientWidth - 48) / 104), up = stage.clientHeight - (last - first) * scale;
   for (const c of [canvas, $('lines')]) Object.assign(c.style, { width: `${BODY_W * scale}px`, height: `${BODY_H * scale}px`, left: `${(stage.clientWidth - BODY_W * scale) / 2}px`, top: `${up - first * scale}px` });
   drawAround(scale);
   drawLines(scale);
   const step = (id, side) => now[side ? `${id}.${side}` : id]?.step;
-  const still = drawBody(view, (id, side) => stepColors(step(id, side)));
-  const places = PARTS.map((part) => ({ part, place: bodyPlace(view, sectionOf(part).id, sideOf(part)) })).filter((p) => p.place);
+  const alive = K > 1 && real, colored = () => (K > 1 ? figure.drawFigure(view, step) : firstBody.drawBody(view, (id, side) => stepColors(step(id, side)))), living = () => figure.drawFigure(view, step, { real: true });
+  const still = alive ? living() : colored(), old = swap && K > 1 && !calm() ? (alive ? colored() : living()) : null; swap = false; // old: what the scan is wiping away
+  const places = PARTS.map((part) => ({ part, place: map.bodyPlace(view, sectionOf(part).id, sideOf(part)) })).filter((p) => p.place);
   const dots = w >= 1 ? places.filter(({ part }) => now[part]) : []; // every section with a level, also after a session that week
   const shiny = places.filter(({ part }) => Body.sessionsIn(now[part], w) > 1);
   const finished = brain(store.events).finished, woke = waking; waking = false;
   const paintOn = (frame, seconds = 0) => {
     const c = Object.assign(Object.create(Object.getPrototypeOf(still)), still, { data: still.data.slice() });
-    drawNerves(c, seconds, finished, { moving: !calm() }); if (woke) wave(c, (seconds - 0.4) / 3.2);
-    for (const { place } of dots) marker(c, ...place.marker, frame % 8 < 5);
-    for (const { place } of shiny) twinkle(c, place.pixels, frame, 2);
+    if (alive) figure.drawAlive(c, view, step, calm() ? 0.3 : (seconds / 3) % 1);
+    if (old && seconds < WIPE) wipe(c, old, seconds / WIPE);
+    drawNerves(c, seconds, finished, { moving: !calm(), fine: K }); if (woke) wave(c, (seconds - 0.4) / 3.2, K);
+    for (const { place } of dots) marker(c, ...place.marker, Math.floor(seconds * 7) % 8 < 5, K);
+    for (const { place } of shiny) twinkle(c, place.pixels, Math.floor(seconds * 7), K > 1 ? 6 : 2);
     blit(canvas, c);
   };
   paintOn(0);
-  if (!calm() && (dots.length || shiny.length || finished.length)) stopBody = loop((frame, seconds) => paintOn(finished.length ? frame >> 1 : frame, seconds), finished.length ? 14 : 7);
+  if (calm()) return;
+  // The dots blink slowly, so they need few pictures. Everything that moves smoothly gets more. Nothing is drawn behind an open screen.
+  const rate = alive ? 16 : finished.length || woke ? 14 : 7, fps = old ? 32 : rate, skip = Math.round(fps / rate);
+  if (old || alive || dots.length || shiny.length || finished.length) stopBody = loop((frame, seconds) => { if (!document.querySelector('dialog[open]') && (seconds < WIPE + 0.1 || frame % skip === 0)) paintOn(frame, seconds); return true; }, fps);
 }
 // The field of light and the table, drawn again only when the sizes change.
 let around = '';
+const starsBehind = shootingStars($('stars'), () => !document.querySelector('dialog[open]'));
 function drawAround(scale) {
   const home = $('home').getBoundingClientRect(), at = (id) => $(id).getBoundingClientRect(), stage = at('stage');
   const pads = [...$('table').querySelectorAll('canvas')].map((c) => { const b = c.parentNode.getBoundingClientRect(); return [b.left + b.width / 2 - home.left, c.offsetTop + c.offsetHeight - 1]; });
-  const sizes = { width: home.width, height: home.height, table: at('table').top - home.top + 6, feet: stage.bottom - home.top - 4, stand: 28 * scale, pads, head: at('views').bottom - home.top }, key = JSON.stringify(sizes);
+  const table = at('table').top - home.top + 6, sill = Math.round(table - Math.min(78, 24.7 * scale)); // the window ends at the shins
+  const sizes = { width: home.width, height: home.height, table, sill, feet: stage.bottom - home.top - 4, stand: 28 * scale, pads, head: at('views').bottom - home.top }, key = JSON.stringify(sizes);
   if (key === around || !home.width) return;
   around = key;
   const c = drawRoom(sizes);
-  blit($('room'), c); $('room').style.width = `${c.w * POINT}px`; $('room').style.height = `${c.h * POINT}px`;
+  const room = $('room'); room.width = c.w; room.height = c.h; room.getContext('2d').putImageData(new ImageData(c.rgba, c.w, c.h), 0, 0);
+  const [wide, tall] = [560, 760], grow = Math.max(1, sill / tall); // the picture of space stands on the sill
+  Object.assign($('space').style, { width: `${wide * grow}px`, height: `${tall * grow}px`, left: `${(home.width - wide * grow) / 2}px`, top: `${sill - tall * grow}px` });
+  starsBehind(home.width, sill);
+  $('room').style.width = `${c.w * POINT}px`; $('room').style.height = `${c.h * POINT}px`;
 }
 const [DARK, BONE, DIMMED] = ['#070c18', '#ffffff', '#b9c4da'].map(hex);
-function marker(c, x, y, bright) { // a small diamond that blinks on every section
+// A bright line runs from head to toe. Above it is the new look, below it still the old one.
+const WIPE = 1.1, SCAN = hex('#bff6ff');
+function wipe(c, old, p) {
+  const line = Math.round((1 - (1 - p) ** 1.6) * (c.h + 24)); if (line < c.h) c.data.set(old.data.subarray(line * c.w), line * c.w);
+  for (let y = Math.max(0, line - 22); y < Math.min(c.h, line + 2); y++) { const k = y > line - 3 ? 0.95 : 0.6 * (1 - (line - y) / 22) ** 2; for (let i = y * c.w; i < (y + 1) * c.w; i++) if (c.data[i] >= 0) c.data[i] = mix(c.data[i], SCAN, k); }
+}
+// The button that takes the level colors off and shows the living body, and puts them back on. The choice stays on this phone.
+const LOOK = 'body-app.look'; let swap = false, real = (() => { try { return localStorage.getItem(LOOK) === 'real'; } catch { return false; } })();
+$('look').onclick = () => { real = !real; swap = true; try { localStorage.setItem(LOOK, real ? 'real' : 'colors'); } catch { /* only the choice is lost */ } renderLook(); renderBody(); };
+function renderLook() { $('look').hidden = !sharp(); $('look').textContent = real ? 'Colors' : 'Real body'; }
+function marker(c, x, y, bright, K = 1) { // a small diamond that blinks on every section
+  if (K > 1) { for (let j = -10; j <= 10; j++) for (let i = -10; i <= 10; i++) { const d = Math.abs(i) + Math.abs(j); if (d <= 10) c.set(x + i, y + j, d > 7 ? DARK : bright ? BONE : d > 4 ? DIMMED : DARK); } return; }
   for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) {
     const d = Math.abs(i) + Math.abs(j);
     if (d <= 3) c.set(x + i, y + j, d === 3 ? DARK : bright ? BONE : d === 2 ? DIMMED : DARK);
@@ -137,21 +166,22 @@ function drawLines(scale = $('lines').offsetWidth / BODY_W) {
   const dpr = window.devicePixelRatio || 1, el = $('lines'), ctx = el.getContext('2d'), s = scale * dpr;
   el.width = Math.round(BODY_W * s); el.height = Math.round(BODY_H * s);
   const trace = (lines, wide) => { for (const [x1, y1, x2, y2] of lines) ctx.fillRect(Math.round(x1 * s) - wide / 2, Math.round(y1 * s) - wide / 2, Math.round((x2 - x1) * s) + wide, Math.round((y2 - y1) * s) + wide); };
-  const all = bodyOutline(view), thin = Math.max(1, Math.round(dpr * 0.9));
+  const K = fine(), map = body(), bare = K > 1 && real, area = (...of) => map.bodyOutline(view, ...of).map((l) => l.map((v) => v / K)), all = area(), thin = Math.max(1, Math.round(dpr * 0.9));
   ctx.fillStyle = '#070c18'; // a dark edge keeps the line visible where it crosses yellow muscle
-  trace(all, thin + 2 * Math.max(1, Math.round(dpr * 0.6)));
+  if (!bare) trace(all, thin + 2 * Math.max(1, Math.round(dpr * 0.6)));
   ctx.fillStyle = '#ffe94a';
-  trace(all, thin);
+  if (!bare) trace(all, thin);
   if (!touched) return;
   const { id } = sectionOf(touched), side = sideOf(touched);
   ctx.globalAlpha = 0.28;
-  for (const [x, y] of bodyArea(view, id, side)) { const a = Math.round(x * s), b = Math.round(y * s); ctx.fillRect(a, b, Math.round((x + 1) * s) - a, Math.round((y + 1) * s) - b); }
+  const row = (x0, x1, y) => { const a = Math.round((x0 * s) / K), b = Math.round((y * s) / K); ctx.fillRect(a, b, Math.round((x1 * s) / K) - a, Math.round(((y + 1) * s) / K) - b); }; let from = null; // pixels in one row become one bar
+  for (const [x, y] of [...map.bodyArea(view, id, side)].sort((a, b) => a[1] - b[1] || a[0] - b[0])) { if (from && from[2] === y && from[1] === x) from[1] = x + 1; else { if (from) row(...from); from = [x, x + 1, y]; } } if (from) row(...from);
   ctx.globalAlpha = 1;
-  trace(bodyOutline(view, id, side), Math.round(dpr * 2.4));
+  trace(area(id, side), Math.round(dpr * 2.4));
 }
 function touch(e) {
   const box = $('body').getBoundingClientRect(), stage = $('stage').getBoundingClientRect(), name = $('touch-name');
-  const hit = e && bodyHit(view, ((e.clientX - box.left) / box.width) * BODY_W, ((e.clientY - box.top) / box.height) * BODY_H), part = hit ? (hit.side ? `${hit.section}.${hit.side}` : hit.section) : null;
+  const K = fine(), hit = e && body().bodyHit(view, ((e.clientX - box.left) / box.width) * BODY_W * K, ((e.clientY - box.top) / box.height) * BODY_H * K), part = hit ? (hit.side ? `${hit.section}.${hit.side}` : hit.section) : null;
   if (part !== touched) { touched = part; drawLines(); }
   name.hidden = !part;
   if (!part) return;
@@ -184,6 +214,7 @@ function render() {
   const left = SECTIONS.filter((s) => partsOf(s).some((p) => now[p] && !Body.sessionsIn(now[p], w))).length, unset = SECTIONS.filter((s) => partsOf(s).some((p) => !now[p])).length;
   $('status').textContent = !started ? (unset ? `${unset} to set` : 'All set') : !set.length ? 'Not set' : left ? `${left} to go` : 'All done';
   $('undo').hidden = !today;
+  renderLook();
   if (today) $('undo').setAttribute('aria-label', `Undo today's session: ${describe(last)}`);
   $('main-action').textContent = started && set.length ? 'Log a session' : 'Set your levels';
 
@@ -776,7 +807,7 @@ function renderSettings() {
   pick('set-stripes', 'stripes', [0, 1, 2, 3, 4].map((n) => [n, String(n)]), mine.stripes, (v) => Sports.setBelt(store.events, mine.belt, v, store.today()));
   pick('set-unit', 'unit', [['km', 'Kilometers'], ['mi', 'Miles']], mine.unit, (v) => Sports.setUnit(store.events, v, store.today()));
   pick('set-pictures', 'pictures', [['detailed', 'Detailed'], ['original', 'Original']], detailed() ? 'detailed' : 'original', () => null);
-  for (const input of $('set-pictures').querySelectorAll('input')) input.onchange = () => { chooseDetailed(input.value === 'detailed'); loadArt(); };
+  for (const input of $('set-pictures').querySelectorAll('input')) input.onchange = () => { chooseDetailed(input.value === 'detailed'); loadArt(); render(); };
   const saved = store.lastBackup();
   $('last-backup').textContent = saved ? `Last backup: ${day(saved)}` : 'No backup saved yet.';
   $('backup-save').disabled = $('backup-load').disabled = store.testing;

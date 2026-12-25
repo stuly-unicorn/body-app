@@ -16,6 +16,8 @@
 </head>
 <body>
 <main id="home">
+  <img id="space" src="art/space.png" alt="" draggable="false">
+  <canvas id="stars" aria-hidden="true"></canvas>
   <canvas id="room" aria-hidden="true"></canvas>
   <div id="test-bar" class="test-bar" hidden>
     <span>Test mode</span>
@@ -35,6 +37,7 @@
     <div class="views corner bottom left" id="views" role="group" aria-label="Side of the body">
       <button type="button" data-view="front">Front</button><button type="button" data-view="back">Back</button>
     </div>
+    <button type="button" id="look" class="corner look" hidden>Real body</button>
     <button type="button" id="undo" class="plain corner">Undo</button>
     <p id="touch-name" class="touch-name" aria-hidden="true" hidden></p>
   </div>
@@ -319,7 +322,7 @@
     </section>
     <section>
       <h3>Body and lung pictures</h3>
-      <p class="dim">Detailed pictures move all the time. Original brings back the first ones. Your progress stays the same.</p>
+      <p class="dim">Detailed pictures move all the time, and the main screen can show the real body. Original brings back the first ones. Your progress stays the same.</p>
       <div id="set-pictures" class="chips" role="radiogroup" aria-label="Body and lung pictures"></div>
     </section>
     <section>
