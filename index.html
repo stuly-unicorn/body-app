@@ -31,6 +31,7 @@
     <canvas id="lines" aria-hidden="true"></canvas>
     <i class="scan-line" aria-hidden="true"></i>
     <header class="corner top left"><h1 id="week"></h1><p id="dates" class="for-readers"></p><p id="status" class="status" aria-live="polite"></p></header>
+    <button type="button" id="open-goals" class="corner"><canvas id="goals-badge" aria-hidden="true"></canvas></button>
     <button type="button" id="open-settings" class="plain corner top right">Settings</button>
     <span class="lead" id="lead-left" aria-hidden="true">R</span>
     <span class="lead" id="lead-right" aria-hidden="true">L</span>
@@ -231,6 +232,12 @@
 <dialog id="drinks" class="sheet" aria-labelledby="drinks-title">
   <header class="sheet-top"><h2 tabindex="-1" autofocus id="drinks-title">Drinks</h2><button type="button" class="plain" data-close>Done</button></header>
   <div class="scroll" id="drink-years"></div>
+</dialog>
+
+<dialog id="goals-all" class="sheet" aria-labelledby="goals-all-title">
+  <header class="sheet-top"><h2 tabindex="-1" autofocus id="goals-all-title">Achievements</h2><button type="button" class="plain" data-close>Close</button></header>
+  <p id="goals-all-count" class="dim"></p>
+  <div class="scroll" id="goals-all-list"></div>
 </dialog>
 
 <dialog id="goals" class="sheet" aria-labelledby="goals-title">

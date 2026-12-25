@@ -6,6 +6,18 @@ const STONE = ['#28313d', '#333e4b', '#3d4958', '#495767'].map(hex), GOLD = ['#a
 const [WHITE, BLACK, DEEP, GEM, SHINE] = ['#ffffff', '#04060b', '#0b5f78', '#25cdea', '#d4fcff'].map(hex);
 const ORES = [['.gg.', 'gsgd', 'ggdd', '.dd.'], ['gg.', 'sgd', '.dd'], ['sg', 'gd']], CRACK = [[0, 0], [1, 0], [2, 1], [3, 1], [4, 2], [4, 3]];
 
+// The small gold block with a star that opens all achievements from the main screen.
+const STAR = ['....#....', '....#....', '...###...', '#########', '.#######.', '..#####..', '..#####..', '.##...##.', '.#.....#.'];
+export function badge() {
+  const n = 13, c = new Canvas(n, n);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    if ((x === 0 || x === n - 1) && (y === 0 || y === n - 1)) continue;
+    c.set(x, y, x === 0 || y === 0 ? GOLD[3] : x === n - 1 || y === n - 1 ? mix(GOLD[0], BLACK, 0.35) : GOLD[noise(x >> 1, y >> 1, 3) > 0.6 ? 1 : 0]);
+  }
+  STAR.forEach((row, y) => [...row].forEach((k, x) => { if (k === '#') c.set(x + 2, y + 2, y < 5 ? WHITE : hex('#ffe9a8')); }));
+  return c;
+}
+
 // kind: 'reached', 'next' or 'later'. The middle stays empty, because the picture and the text go there.
 export function block(kind, w, h) {
   const c = new Canvas(w, h), tones = kind === 'reached' ? GOLD : STONE, inside = (x, y) => x >= EDGE && y >= EDGE && x < w - EDGE && y < h - EDGE;

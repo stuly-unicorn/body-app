@@ -9,7 +9,7 @@ import * as Brain from '../js/brain-rules.js';
 import { addSession, weekStart } from '../js/log.js';
 import { GOALS } from '../data/goals.js';
 import { CHARACTERS } from '../data/sports.js';
-import { block, EDGE } from '../art/blocks.js';
+import { badge, block, EDGE } from '../art/blocks.js';
 
 const states = (list) => list.map((g) => g.state[0]).join('');
 const run = (week, minutes = 30) => (e) => addSession(e, { parts: [], date: weekStart(week), sport: 'running', minutes });
@@ -79,4 +79,8 @@ test('blocks leave room in the middle and tell the three states apart', () => {
   const [a, b, c] = ['reached', 'next', 'later'].map((k) => block(k, 80, 110));
   for (const x of [a, b, c]) for (let j = EDGE; j < 110 - EDGE; j++) for (let i = EDGE; i < 80 - EDGE; i++) assert.equal(x.get(i, j), -1);
   assert.ok(differ(a, b) > 1000 && differ(b, c) > 120, `${differ(a, b)} ${differ(b, c)}`); assert.equal(differ(b, block('next', 80, 110)), 0);
+});
+
+test('the badge on the main screen is a small gold block with a bright star', () => {
+  const c = badge(); assert.equal(c.w, 13); assert.equal(c.get(0, 0), -1); assert.equal(c.get(6, 6), 0xffffff); assert.notEqual(c.get(2, 2), 0xffffff);
 });

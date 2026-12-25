@@ -9,7 +9,7 @@ import { GOALS } from '../data/goals.js';
 import { CHARACTERS, stageName } from '../data/sports.js';
 import { stageOf } from '../data/lungs.js';
 import { REGIONS, semesterName } from '../data/brain.js';
-import { block, EDGE } from '../art/blocks.js';
+import { badge, block, EDGE } from '../art/blocks.js';
 import { W, H } from '../art/tissue.js';
 import { drawSport, loadLungs, lungs } from './pictures.js';
 import { blit, cycle, fit, show } from './stage.js';
@@ -55,6 +55,25 @@ export function goalsScreen({ $, el, store, count, day, whenClosed, loadGut, loa
     b.onclick = () => openGoals(id);
   }
 
+  // ---- all areas at once, from the small gold block on the main screen -------------
+  const openAll = $('open-goals');
+  blit($('goals-badge'), badge());
+  openAll.onclick = () => { $('goals-all').showModal(); renderAll(); $('goals-all-list').scrollTop = 0; };
+  function renderAll() {
+    const all = Object.entries(areas).map(([id, area]) => ({ id, area, list: area.list() })), n = all.reduce((sum, { list }) => sum + reachedOf(list), 0);
+    openAll.setAttribute('aria-label', `Achievements: ${n} of ${all.length * COUNT} reached`);
+    if (!$('goals-all').open) return;
+    $('goals-all-count').textContent = `${n} of ${all.length * COUNT} reached`;
+    $('goals-all-list').replaceChildren(...all.map(({ id, area, list }) => {
+      const next = list.findIndex((g) => g.state === 'next'), cells = el('span', { className: 'goal-cells' }); cells.setAttribute('aria-hidden', 'true');
+      for (const g of list) { const cell = el('i', { className: g.state }); if (g.state === 'next' && g.of > 0) cell.style.setProperty('--part', `${Math.round((g.done / g.of) * 100)}%`); cells.append(cell); }
+      const b = el('button', { type: 'button', className: 'goal-area' }, el('b', { textContent: area.name }), el('span', { className: 'much', textContent: `${reachedOf(list)} of ${COUNT}` }), cells,
+        el('small', { textContent: next < 0 ? 'Every block reached' : `Next: ${GOALS[id][next][0]}` }));
+      b.onclick = () => openGoals(id);
+      return b;
+    }));
+  }
+
   // ---- the screen -------------------------------------------------------------------
   let shown = null, drawn = '', visit = 0, stop = () => {};
   function openGoals(id) { shown = id; drawn = ''; $('goals').showModal(); render(true); }
@@ -95,5 +114,5 @@ export function goalsScreen({ $, el, store, count, day, whenClosed, loadGut, loa
     for (const { g, canvas } of order) { await new Promise((r) => setTimeout(r)); if (!still()) return; show(canvas, art.draw(g.at, 0), art.reach); }
     stop = cycle(cards[main].canvas, art.frames, (t) => art.draw(cards[main].g.at, t), 9, art.reach);
   }
-  return { button, resume: () => { if (shown && $('goals').open) render(); } };
+  return { button, resume: () => { renderAll(); if (shown && $('goals').open) render(); } };
 }
