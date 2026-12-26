@@ -1,17 +1,24 @@
 // Checks for the fine pictures of the body sections. The fine lungs are in lungs.test.js. One section: ART=ankles node --test tests/fine.test.js
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
 import { readdirSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
+import { fileURLToPath } from 'node:url';
 import { FW, FH } from '../art/fine/kit.js';
 import { stepColors } from '../art/body.js';
 
-const ids = process.env.ART ? process.env.ART.split(',') : readdirSync(new URL('../art/fine/', import.meta.url)).filter((f) => f.endsWith('.js') && !['kit.js', 'lungs.js'].includes(f)).map((f) => f.slice(0, -3));
+const { ART, NODE_TEST_CONTEXT, ...env } = process.env, all = readdirSync(new URL('../art/fine/', import.meta.url)).filter((f) => f.endsWith('.js') && !['kit.js', 'lungs.js'].includes(f)).map((f) => f.slice(0, -3));
+// Without ART, every section is checked in a process of its own, a few side by side. The checks are the same either way.
+if (!ART) await test('every detailed picture', { concurrency: Math.max(1, availableParallelism() >> 1) }, (t) => Promise.all(all.map((id) => t.test(id, () => new Promise((resolve, reject) => {
+  execFile(process.execPath, ['--test-reporter=tap', fileURLToPath(import.meta.url)], { env: { ...env, ART: id }, maxBuffer: 1e8 }, (err, out) => (err || !/^# pass [1-9]/m.test(out) ? reject(new Error(out.slice(-3000))) : resolve()));
+})))));
 const differ = (a, b) => { let n = 0; for (let i = 0; i < a.data.length; i++) if (a.data[i] !== b.data[i]) n++; return n; };
 // The average light in blocks of 8 x 8 pixels, so moving details do not count as flashing.
 const blocks = (c) => { const out = new Float32Array((FW >> 3) * (FH >> 3)); for (let i = 0; i < c.data.length; i++) out[((i / FW) >> 3) * (FW >> 3) + ((i % FW) >> 3)] += light(c.data[i]) / 64; return out; };
 const light = (v) => (v < 0 ? 0 : ((v >> 16) * 0.3 + ((v >> 8) & 255) * 0.59 + (v & 255) * 0.11) / 255);
 
-for (const id of ids) {
+for (const id of ART ? ART.split(',') : []) {
   const art = await import(`../art/fine/${id}.js`);
   test(`${id}: every step draws, and each one changes something you can see`, () => {
     let before = null;
