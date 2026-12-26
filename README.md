@@ -31,11 +31,12 @@ In Settings, tap the version number five times. Test mode works on a copy of you
 | `art/` | The pictures, drawn by code. `art/GUIDE.md` explains how to draw a new one |
 | `js/log.js` | Weeks and the list of sessions, shared by every area |
 | `js/body-rules.js` | Healing, titanium, levels and reinjuries |
+| `js/gut-rules.js`, `js/gut-screen.js` | The gut: points, the microscope, and the list of points |
 | `js/lungs-rules.js` | Weekly cardio target, lung levels and freezing |
-| `js/sports-rules.js` | Sport levels, dust, the slow slip, and extra parts |
+| `js/sports-rules.js`, `js/sports-screen.js` | Sport levels, dust, the slow slip, and extra parts |
 | `js/liver-rules.js`, `js/liver-screen.js` | The liver: drinks against a yearly limit |
 | `js/checkin-rules.js`, `js/checkin-screen.js` | The weekly check-in: one tap for each yes, saved as ordinary sessions and gut points |
-| `js/app.js` | The screens |
+| `js/app.js` | The main screen, the body sections, lungs, logging and settings |
 | `js/store.js`, `js/saved.js` | Saving, test mode, backups, and upgrading older saved data |
 | `js/stage.js` | The animations |
 | `sw.js` | Offline use. Every file the app needs is listed here |

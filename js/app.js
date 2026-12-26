@@ -6,14 +6,13 @@ import * as Lungs from './lungs-rules.js';
 import { makeBackup, readBackup } from './saved.js';
 import * as Sports from './sports-rules.js';
 import { MOVES } from '../data/moves.js';
-import { SPORTS, CHARACTERS, BELT_NAMES, sportById, sportName, stageName } from '../data/sports.js';
+import { SPORTS, BELT_NAMES, sportById, sportName, stageName } from '../data/sports.js';
 import { STAGES, stageOf, LEVEL_TEXT } from '../data/lungs.js';
 import * as Gut from './gut-rules.js';
-import { STEP_TEXT, TAG_NAMES, gutColor } from '../data/gut.js';
 import { openStore } from './store.js';
-import { loadArt, loadOne, loadLungs, hasArt, detailed, chooseDetailed, picture, lungs as lungPicture, drawSport, sportChange } from './pictures.js';
+import { loadArt, loadOne, loadLungs, hasArt, detailed, chooseDetailed, picture, lungs as lungPicture, sportChange } from './pictures.js';
 import { changes } from '../art/titanium.js';
-import { drawTableSports, drawTableLungs, drawTableGut } from '../art/table.js';
+import { drawTableLungs } from '../art/table.js';
 import { drawRoom, POINT } from '../art/hologram.js';
 import { shootingStars } from './shooting-stars.js';
 import { BELTS } from '../art/jiujitsu.js';
@@ -21,10 +20,11 @@ import { brainScreens, loadBrain } from './brain-screen.js';
 import { brain, compareBrain } from './brain-rules.js';
 import { goalsScreen } from './goals-screen.js';
 import { checkinScreen } from './checkin-screen.js';
+import { gutScreen, loadGut, gutName } from './gut-screen.js';
+import { sportsScreen } from './sports-screen.js';
 import { liverScreen, loadLiver } from './liver-screen.js';
 import { drawNerves, wave } from '../art/nerves.js';
-import { blit, show, fit, fitWide, fitPart, tablet, column, unfitPart, loop, idle, cycle, playUpgrade, scanIn, twinkle, calm } from './stage.js';
-import { glowing } from '../art/scan.js';
+import { blit, show, fit, fitPart, tablet, column, unfitPart, loop, idle, cycle, playUpgrade, scanIn, twinkle, calm } from './stage.js';
 import * as firstBody from '../art/body.js';
 import { stepColors } from '../art/body.js';
 import * as figure from '../art/figure.js';
@@ -53,7 +53,6 @@ const listed = (words) => (words.length < 2 ? words.join('') : `${words.slice(0,
 const css = (color) => `#${color.toString(16).padStart(6, '0')}`;
 // "ankles.left" + "ankles.right" reads as "ankles"; one side alone reads as "left ankle".
 const names = (parts) => SECTIONS.flatMap((s) => { const mine = partsOf(s).filter((p) => parts.includes(p)); return mine.length === partsOf(s).length ? [(s.both ?? s.name).toLowerCase()] : mine.map((p) => partName(p).toLowerCase()); });
-const ACTION = { running: 'Log a run', swimming: 'Log a swim', cycling: 'Log a ride', jiujitsu: 'Log jiu-jitsu' };
 const usualUnit = /-(US|GB|LR|MM)\b/.test(navigator.language) ? 'mi' : 'km';
 const choices = () => Sports.choices(store.events, usualUnit);
 const far = (km) => { const { unit } = choices(); return `${Sports.fromKm(km, unit)} ${unit}`; };
@@ -300,11 +299,10 @@ function render() {
   }));
   renderBody();
   if ($('section').open) renderSection();
-  renderLungsButton(); renderSportsButton(); renderGutButton(); brainArea.renderButton(); brainArea.resume(); liverArea.renderButton(); liverArea.resume();
+  renderLungsButton(); sportsArea.renderButton(); gutArea.renderButton(); brainArea.renderButton(); brainArea.resume(); liverArea.renderButton(); liverArea.resume();
   for (const id of ['gut', 'brain', 'lungs']) goalsArea.button($(`${id}-goals`), id);
   goalsArea.resume();
-  resumeLungs(); resumeSports(); if ($('gut').open && !$('reveal').open) renderGut();
-  if ($('points').open) renderPoints();
+  resumeLungs(); sportsArea.resume(); gutArea.resume();
   if ($('settings').open) renderSettings();
   if ($('sessions').open) renderSessions();
 }
@@ -414,7 +412,7 @@ function renderLungsButton() {
 $('open-lungs').onclick = async () => { await loadLungs(); if ($('lungs').open) return; seenLevel = store.lungsSeen(); $('lungs').showModal(); $('lungs').querySelector('.scroll').scrollTop = 0; renderLungs(); };
 whenClosed('lungs', () => stopLungs());
 const resumeLungs = () => { if ($('lungs').open && !document.querySelector('#log[open], #reveal[open]')) renderLungs(); };
-whenClosed('log', () => { resumeLungs(); resumeSports(); });
+whenClosed('log', () => { resumeLungs(); sportsArea.resume(); });
 
 function lungBar(box, level, fresh) {
   const row = el('div', { className: 'stages' }, ...Array.from({ length: Lungs.TOP }, (_, i) => {
@@ -464,196 +462,11 @@ $('lungs-jump-range').addEventListener('change', (e) => change(Lungs.jumpLungs(s
 
 // ---- sports ------------------------------------------------------------------------
 
-let stopSport = () => {}, shown = 0; // which sport is on screen
-blit($('sports-logo'), drawTableSports());
-const lookOf = (s) => ({ level: s.level, tank: s.tank, parts: s.parts, dust: s.dust, ...choices() });
-function renderSportsButton() {
-  const all = Sports.allSports(store.events, store.today());
-  $('open-sports').setAttribute('aria-label', `Sports: ${CHARACTERS.map((s) => `${s.name} level ${all[s.id].level}`).join(', ')}`);
-}
-const panels = CHARACTERS.map((s, i) => {
-  const p = { canvas: el('canvas', { className: 'closeup' }), title: el('p', { className: 'step' }), bar: el('div', { className: 'bars' }), text: el('p'), week: el('p', { className: 'dim' }), extras: el('div', { className: 'extras' }), out: el('output'), range: el('input', { type: 'range', min: 0, max: Sports.TOP, step: 1, ariaLabel: 'Jump to level' }) };
-  p.canvas.setAttribute('role', 'img'); p.bar.setAttribute('aria-hidden', 'true');
-  p.jump = el('label', { className: 'jump' }, 'Jump to level ', p.out, p.range);
-  p.range.oninput = () => { p.out.textContent = p.range.value; };
-  p.range.onchange = () => change(Sports.jumpSport(store.events, s.id, Number(p.range.value), store.today()));
-  $('sports-track').append(el('section', { className: 'panel', ariaLabel: s.name }, p.canvas, p.title, p.bar, p.text, p.week, p.extras, p.jump));
-  const dot = el('button', { type: 'button', ariaLabel: s.name }); dot.onclick = () => showSport(i, true); $('sports-dots').append(dot); p.dot = dot;
-  return p;
-});
-function showSport(i, smooth = false) { const t = $('sports-track'); t.scrollTo({ left: i * t.clientWidth, behavior: smooth && !calm() ? 'smooth' : 'instant' }); }
-$('open-sports').onclick = () => { $('sports').showModal(); renderSports(); showSport(shown); };
-whenClosed('sports', () => stopSport());
-$('sports-track').addEventListener('scroll', () => { const t = $('sports-track'), i = Math.round(t.scrollLeft / (t.clientWidth || 1)); if (i !== shown && panels[i]) { shown = i; wakeSport(); } }, { passive: true });
-const resumeSports = () => { if ($('sports').open && !document.querySelector('#log[open], #reveal[open]')) renderSports(); };
-
-function sportBar(box, level, fresh) {
-  box.replaceChildren(el('div', { className: 'stages six' }, ...Array.from({ length: Sports.TOP }, (_, i) => {
-    const cell = el('i', { className: `${i < level ? 'on' : ''}${i + 1 === fresh ? ' new' : ''}` });
-    cell.style.setProperty('--c', ['#d39a5e', '#6ba4ff', '#f2564f', '#93f5ff'][Math.floor(i / 6)]);
-    return cell;
-  })));
-}
-const pips = (n) => { const box = el('span', { className: 'pips' }); for (let i = 0; i < 3; i++) box.append(el('i', { className: i < n ? 'on' : '' })); return box; };
-function renderSports() {
-  const all = Sports.allSports(store.events, store.today()), w = week(), { unit } = choices(), cold = lungsNow().frozen;
-  stopSport();
-  CHARACTERS.forEach((about, i) => {
-    const s = all[about.id], p = panels[i], look = lookOf(s), left = Sports.REST - s.quiet;
-    fit(p.canvas, W, H, ...artRoom(about.tank ? 500 : 440));
-    p.canvas.setAttribute('aria-label', s.level ? `${about.name}, level ${s.level}: ${stageName(about, s.level)}` : `${about.name}, not started`);
-    p.title.textContent = s.level ? `Level ${s.level}: ${stageName(about, s.level)}` : about.name;
-    sportBar(p.bar, s.level);
-    p.text.textContent = s.level ? about.steps[s.level - 1] : s.sessions ? 'It has gone back to sleep. One session wakes it up.' : about.first;
-    p.week.textContent = w < 1 ? `Week 1 starts ${day(Log.WEEK_ONE)}.`
-      : s.trained ? (s.level >= Sports.TOP ? 'Trained this week, and at its best.' : 'Trained this week. The next level opens on Monday.')
-      : !s.level ? 'One session a week moves it up a level.'
-      : s.quiet > Sports.REST ? `${count(s.quiet, 'quiet week')}, so it slipped a level. One session wakes it up.`
-      : cold ? 'Frozen: quiet weeks will not cost a level.'
-      : s.quiet ? `${count(s.quiet, 'quiet week')}: ${about.id === 'running' || about.id === 'cycling' ? 'rust' : 'dust'} is settling. ${left ? `It keeps its level for ${count(left, 'more week')}.` : 'After this week it starts to slip.'}`
-      : s.level >= Sports.TOP ? 'Fully evolved. Train now and then to keep it that way.'
-      : 'One session this week moves it up a level.';
-    const next = (sizes, size, now, word) => (size < 3 ? `${now} of ${word(sizes[size])}` : 'Full size');
-    p.extras.replaceChildren(...(about.tank ? [
-      el('p', {}, el('span', { textContent: `${about.tank.name}: ${next(about.tank.sizes, s.tank, Math.floor(Sports.fromKm(s.km, unit)), (n) => `${Math.round(Sports.fromKm(n, unit))} ${unit}`)}` }), pips(s.tank)),
-      el('p', {}, el('span', { textContent: `${about.parts.name}: ${next(about.parts.sizes, s.parts, s.special, (n) => `${n} ${about.parts.kind} sessions`)}` }), pips(s.parts)),
-    ] : []));
-    p.jump.hidden = !store.testing; p.range.value = s.level; p.out.textContent = s.level;
-    show(p.canvas, drawSport(about.id, s.level, look));
-    p.play = () => (s.level ? cycle(p.canvas, 24, (t) => drawSport(about.id, s.level, look, t), 9) : () => {});
-  });
-  wakeSport();
-}
-// Only the sport on screen moves. Swiping just hands the movement over.
-function wakeSport() {
-  const w = week();
-  stopSport(); stopSport = panels[shown].play();
-  panels.forEach((p, i) => p.dot.setAttribute('aria-pressed', i === shown));
-  $('sports-title').textContent = CHARACTERS[shown].name; goalsArea.button($('sports-goals'), CHARACTERS[shown].id);
-  $('sports-log').textContent = w < 1 ? `Starts ${day(Log.WEEK_ONE)}` : ACTION[CHARACTERS[shown].id];
-  $('sports-log').disabled = w < 1;
-}
-$('sports-log').onclick = () => openLog([], null, CHARACTERS[shown].id);
+const sportsArea = sportsScreen({ $, el, store, change, whenClosed, count, day, choices, artRoom, frozen: () => lungsNow().frozen, openLog: (...of) => openLog(...of), goalsButton: (...of) => goalsArea.button(...of) }), { lookOf } = sportsArea;
 
 // ---- gut ------------------------------------------------------------------------------
 
-let stopGut = () => {}, close = false, falling = false, gutDay = null; // close: looking through the microscope. gutDay: a day picked by hand, otherwise today
-let gutArt = null;
-const loadGut = () => (gutArt ??= Promise.all([import('../art/gut.js'), import('../art/gut-street.js'), import('../art/gut-guests.js')]).then(([whole, street, guests]) => ({ whole, street, ...guests })));
-const GUT_PART = [10, 0, 320, 360]; // from one side of the large intestine to the other
-const GLOW = 30, gutNow = () => Gut.gut(store.events, store.today());
-const visitors = (art, points) => points.map((p) => art.kindOf(p.tag));
-const gutName = (step) => (!step ? 'Sick and inflamed' : step <= Gut.HEAL ? `Healing ${step} of ${Gut.HEAL}` : `City ${step - Gut.HEAL} of ${Gut.TOP - Gut.HEAL}`);
-blit($('gut-logo'), drawTableGut());
-function renderGutButton() {
-  const g = gutNow(), b = $('open-gut');
-  b.style.setProperty('--part', `${Math.min(100, (g.points.length / Gut.GOAL) * 100)}%`);
-  b.setAttribute('aria-label', `Gut: ${gutName(g.step)}, ${g.points.length} of ${Gut.GOAL} points this week`);
-}
-function gutBar(box, step, fresh) {
-  box.replaceChildren(...[0, Gut.HEAL].map((base) => el('div', {}, ...Array.from({ length: 24 }, (_, i) => {
-    const n = base + i + 1, cell = el('i', { className: `${n <= step ? 'on' : ''}${n === fresh ? ' new' : ''}` });
-    cell.style.setProperty('--c', gutColor(n));
-    return cell;
-  }))));
-}
-$('open-gut').onclick = () => { close = false; gutDay = null; $('gut').showModal(); $('gut').querySelector('.scroll').scrollTop = 0; renderGut(); };
-whenClosed('gut', () => { stopGut(); stopGut = () => {}; });
-const gutDate = () => (gutDay && gutDay <= store.today() ? gutDay : store.today());
-// The last point can be tagged or taken back on the day it was entered.
-const freshPoint = () => { const p = Gut.lastPoint(store.events); return p && (p.date === store.today() || Log.localDate(new Date(p.at)) === Log.localDate()) ? p : null; };
-
-async function gutPicture() {
-  const canvas = $('gut-art'), art = await loadGut();
-  if (!$('gut').open || falling) return;
-  const g = gutNow(), kinds = visitors(art, g.points);
-  stopGut(); fitPart(canvas, art.whole, GUT_PART);
-  canvas.setAttribute('aria-label', close ? `The gut through a microscope at step ${g.step}` : `The gut at step ${g.step}: ${g.step ? STEP_TEXT[g.step - 1] : gutName(0)}`);
-  stopGut = cycle(canvas, 24, (t) => (close ? art.street.draw(g.step, { t, guests: kinds }) : art.drawGuests(art.whole.draw(g.step, { t }), kinds, t)), 9, GLOW);
-}
-function renderGut() {
-  const g = gutNow(), w = week(), date = gutDate(), its = Log.weekOf(date), mine = Gut.pointsIn(store.events, its).length, left = Gut.GOAL - mine, now = its === w, last = freshPoint();
-  gutPicture();
-  $('gut-lens').textContent = close ? 'Zoom out' : 'Microscope';
-  $('gut-step').textContent = gutName(g.step);
-  gutBar($('gut-bar'), g.step);
-  $('gut-text').textContent = g.step ? STEP_TEXT[g.step - 1] : 'Three points in a week start the healing.';
-  $('gut-note').textContent = w < 1 ? `Week 1 starts ${day(Log.WEEK_ONE)}.`
-    : g.step >= Gut.TOP ? 'The city is finished. New points still bring in new microbes.'
-    : g.reached ? 'This week\'s step is done. More points bring more microbes, and the next step opens on Monday.'
-    : g.points.length ? `${count(Gut.GOAL - g.points.length, 'more point')} this week for the next step. The new microbes float in the stomach.`
-    : 'One point each time you eat fiber, probiotics, fermented food or something you have never tried.';
-  const field = $('gut-date'); field.min = Log.WEEK_ONE; field.max = store.today(); field.value = date;
-  $('gut-pips').replaceChildren(...Array.from({ length: Math.max(Gut.GOAL, Math.min(8, mine)) }, (_, i) => el('i', { className: i < mine ? 'on' : '' })));
-  $('gut-count').textContent = left > 0 ? `${mine} of ${Gut.GOAL} ${now ? 'this week' : 'that week'}` : `${mine} ${now ? 'this week' : 'that week'}`;
-  $('gut-undo').hidden = !last; if (last) $('gut-undo').setAttribute('aria-label', `Undo the last point, ${longDay(last.date)}`);
-  $('gut-tags').hidden = !last;
-  if (last) $('gut-tags').replaceChildren(...Gut.TAGS.map((tag) => { const box = el('input', { type: 'checkbox', checked: last.tag === tag }); box.onchange = () => change(Gut.tagPoint(store.events, last.id, box.checked ? tag : null)); return el('label', {}, box, TAG_NAMES[tag]); }));
-  $('gut-add').textContent = w < 1 ? `Starts ${day(Log.WEEK_ONE)}` : date === store.today() ? '+1 point' : `+1 point for ${day(date)}`;
-  $('gut-add').disabled = w < 1;
-  $('open-points').hidden = !Gut.lastPoint(store.events);
-  $('gut-jump').hidden = !store.testing; $('gut-jump-range').value = g.step; $('gut-jump-value').textContent = g.step;
-}
-$('gut-date').onchange = (e) => { const d = e.target.value; gutDay = Log.isDate(d) && d >= Log.WEEK_ONE && d < store.today() ? d : null; renderGut(); };
-$('gut-undo').onclick = () => { const p = freshPoint(); if (p) change(Gut.deletePoint(store.events, p.id)); };
-$('gut-jump-range').addEventListener('input', (e) => { $('gut-jump-value').textContent = e.target.value; });
-$('gut-jump-range').addEventListener('change', (e) => change(Gut.jumpGut(store.events, Number(e.target.value), store.today())));
-
-let land = () => {}; // puts a microbe that is still falling straight into the lake, so quick taps all count
-$('gut-add').onclick = async () => {
-  if (falling) { land(); await new Promise((done) => setTimeout(done)); if (falling) return; }
-  const before = store.events, date = gutDate(), after = Gut.addPoint(before, date), result = Gut.compareGut(before, after, store.today());
-  falling = true;
-  if (!change(after)) { falling = false; return; }
-  try {
-    const art = await loadGut();
-    await arrive(art, result.from, Log.weekOf(date) === week());
-    falling = false;
-    if (result.earned && $('gut').open) await revealGut(art, result);
-  } finally { falling = false; }
-  gutPicture();
-};
-// The new microbe comes down the throat and lands in the stomach.
-function arrive(art, step, visible) {
-  if (!visible || close || calm() || !$('gut').open) return Promise.resolve();
-  $('gut').querySelector('.scroll').scrollTo({ top: 0, behavior: 'smooth' });
-  const kinds = visitors(art, gutNow().points); stopGut();
-  return new Promise((done) => {
-    const end = () => { stopGut(); land = () => {}; done(); };
-    land = end;
-    stopGut = loop((_, sec) => { const p = Math.min(1, sec / 1.1), t = (sec / 2.7) % 1; if ($('gut').open) show($('gut-art'), art.drawGuests(art.whole.draw(step, { t }), kinds, t, p), GLOW); if (p < 1 && $('gut').open) return true; end(); return false; }, 14);
-  });
-}
-async function revealGut(art, { from, to }) {
-  const box = $('reveal'), next = $('reveal-next'), canvas = $('reveal-art'), big = to === Gut.HEAL || to === Gut.TOP || to === Gut.HEAL + 5, [head, rest] = STEP_TEXT[to - 1].split(': ');
-  stopGut(); stopReveal(); box.showModal();
-  $('reveal-who').textContent = 'Gut'; $('reveal-title').textContent = rest ? head : gutName(to); $('reveal-text').textContent = rest ? rest[0].toUpperCase() + rest.slice(1) : STEP_TEXT[to - 1];
-  box.classList.toggle('big-moment', big); box.classList.add('wait'); gutBar($('reveal-bar'), from); fitWide(canvas, art.whole, 360); next.textContent = 'Done';
-  const kind = to <= 8 ? 'cool' : to <= 16 ? 'knit' : to <= 24 ? 'color' : to <= 33 ? 'gold' : 'power', a = art.whole.draw(from), b = art.whole.draw(to);
-  stopReveal = playUpgrade(canvas, { mirror: false, reach: GLOW, slow: true, draw: (step) => art.whole.draw(step, { t: 0 }), focus: () => ({ kind, points: changes(a, b, 24) }) }, {
-    from, to, big, onDone: () => { box.classList.remove('wait'); gutBar($('reveal-bar'), to, to); }, rest: () => { stopReveal = cycle(canvas, 24, (t) => art.whole.draw(to, { t }), 9, GLOW); },
-  });
-  await new Promise((resolve) => { next.onclick = resolve; box.oncancel = resolve; });
-  stopReveal(); if (box.open) box.close();
-}
-// The microscope: the lens opens over the gut, and closes the same way.
-$('gut-lens').onclick = async () => {
-  land();
-  const art = await loadGut(), g = gutNow(), kinds = visitors(art, g.points), whole = glowing(art.drawGuests(art.whole.draw(g.step, { t: 0 }), kinds, 0), GLOW), street = glowing(art.street.draw(g.step, { t: 0, guests: kinds }), GLOW), into = !close;
-  close = into; stopGut(); $('gut-lens').textContent = into ? 'Zoom out' : 'Microscope';
-  if (calm()) return renderGut();
-  stopGut = loop((_, sec) => { const p = Math.min(1, sec / 1.1); blit($('gut-art'), art.street.zoom(whole, street, into ? p : 1 - p)); if (p < 1) return true; renderGut(); return false; }, 24);
-};
-
-$('open-points').onclick = () => { renderPoints(); $('points').showModal(); $('point-weeks').scrollTop = 0; };
-function renderPoints() {
-  const all = Gut.points(store.events), weeks = [...new Set(all.map((p) => Log.weekOf(p.date)))];
-  $('point-weeks').replaceChildren(...(all.length ? weeks.map((w) => el('section', { className: 'week-group' }, el('h3', {}, `Week ${w}`, el('span', { textContent: range(w) })), ...all.filter((p) => Log.weekOf(p.date) === w).map((p) => {
-    const b = el('button', { type: 'button', className: 'entry' }, el('span', { textContent: longDay(p.date) }), ...(p.tag ? [el('small', { textContent: TAG_NAMES[p.tag] })] : []), el('b', { textContent: 'Remove' }));
-    b.onclick = async () => { if (await ask({ title: 'Remove this point?', text: `${longDay(p.date)}${p.tag ? `, ${TAG_NAMES[p.tag].toLowerCase()}` : ''}. If it earned a step, that step goes away too.`, yes: 'Remove', no: 'Keep it' })) change(Gut.deletePoint(store.events, p.id)); };
-    return b;
-  }))) : [el('p', { textContent: 'No points yet. Every point you add shows up here.' })]));
-}
+const gutArea = gutScreen({ $, el, store, change, ask, whenClosed, count, day, range, longDay });
 
 // ---- brain ----------------------------------------------------------------------------
 
@@ -672,7 +485,7 @@ const goalsArea = goalsScreen({ $, el, store, count, day, whenClosed, loadGut, l
 const checkinArea = checkinScreen({ $, el, store, change, range, async celebrate(before, after, parts, w) {
   const result = Gut.compareGut(before, after, store.today()), slept = compareBrain(before, after), brainMoved = slept.from !== slept.to;
   if (parts.length && !(await reveal(Body.compare(before, after, parts, w), w === week(), null, null, result.earned || brainMoved))) return;
-  if (result.earned) await revealGut(await loadGut(), result);
+  if (result.earned) await gutArea.reveal(result);
   if (brainMoved) await brainArea.reveal(before, after);
 } });
 
@@ -680,7 +493,7 @@ const checkinArea = checkinScreen({ $, el, store, change, range, async celebrate
 
 let editing = null; // the session being changed, or null while logging a new one
 function openLog(picked = [], session = null, sport = session?.sport) {
-  stopLungs(); stopSport();
+  stopLungs(); sportsArea.stop();
   editing = session;
   const day = $('log-date');
   day.min = Log.WEEK_ONE; day.max = store.today(); day.value = session?.date ?? store.today();
@@ -792,7 +605,7 @@ async function reveal(results, thisWeek = true, cardio = null, sport = null, mor
   const grew = sport ? ['tank', 'parts'].filter((k) => sport.to[k] > sport.from[k]).map((k) => ({ name: sport.about[k].name, size: sport.to[k] })) : [];
   if (sport && (sport.to.level > sport.from.level || grew.length)) shows.push({ sport });
   if (cardio) shows.push({ cardio, earned: cardio.earned });
-  stopLungs(); stopSport();
+  stopLungs(); sportsArea.stop();
   const box = $('reveal'), next = $('reveal-next'), skip = $('reveal-skip'); let finished = true;
   box.showModal();
   for (const [i, s] of shows.entries()) {
@@ -804,10 +617,10 @@ async function reveal(results, thisWeek = true, cardio = null, sport = null, mor
       $('reveal-title').textContent = !up ? `${grew[0].name} grows` : big ? stage : `Level ${to.level} of ${Sports.TOP}`;
       $('reveal-text').textContent = [up ? `${about.steps[to.level - 1]}.` : '', sizes].filter(Boolean).join(' ');
       box.classList.toggle('big-moment', big); box.classList.add('wait');
-      sportBar($('reveal-bar'), from.level);
+      sportsArea.bar($('reveal-bar'), from.level);
       fit($('reveal-art'), W, H, ...artRoom(360));
       next.textContent = i < shows.length - 1 || more ? 'Next' : 'Done';
-      stopReveal = playUpgrade($('reveal-art'), sportChange(about.id, from, to), { from: 0, to: 1, big, onDone: () => { box.classList.remove('wait'); sportBar($('reveal-bar'), to.level, up ? to.level : 0); } });
+      stopReveal = playUpgrade($('reveal-art'), sportChange(about.id, from, to), { from: 0, to: 1, big, onDone: () => { box.classList.remove('wait'); sportsArea.bar($('reveal-bar'), to.level, up ? to.level : 0); } });
       if (!await new Promise((resolve) => { next.onclick = () => resolve(true); box.oncancel = () => resolve(false); })) { finished = false; break; }
       continue;
     }
@@ -844,7 +657,7 @@ async function reveal(results, thisWeek = true, cardio = null, sport = null, mor
   stopReveal();
   skip.hidden = true;
   box.close();
-  resumeLungs(); resumeSports();
+  resumeLungs(); sportsArea.resume();
   return finished;
 }
 
@@ -966,7 +779,7 @@ if ('serviceWorker' in navigator) {
 
 render();
 setTimeout(loadArt, 1000); // the section pictures come in quietly. One that is opened earlier jumps the line
-loadGut().catch((e) => { gutArt = null; console.error('Could not load the gut pictures', e); });
+loadGut().catch((e) => console.error('Could not load the gut pictures', e));
 loadBrain().catch((e) => console.error('Could not load the brain pictures', e));
 loadLiver().catch((e) => console.error('Could not load the liver pictures', e));
 if (store.split) { // said once, right after the update that split the sections
