@@ -21,7 +21,7 @@ function one(grades, semester = 1) { // one course with these results
 
 test('every finished region changes the brain clearly, and the last one the most', () => {
   let last = Art.draw(look(0)); const steps = [];
-  for (let n = 1; n <= 8; n++) { const pic = Art.draw(look(n)); steps.push(changed(pic, last, 90)); last = pic; }
+  for (let n = 1; n <= 8; n++) { const pic = Art.draw(look(n)); if (n === 8) last = Art.draw(look(7), { sharp: true }); steps.push(changed(pic, last, 90) / (pic.k ?? 1) ** 2); last = pic; }
   steps.forEach((n, i) => assert.ok(n > 1500, `${REGIONS[i].name} only changes ${n} pixels`)); assert.equal(Math.max(...steps), steps[7]);
 });
 
@@ -45,7 +45,7 @@ test('pass has its own look and is brighter than an average grade', () => {
 });
 
 test('the size is right and the same picture always comes out', () => {
-  for (const n of [0, 3, 8]) { const a = Art.draw(look(n), { t: 0.4, focus: 2 }); assert.deepEqual([a.w, a.h], [Art.W, Art.H]); Art.draw(look(5)); assert.equal(changed(a, Art.draw(look(n), { t: 0.4, focus: 2 })), 0); }
+  for (const n of [0, 3, 8]) { const a = Art.draw(look(n), { t: 0.4, focus: 2 }); const k = n === 8 ? 2 : 1; assert.deepEqual([a.w, a.h], [Art.W * k, Art.H * k]); Art.draw(look(5)); assert.equal(changed(a, Art.draw(look(n), { t: 0.4, focus: 2 })), 0); }
 });
 
 test('everything loops without a jump and never flashes', () => {
@@ -77,4 +77,16 @@ test('finished regions send light down the body, and nothing else changes it', (
   const running = (list) => changed(drawNerves(body(), 1, list), drawNerves(body(), 1, list, { moving: false }), 60), few = running([1]), many = running([1, 2, 3, 4, 5, 6, 7, 8]); assert.ok(few > 15 && many > few * 3, `${few}, ${many}`);
   assert.equal(changed(drawNerves(body(), 1, [1, 2], { moving: false }), drawNerves(body(), 9, [1, 2], { moving: false })), 0); // Reduce Motion: it stands still
   assert.equal(changed(wave(body(), -0.2), plain), 0); assert.ok(changed(wave(body(), 0.5), plain) > 500); assert.equal(changed(wave(body(), 1.2), plain), 0);
+});
+
+test('the finished brain is twice as sharp, and the currents spread out to it step by step', () => {
+  const list = look(8), at = (p) => Art.draw(list.map((s) => (s.semester === 8 ? { ...s, lit: p } : s)), { sharp: true }), done = Art.draw(list), pics = [0, 0.3, 0.6, 1].map(at), left = pics.map((c) => changed(c, done));
+  for (const c of pics) assert.deepEqual([c.w, c.h, c.k], [Art.W * 2, Art.H * 2, 2]);
+  assert.ok(left[0] > left[1] && left[1] > left[2] && left[2] > 0 && left[3] === 0, `${left}`);
+  assert.ok(Art.farther(done, [60, 100], 0.5).w === done.w);
+});
+
+test('the wave of light stays on the body and leaves the room behind it alone', () => {
+  const plain = drawBody('front', () => stepColors(24)), lit = wave(drawBody('front', () => stepColors(24)), 0.5);
+  assert.ok(changed(lit, plain) > 300); plain.data.forEach((v, i) => { if (v < 0) assert.equal(lit.data[i], v); });
 });

@@ -1,9 +1,10 @@
-// What finished regions do: each one has its own show. Also the lightning between them, the streams down the spine, and the galaxy.
+// What finished regions do: each one has its own show. Also the lightning between them, and the streams down the spine.
+// What all eight look like together is in brain-storm.js.
 import { Mask, depth, mix, noise, hex, limb, ellipse } from './pixel.js';
 import { TAU, clamp, glow, soft, turn, ball, fine } from './gut-kit.js';
 import { lerp } from './tissue.js';
 import { W, H, cortex, cerebellum, stem, lobe } from './brain-shape.js';
-import { groove, cavity } from './brain-tissue.js';
+import { groove } from './brain-tissue.js';
 import { along, bow, point, star } from './brain-cells.js';
 
 const WHITE = hex('#ffffff');
@@ -28,7 +29,7 @@ const WEB = [[202, 50], [234, 58], [200, 84], [226, 88], [246, 86], [212, 112], 
 const LINKS = WEB.flatMap((a, i) => WEB.map((b, j) => [i, j, Math.hypot(a[0] - b[0], a[1] - b[1])]).filter(([, j, d]) => j > i && d < 38));
 // Choices: a tree that splits again and again. best marks the path that shines.
 const CHOICES = (() => { const out = []; const go = (x, y, a, len, level, best) => { const x2 = x - Math.cos(a) * len, y2 = y + Math.sin(a) * len; out.push({ pts: bow([x, y], [x2, y2], level % 2 ? 0.12 : -0.12, 8), level, best }); if (level < 3) { const pick = noise(level, 4, 90) < 0.5 ? 1 : -1; for (const s of [-1, 1]) go(x2, y2, a + s * (0.62 - level * 0.1), len * 0.76, level + 1, best && s === pick); } }; go(140, 108, 0.05, 28, 0, true); return out; })();
-const TREE = (() => { const out = []; const go = (x, y, a, len, level) => { const x2 = x + Math.cos(a) * len, y2 = y + Math.sin(a) * len * 0.8; out.push({ pts: bow([x, y], [x2, y2], 0.06, 6), level }); if (level < 4) for (const s of level < 2 ? [-1, 0, 1] : [-1, 1]) go(x2, y2, a + s * (0.62 - level * 0.08), len * 0.66, level + 1); }; go(212, 222, 0, 22, 0); return out; })(); // the tree of life, as doctors call it
+export const TREE = (() => { const out = []; const go = (x, y, a, len, level) => { const x2 = x + Math.cos(a) * len, y2 = y + Math.sin(a) * len * 0.8; out.push({ pts: bow([x, y], [x2, y2], 0.06, 6), level }); if (level < 4) for (const s of level < 2 ? [-1, 0, 1] : [-1, 1]) go(x2, y2, a + s * (0.62 - level * 0.08), len * 0.66, level + 1); }; go(212, 222, 0, 22, 0); return out; })(); // the tree of life, as doctors call it
 
 export const effects = [
   function hippocampus(p, t, k, color, power) { // rows of cells that light up one after another
@@ -89,28 +90,3 @@ export function streams(p, t, list) {
   });
 }
 export const strand = (y) => (y < 232 ? lerp(196, 202, (y - 204) / 28) : y < 290 ? lerp(202, 212, (y - 232) / 58) : lerp(212, 218, (y - 290) / 70));
-
-// ---- the galaxy --------------------------------------------------------------------------------------
-
-const CORE = [166, 117], ARMS = 2, STARS = 150, HEAT = ['#fffdf2', '#ffe9a0', '#ffb347', '#ff4f9a', '#c43cff', '#6a4cff', '#2a8cff', '#25d8f0'].map(hex), SUNS = ['#ffffff', '#bfe4ff', '#ffe9b0', '#ffc4e8', '#c8b8ff', '#aaffe8'].map(hex);
-const TURNS = 5.6, REACH = 146, FLAT = 0.72, arm = (u, n) => { const a = u * TURNS + (n / ARMS) * TAU + 0.9, r = 9 + u * REACH; return [CORE[0] + Math.cos(a) * r, CORE[1] + Math.sin(a) * r * FLAT]; };
-const away = depth(cortex.or(cerebellum).or(stem).map((i) => !(cortex.d[i] || cerebellum.d[i] || stem.d[i])), 16);
-export const galaxy = {
-  still(c, k) { // the tissue becomes deep space with glowing clouds. The folds stay visible as fine lines of light
-    away.forEach((d, i) => { if (d > 0 && d < 15 && cavity.d[i]) c.data[i] = mix(c.data[i], hex('#3a9cff'), clamp(Math.floor(k * (1 - d / 15) ** 1.4 * 6 + ((i + Math.floor(i / W)) % 2 ? 0.25 : -0.25)) / 6) * 0.62); }); // light on the inside of the skull
-    cortex.each((x, y) => {
-      const i = y * W + x, dx = x - CORE[0], dy = (y - CORE[1]) / FLAT, r = Math.hypot(dx, dy); if (r > k * 190) return;
-      const swirl = Math.cos(ARMS * (Math.atan2(dy, dx) - 0.9 - ((r - 9) / REACH) * TURNS)), n = soft(x + 60, y, 18, 81) * 0.6 + soft(x, y + 90, 7, 82) * 0.4, dither = (x + y) % 2 ? 0.05 : -0.05;
-      const v = clamp((swirl * 0.5 + 0.5) ** 1.6 * 1.25 + (n - 0.5) * 1.1 - r / 600 + clamp(1 - r / 58) * 0.9), q = clamp(Math.floor((v + dither) * 9) / 8), heat = r / 150 + (n - 0.5) * 0.35;
-      const at = clamp(heat) * (HEAT.length - 1), a = Math.min(HEAT.length - 2, Math.floor(at)), cloud = mix(HEAT[a], HEAT[a + 1], at - a);
-      let out = mix(mix(hex('#07031a'), c.data[i], 0.55), mix(cloud, hex('#0a0428'), 0.55), clamp(q * 2)); if (q > 0.35) out = mix(out, cloud, clamp((q - 0.35) * 1.9)); if (q > 0.86) out = mix(out, WHITE, 0.35);
-      c.data[i] = mix(out, c.data[i], clamp((groove[i] - 0.25) * 2) * (0.75 - 0.45 * q));
-    });
-  },
-  run(p, t, k) {
-    const beat = Math.sin(t * TAU); glow(p, ...CORE, 40 + beat * 3, hex('#ffe08a'), 0.55 * k); glow(p, ...CORE, 22 + beat * 2, WHITE, 0.95 * k);
-    for (const [a, far] of [[0, 62], [Math.PI / 2, 40]]) for (let d = -far; d <= far; d++) { const v = (1 - Math.abs(d) / far) ** 1.6 * k; p(CORE[0] + Math.cos(a) * d, CORE[1] + Math.sin(a) * d, WHITE, v); } // the center shines
-    for (let n = 0; n < ARMS; n++) for (let m = 0; m < STARS; m++) { const u = (m + t) / STARS; if (u > k) continue; const [x, y] = arm(u, n), o = (noise(m, n, 86) + noise(m, n, 87) - 1) * (5 + u * 13), a = noise(m, n, 88) * TAU, big = noise(m, n, 89), sun = SUNS[Math.floor(noise(m, n, 85) * SUNS.length)], tw = 0.72 + 0.28 * Math.sin(t * TAU + a), edge = clamp(u * 12) * clamp((1 - u) * 8), X = x + Math.cos(a) * o, Y = y + Math.sin(a) * o; if (big > 0.9) { glow(p, X, Y, 7, sun, 0.8 * tw * edge); star(p, X, Y, 4, tw * edge); } else if (big > 0.55) { p(X, Y, WHITE, tw * edge); for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) p(X + i, Y + j, sun, 0.5 * tw * edge); } else p(X, Y, sun, tw * edge); }
-    for (let m = 0; m < 150; m++) { const x = 34 + noise(m, 1, 91) * 262, y = 28 + noise(m, 2, 91) * 224; p(x, y, SUNS[m % 6], (0.35 + 0.4 * Math.sin(t * TAU + m)) * k); }
-  },
-};

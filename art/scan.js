@@ -29,7 +29,7 @@ function lightAround(body, reach) {
 // Puts a picture on the near-black film with soft light spilling out around it. Small loose dots do not glow.
 export function glowing(pic, reach = 17) {
   if (!reach) return pic; // pictures that bring their own background
-  const { w, h } = pic, out = new Canvas(w, h), light = lightAround(new Mask(w, h).map((i) => pic.data[i] >= 0 && pic.data[i] !== FILM).shrink(1).grow(1), reach);
+  const { w, h } = pic, out = new Canvas(w, h), light = lightAround(new Mask(w, h).map((i) => pic.data[i] >= 0 && pic.data[i] !== FILM).shrink(1).grow(1), reach * (pic.k ?? 1)); out.k = pic.k; // k: how many times sharper than the other pictures
   for (let i = 0; i < out.data.length; i++) out.data[i] = pic.data[i] >= 0 && pic.data[i] !== FILM ? pic.data[i] : light[i];
   return out;
 }

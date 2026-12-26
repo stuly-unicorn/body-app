@@ -7,7 +7,7 @@ export const REGIONS = [
   { name: 'Motor cortex and cerebellum', means: 'Hands-on skills', color: '#ff9b3d', lit: 'Signals race down to the spine, and a tree of light grows in the cerebellum.' },
   { name: 'Limbic system', means: 'Empathy and staying calm', color: '#ff5f6d', lit: 'A warm ring glows in the middle, with a slow and steady pulse.' },
   { name: 'Frontal lobe', means: 'Clinical decisions', color: '#6f9bff', lit: 'Every choice becomes a branch of light, and the best path shines.' },
-  { name: 'Whole-brain network', means: 'Everything fires together', color: '#fff0b0', lit: 'Lightning joins every region, and the brain opens up into a galaxy.' },
+  { name: 'Whole-brain network', means: 'Everything fires together', color: '#fff0b0', lit: 'Electric currents race through every fold and join all eight regions.' },
 ];
 export const semesterName = (n) => `Year ${Math.ceil(n / 2)}, semester ${n % 2 ? 1 : 2}`;
 export const KIND_NAMES = { percent: 'Percent', letter: 'Letter', number: 'Number', pass: 'Pass' };

@@ -32,6 +32,6 @@ export function drawNerves(c, seconds, finished, { moving = true, fine = 1 } = {
 // The day the brain is complete: one wave of light runs down and lights up every section. p runs 0 to 1.
 export function wave(c, p, fine = 1) {
   const line = p * (c.h / fine + 70) - 10;
-  for (let y = 0; y < c.h; y++) { const back = line - y / fine; if (back < 0 || back > 60) continue; const k = back < 5 ? back / 5 : (1 - (back - 5) / 55) ** 1.4, color = HUES[Math.floor(((y / c.h) * 1.4 + p) * 8) % 8]; for (let x = 0; x < c.w; x++) { const i = y * c.w + x, v = c.data[i], light = (v >> 16) + ((v >> 8) & 255) + (v & 255); if (light > 90) c.data[i] = mix(v, mix(color, WHITE, 0.5), k * 0.8 * Math.min(1, light / 260)); } }
+  for (let y = 0; y < c.h; y++) { const back = line - y / fine; if (back < 0 || back > 60) continue; const k = back < 5 ? back / 5 : (1 - (back - 5) / 55) ** 1.4, color = HUES[Math.floor(((y / c.h) * 1.4 + p) * 8) % 8]; for (let x = 0; x < c.w; x++) { const i = y * c.w + x, v = c.data[i]; if (v < 0) continue; const light = (v >> 16) + ((v >> 8) & 255) + (v & 255); if (light > 90) c.data[i] = mix(v, mix(color, WHITE, 0.5), k * 0.8 * Math.min(1, light / 260)); } }
   return c;
 }

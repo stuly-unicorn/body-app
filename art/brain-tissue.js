@@ -19,6 +19,7 @@ const fold = (() => { // the height of the folds, smooth between the saved cells
   cortex.each((X, Y) => { const a = (X + 0.5 - x - 1) / 2, b = (Y + 0.5 - y - 1) / 2, i = Math.floor(a), j = Math.floor(b), p = a - i, q = b - j; let s = 0, n = 0; for (const [u, v, k] of [[i, j, (1 - p) * (1 - q)], [i + 1, j, p * (1 - q)], [i, j + 1, (1 - p) * q], [i + 1, j + 1, p * q]]) { const g = at(u, v); if (g >= 0) { s += g * k; n += k; } } out[Y * W + X] = n ? s / n : 0.5; });
   return out;
 })();
+export const foldAt = (x, y) => { const a = clamp(x, 0, W - 1.01), b = clamp(y, 0, H - 1.01), i = Math.floor(a), j = Math.floor(b), p = a - i, q = b - j, n = j * W + i; return lerp(lerp(fold[n], fold[n + 1], p), lerp(fold[n + W], fold[n + W + 1], p), q); }; // between the pixels too
 export const groove = new Float32Array(W * H); // 1 at the bottom of a groove, 0 on top of a fold
 cortex.each((x, y) => { groove[y * W + x] = clamp(1 - fold[y * W + x] / 0.42) ** 1.3; });
 
@@ -43,28 +44,28 @@ const step = (colors, v, x, y) => colors[clamp(Math.floor(v * (colors.length - 1
 
 // ---- the skull ----------------------------------------------------------------------
 
-let head = null;
-export let cavity = null; // the room for the brain inside the skull
-export function skull() {
-  if (head) return head;
-  const c = new Canvas(W, H), m = (points) => blob(W, H, points), bar = (a, b, r1, r2) => limb(W, H, a, b, r1, r2);
+// size: 1, or 2 for the finished brain, which is twice as sharp. Returns the picture and the room for the brain inside it.
+const heads = {};
+export const skull = (size = 1) => (heads[size] ??= makeSkull(size));
+function makeSkull(S) {
+  const w = W * S, h = H * S, big = ([x, y]) => [x * S, y * S], grain = (x, y, n, seed) => soft(x / S, y / S, n, seed) + (S > 1 ? (soft(x, y, 5, seed + 1) - 0.5) * 0.5 : 0);
+  const c = new Canvas(w, h), m = (points) => blob(w, h, points.map(big)), bar = (a, b, r1, r2) => limb(w, h, big(a), big(b), r1 * S, r2 * S);
   const outer = m([[17, 160], [14, 132], [18, 98], [35, 62], [64, 35], [104, 18], [154, 11], [206, 14], [250, 30], [286, 60], [308, 98], [317, 140], [313, 182], [301, 216], [284, 244], [262, 262], [238, 268], [216, 262], [196, 252], [182, 262], [174, 250], [166, 238], [140, 236], [108, 234], [84, 226], [70, 214], [60, 178], [36, 172]]);
   const hollow = m([[27, 150], [25, 130], [29, 102], [44, 71], [71, 46], [108, 29], [154, 22], [204, 25], [244, 40], [276, 67], [296, 102], [304, 140], [301, 178], [292, 210], [277, 236], [256, 252], [232, 256], [205, 246], [184, 236], [150, 229], [110, 224], [84, 212], [72, 190], [62, 176], [42, 166]]);
   const face = m([[17, 158], [10, 178], [5, 196], [13, 204], [18, 222], [15, 240], [20, 262], [50, 268], [86, 266], [100, 250], [118, 238], [104, 220], [78, 212], [62, 176], [36, 168]]), jaw = m([[164, 236], [174, 240], [172, 262], [164, 292], [148, 312], [112, 326], [70, 338], [36, 338], [24, 324], [27, 300], [52, 298], [92, 294], [124, 284], [142, 266], [150, 244]]);
-  const orbit = blob(W, H, [[28, 184], [38, 176], [54, 178], [64, 190], [60, 206], [46, 212], [32, 206], [25, 196]]), nose = m([[10, 206], [18, 212], [30, 230], [26, 240], [16, 236]]), arch = bar([72, 218], [116, 228], 5, 4).or(bar([116, 228], [162, 232], 4, 4));
-  const bone = (mask, bias = 0, round = 9) => { const d = depth(mask, round); mask.each((x, y) => { const i = y * W + x, e = 1 - Math.min(1, d[i] / round), v = 0.2 + e ** 1.6 * 0.42 + (x < 160 ? 0.05 : 0) + (soft(x, y, 11, 31) - 0.5) * 0.12 + bias; c.data[i] = step(BONE, clamp(v), x, y); }); mask.edge().each((x, y) => { if (d[y * W + x]) c.data[y * W + x] = BONE[8]; }); };
+  const orbit = m([[28, 184], [38, 176], [54, 178], [64, 190], [60, 206], [46, 212], [32, 206], [25, 196]]), nose = m([[10, 206], [18, 212], [30, 230], [26, 240], [16, 236]]), arch = bar([72, 218], [116, 228], 5, 4).or(bar([116, 228], [162, 232], 4, 4));
+  const bone = (mask, bias = 0, near = 9) => { const round = near * S, d = depth(mask, round); mask.each((x, y) => { const i = y * w + x, e = 1 - Math.min(1, d[i] / round), v = 0.2 + e ** 1.6 * 0.42 + (x < 160 * S ? 0.05 : 0) + (grain(x, y, 11, 31) - 0.5) * 0.12 + bias; c.data[i] = step(BONE, clamp(v), x, y); }); mask.edge().each((x, y) => { if (d[y * w + x]) c.data[y * w + x] = BONE[8]; }); };
   bone(jaw, 0.02); bone(face, 0.02);
   for (const [a, b, r, high] of [[[165, 232], [168, 246], 6]]) bone(bar(a, b, r, r), 0.05, 5);
   bone(outer.minus(hollow), 0.1, 6); bone(arch, 0.08, 4);
-  cavity = hollow;
-  hollow.each((x, y) => { const v = 0.1 + (soft(x, y, 20, 33) - 0.5) * 0.08 + clamp((y - 150) / 300) * 0.1; c.data[y * W + x] = step(BONE, v, x, y); }); hollow.edge().each((x, y) => { c.data[y * W + x] = BONE[6]; });
-  for (const h of [orbit, nose]) { h.each((x, y) => { c.data[y * W + x] = BONE[0]; }); h.grow(1).minus(h).each((x, y) => { c.data[y * W + x] = BONE[7]; }); }
-  for (let k = 0; k < 9; k++) { const x = 20 + k * 8.4, wide = k < 4 ? 6 : 7.6; for (const [y, up] of [[266, 1], [283, 0]]) { const y0 = y + (k > 3 ? -k * 0.5 : 0), t = m([[x, y0], [x + wide, y0], [x + wide + 0.4, y0 + 9], [x + wide * 0.7, y0 + (up ? 15 : 13)], [x + wide * 0.3, y0 + (up ? 15 : 13)], [x - 0.4, y0 + 9]]); t.each((a, b) => { c.data[b * W + a] = BONE[8 + ((a + b) % 2 && a - x < wide * 0.6 ? 1 : 0)]; }); t.grow(1).minus(t).each((a, b) => { c.data[b * W + a] = BONE[2]; }); } }
-  for (const [x0, y0, x1, y1, r] of [[238, 24, 226, 52, 0], [150, 11, 158, 22, 0]]) for (let k = 0; k < 30; k++) { const x = lerp(x0, x1, k / 30), y = lerp(y0, y1, k / 30); if (outer.has(x | 0, y | 0) && !hollow.has(x | 0, y | 0)) c.set(x + Math.sin(k) * 1.2, y, BONE[2]); } // seams of the skull
+  hollow.each((x, y) => { const v = 0.1 + (grain(x, y, 20, 33) - 0.5) * 0.08 + clamp((y / S - 150) / 300) * 0.1; c.data[y * w + x] = step(BONE, v, x, y); }); hollow.edge().each((x, y) => { c.data[y * w + x] = BONE[6]; });
+  for (const hole of [orbit, nose]) { hole.each((x, y) => { c.data[y * w + x] = BONE[0]; }); hole.grow(1).minus(hole).each((x, y) => { c.data[y * w + x] = BONE[7]; }); }
+  for (let k = 0; k < 9; k++) { const x = 20 + k * 8.4, wide = k < 4 ? 6 : 7.6; for (const [y, up] of [[266, 1], [283, 0]]) { const y0 = y + (k > 3 ? -k * 0.5 : 0), t = m([[x, y0], [x + wide, y0], [x + wide + 0.4, y0 + 9], [x + wide * 0.7, y0 + (up ? 15 : 13)], [x + wide * 0.3, y0 + (up ? 15 : 13)], [x - 0.4, y0 + 9]]); t.each((a, b) => { c.data[b * w + a] = BONE[8 + ((a + b) % 2 && a / S - x < wide * 0.6 ? 1 : 0)]; }); t.grow(1).minus(t).each((a, b) => { c.data[b * w + a] = BONE[2]; }); } }
+  for (const [x0, y0, x1, y1, r] of [[238, 24, 226, 52, 0], [150, 11, 158, 22, 0]]) for (let k = 0; k < 30 * S; k++) { const x = lerp(x0, x1, k / 30 / S) * S, y = lerp(y0, y1, k / 30 / S) * S; if (outer.has(x | 0, y | 0) && !hollow.has(x | 0, y | 0)) c.set(x + Math.sin(k) * 1.2, y, BONE[2]); } // seams of the skull
   for (let k = 0; k < 5; k++) { // the neck: a block in front of the cord, a spike behind it
     const y = 274 + k * 20, x = 191 + k * 2.6; bone(m([[x - 14, y - 6], [x + 11, y - 7], [x + 13, y], [x + 11, y + 8], [x - 14, y + 9], [x - 16, y + 1]]), 0.06, 5); bone(bar([x + 42, y + 1], [x + 66 - k, y + 9], 5, 3.4), 0.03, 4);
   }
-  return (head = c);
+  return { c, hollow };
 }
 
 // ---- tissue ----------------------------------------------------------------------------

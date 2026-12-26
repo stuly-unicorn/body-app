@@ -1,11 +1,12 @@
 // The brain. Eight regions, one for each semester. It starts healthy and plain. Every result clears a window into the tissue where
-// a neuron grows, a finished semester lights its whole region, and all eight together turn the brain into a galaxy.
+// a neuron grows, a finished semester lights its whole region, and all eight together switch on the currents of brain-storm.js.
 import { Canvas, Mask, mix, noise, hex } from './pixel.js';
 import { TAU, clamp, glow } from './gut-kit.js';
 import { W, H, cortex, cerebellum, stem, lobe, all } from './brain-shape.js';
 import { skull, tissue } from './brain-tissue.js';
 import { bow, bright, drawCell, pearl, runCell, shades } from './brain-cells.js';
-import { effects, memory, ring, lightning, galaxy, streams, strand } from './brain-lights.js';
+import { effects, memory, ring, lightning, streams, strand } from './brain-lights.js';
+import { storm, S as SIZE } from './brain-storm.js';
 import { REGIONS } from '../data/brain.js';
 
 export { W, H };
@@ -44,8 +45,8 @@ const key = (list) => JSON.stringify(list.map((s) => [lit(s), s.courses.map((c) 
 const kept = new Map();
 function still(list) {
   const name = key(list); if (kept.has(name)) return kept.get(name);
-  const c = new Canvas(W, H); c.data.set(skull().data);
-  const groups = list.map(cells), full = list.map(lit), mean = list.map(average), whole = full[7], any = Math.max(...full);
+  const c = new Canvas(W, H); c.data.set(skull().c.data);
+  const groups = list.map(cells), full = list.map(lit), mean = list.map(average), any = Math.max(...full);
   const tint = list.map((s, i) => (mean[i].pass ? null : mix(HUES[i], shades(mean[i])[2], 0.12)));
   const clear = new Float32Array(W * H), color = new Int32Array(W * H), power = new Float32Array(W * H);
   list.forEach((s, n) => {
@@ -63,8 +64,7 @@ function still(list) {
   const lanes = full.reduce((a, b) => a + b, 0); // the cord opens up a little more with every region
   if (any) stem.each((x, y) => { const i = y * W + x; clear[i] = Math.max(clear[i], clamp(((lanes > 7 ? 21 + (lanes - 7) * 40 : 3 + lanes * 2.6) - Math.abs(x + 0.5 - strand(y))) / 2.5) * clamp((any * 190 - (y - 206)) / 20) * clamp((y - 203) / 9)); if (!power[i]) { color[i] = hex('#5a78ff'); power[i] = 0.25; } });
   tissue(c, (i) => clear[i], (i) => [color[i], power[i]]);
-  const made = { c, groups, full, mean, tint, whole };
-  if (whole) galaxy.still(c, whole);
+  const made = { c, groups, full, mean, tint };
   kept.set(name, made); if (kept.size > 4) kept.delete(kept.keys().next().value);
   return made;
 }
@@ -72,17 +72,24 @@ function still(list) {
 // ---- the moving part ---------------------------------------------------------------------
 
 // list: the eight semesters from js/brain-rules.js. focus: the semester with a thin yellow line around it.
-export function draw(list, { t = 0, focus = 0 } = {}) {
+// The finished brain comes out twice as large. sharp: makes every other brain that size too, for the step from one to the other.
+export function draw(list, { t = 0, focus = 0, sharp = false } = {}) {
+  const done = lit(list[7]); if (done >= 1) return storm(key(list), list.flatMap(cells), HUBS, t);
+  if (done > 0) { // the currents spread from the middle outward
+    const before = draw(list.map((s, i) => (i === 7 ? { ...s, lit: 0 } : s)), { t, sharp: true }), after = draw(list.map((s, i) => (i === 7 ? { ...s, lit: 1 } : s)), { t });
+    for (let i = 0; i < after.data.length; i++) { const x = i % after.w, y = Math.floor(i / after.w); if (Math.hypot(x - 334, (y - 236) * 1.1) + noise(x >> 2, y >> 2, 99) * 70 > done * 560) after.data[i] = before.data[i]; }
+    return after;
+  }
+  if (sharp) { const small = draw(list, { t, focus }), c = new Canvas(W * SIZE, H * SIZE); c.draw(small, 0, 0, SIZE); c.k = SIZE; return c; }
   const s = still(list), c = new Canvas(W, H); c.data.set(s.c.data);
   const p = pen(c), w = t * TAU;
-  if (s.whole < 1) for (let k = 0; k < 26; k++) { // a healthy brain is never silent: small calm signals come and go
+  for (let k = 0; k < 26; k++) { // a healthy brain is never silent: small calm signals come and go
     const x = 40 + noise(k, 1, 71) * 250, y = 34 + noise(k, 2, 71) * 180, v = Math.sin(w + noise(k, 3, 71) * TAU); if (v > 0.2 && cortex.has(x | 0, y | 0)) { glow(p, x, y, 5, hex('#fff2e0'), 0.35 * v); p(x, y, hex('#ffffff'), 0.7 * v); }
   }
-  s.full.forEach((k, n) => { if (k) effects[n]?.(p, t, Math.min(1, k) * (1 - [0.45, 0.8, 0.5, 0.6, 0.3, 1, 0.3, 0][n] * s.whole), s.tint[n] ?? pearl(t + n * 0.2), 0.45 + 0.55 * s.mean[n].power); });
-  if (s.whole) galaxy.run(p, t, s.whole);
+  s.full.forEach((k, n) => { if (k) effects[n]?.(p, t, Math.min(1, k), s.tint[n] ?? pearl(t + n * 0.2), 0.45 + 0.55 * s.mean[n].power); });
   streams(p, t, s.full.map((k, n) => [k, s.tint[n] ?? pearl(t + n * 0.2)]));
   lightning(p, t, s.full, HUBS, s.tint);
-  s.groups.flat().forEach((q) => drawCell(p, q, s.whole)); s.groups.flat().forEach((q) => runCell(p, q, t));
+  s.groups.flat().forEach((q) => drawCell(p, q)); s.groups.flat().forEach((q) => runCell(p, q, t));
   if (focus) area[focus - 1].edge().each((x, y) => { c.data[y * W + x] = LINE; });
   return c;
 }
@@ -99,7 +106,7 @@ export const regionAt = (x, y) => { x = Math.floor(x); y = Math.floor(y); for (c
 // For the last region: the view starts close to one neuron and pulls back until the whole brain is there. p runs 0 to 1.
 export function farther(pic, [sx, sy], p) {
   if (p >= 1) return pic;
-  const c = new Canvas(W, H), ease = p * p * (3 - 2 * p), big = 9 ** (1 - ease), cx = sx + (W / 2 - sx) * ease, cy = sy + (H / 2 - sy) * ease;
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) c.data[y * W + x] = pic.data[clamp(Math.floor(cy + (y + 0.5 - H / 2) / big), 0, H - 1) * W + clamp(Math.floor(cx + (x + 0.5 - W / 2) / big), 0, W - 1)];
+  const { w, h } = pic, k = w / W, c = new Canvas(w, h), ease = p * p * (3 - 2 * p), big = 9 ** (1 - ease), cx = sx * k + (w / 2 - sx * k) * ease, cy = sy * k + (h / 2 - sy * k) * ease; c.k = pic.k;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) c.data[y * w + x] = pic.data[clamp(Math.floor(cy + (y + 0.5 - h / 2) / big), 0, h - 1) * w + clamp(Math.floor(cx + (x + 0.5 - w / 2) / big), 0, w - 1)];
   return c;
 }

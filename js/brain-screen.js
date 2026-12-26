@@ -154,8 +154,8 @@ export function brainScreens({ $, el, store, change, ask, whenClosed, count, day
     stopReveal(); stopReveal = () => {}; if (box.open) box.close();
   }
   async function revealRegion(whole, after, lit, all, spot) {
-    const box = $('reveal'), canvas = $('reveal-art'), r = region(lit), list = Brain.brain(after).semesters, at = (p) => whole.draw(list.map((x) => (x.semester === lit ? { ...x, lit: p } : x)), { t: 0 });
-    stopReveal(); box.classList.add('big-moment', 'wait'); $('reveal-who').textContent = semesterName(lit); $('reveal-title').textContent = all ? 'Everything fires together' : `${r.name} lights up`; $('reveal-text').textContent = all ? 'Four years, eight regions, one galaxy. Now watch your whole body.' : r.lit;
+    const box = $('reveal'), canvas = $('reveal-art'), r = region(lit), list = Brain.brain(after).semesters, at = (p) => whole.draw(list.map((x) => (x.semester === lit ? { ...x, lit: p } : x)), { t: 0, sharp: all });
+    stopReveal(); box.classList.add('big-moment', 'wait'); $('reveal-who').textContent = semesterName(lit); $('reveal-title').textContent = all ? 'Everything fires together' : `${r.name} lights up`; $('reveal-text').textContent = all ? 'Four years, eight regions, one storm of electricity. Now watch your whole body.' : r.lit;
     $('reveal-next').textContent = all ? 'See your body' : 'Done'; const n = Brain.brain(after).finished.length;
     const bar = (k) => { $('reveal-bar').replaceChildren(el('div', {}, ...REGIONS.map((x, i) => { const cell = el('i', { className: list[i].complete && (k || i + 1 !== lit) ? `on${i + 1 === lit ? ' new' : ''}` : '' }); cell.style.setProperty('--c', x.color); return cell; }))); $('reveal-bar').firstChild.style.gridTemplateColumns = `repeat(${n ? REGIONS.length : 1}, 1fr)`; };
     bar(false); fitWide(canvas, whole, 330);

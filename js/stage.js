@@ -7,6 +7,7 @@ const FPS = 14; // chunky on purpose, like the art
 
 export function blit(el, canvas) {
   if (el.width !== canvas.w || el.height !== canvas.h) { el.width = canvas.w; el.height = canvas.h; }
+  el.style.imageRendering = canvas.k > 1 ? 'auto' : ''; // its pixels are smaller than a screen point, so they do not land on whole ones
   const ctx = el.getContext('2d'), img = ctx.createImageData(canvas.w, canvas.h), out = new Uint32Array(img.data.buffer);
   for (let i = 0; i < out.length; i++) { const c = canvas.data[i]; if (c >= 0) out[i] = 0xff000000 | ((c & 255) << 16) | (c & 0xff00) | (c >> 16); }
   ctx.putImageData(img, 0, 0);
@@ -91,7 +92,7 @@ export function twinkle(c, pixels, frame, count = 5, colors = SPARK.bonus) {
     star(c, x, y, [1, 2, 3, 3, 2, 1, 1][phase], colors);
   }
 }
-const copy = (c) => { const n = new Canvas(c.w, c.h); n.data.set(c.data); return n; };
+const copy = (c) => { const n = new Canvas(c.w, c.h); n.data.set(c.data); n.k = c.k; return n; };
 const solid = (c) => { const p = []; for (let i = 0; i < c.data.length; i++) if (c.data[i] >= 0) p.push([i % c.w, Math.floor(i / c.w)]); return p; };
 
 // Plays one upgrade: hold on "before", let the change happen, light up exactly the pixels that changed, then settle.
