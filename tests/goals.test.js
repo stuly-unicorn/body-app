@@ -45,7 +45,7 @@ test('reached once, it stays reached, even when the level slips back', () => {
   const e = all(run(1), run(2), run(3)), late = Sports.sport(e, 'running', weekStart(10)), list = running(e, 10);
   assert.ok(late.level < 3); assert.equal(states(list), 'rnllllll'); assert.equal(list[0].week, 3);
   assert.equal(list[1].left, 6 - late.level); assert.equal(list[1].done, 0);
-  const lungs = Lungs.lungs(all(run(1, 150), run(2, 150), run(3, 150)), weekStart(6)), its = goals({ top: Lungs.TOP, level: lungs.level, weeks: lungs.weeks.map((w) => w.level), now: 6, earned: lungs.reached });
+  const lungs = Lungs.lungs(all(run(1, 150), run(2, 150), run(3, 150)), weekStart(7)), its = goals({ top: Lungs.TOP, level: lungs.level, weeks: lungs.weeks.map((w) => w.level), now: 7, earned: lungs.reached });
   assert.equal(lungs.level, 1); assert.equal(states(its), 'rnllllll');
 });
 

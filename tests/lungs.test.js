@@ -23,17 +23,35 @@ test('reaching the target moves up at once, and only once a week', () => {
   assert.equal(level(cardio(e, 2, 150), 2), 2);
 });
 
-test('some cardio holds the level', () => assert.equal(level(cardio(weeks([], 1, 3, 150), 4, 10), 6), 2)); // up 3, held in week 4, down for week 5
+test('some cardio holds the level', () => assert.equal(level(cardio(weeks([], 1, 3, 150), 4, 10), 7), 2)); // up 3, held in week 4, week 5 is forgiven, down for week 6
 
 test('an empty week only counts once it is over', () => {
   const e = weeks([], 1, 3, 150);
-  for (const day of ['2027-01-11', '2027-01-17']) assert.equal(L.lungs(e, day).level, 3); // week 4 is still open
-  assert.equal(L.lungs(e, '2027-01-18').level, 2);
+  for (const day of ['2027-01-18', '2027-01-24']) { const l = L.lungs(e, day); assert.deepEqual([l.level, l.quiet], [3, 1]); } // week 5 is still open
+  assert.deepEqual([L.lungs(e, '2027-01-25').level, L.lungs(e, '2027-01-25').quiet], [2, 2]);
+});
+
+test('one empty week is forgiven, and from the second in a row each costs a level', () => {
+  const e = weeks([], 1, 6, 150), after = (n) => level(e, 7 + n); // n empty weeks are over
+  assert.deepEqual([0, 1, 2, 3, 4].map(after), [6, 6, 5, 4, 3]);
+});
+
+test('any cardio ends the row, so two single empty weeks cost nothing', () => {
+  const e = cardio(weeks([], 1, 4, 150), 6, 5); // week 5 is empty, 5 minutes in week 6, week 7 is empty
+  assert.deepEqual([6, 7, 8, 9].map((w) => level(e, w)), [4, 4, 4, 3]);
+});
+
+test('an empty frozen week neither counts toward the row nor ends it', () => {
+  // Week 5 is empty, week 6 is frozen, weeks 7 and 8 are empty.
+  let e = L.setFreeze(weeks([], 1, 4, 150), true, Log.weekStart(6), 0);
+  e = L.setFreeze(e, false, Log.weekEnd(6), 0);
+  assert.deepEqual([6, 7, 8, 9].map((w) => { const l = L.lungs(e, Log.weekStart(w)); return [l.level, l.quiet]; }), [[4, 1], [4, 1], [3, 2], [2, 3]]);
+  assert.deepEqual([8, 9].map((w) => level(cardio(e, 6, 5), w)), [4, 3]); // cardio in a frozen week does end it
 });
 
 test('weeks that end while the app is closed still count, and never go below 0', () => {
   const e = weeks([], 1, 5, 150);
-  assert.deepEqual([6, 7, 8, 10, 11, 30].map((w) => level(e, w)), [5, 4, 3, 1, 0, 0]);
+  assert.deepEqual([6, 7, 8, 9, 11, 12, 30].map((w) => level(e, w)), [5, 5, 4, 3, 1, 0, 0]);
   assert.equal(level(cardio(e, 30, 150), 30), 1);
 });
 
@@ -41,7 +59,7 @@ test('level 24 is the top', () => {
   const e = weeks([], 1, 30, 150);
   assert.equal(level(e, 24), 24);
   assert.equal(level(e, 30), 24);
-  assert.equal(level(e, 32), 23);
+  assert.deepEqual([32, 33].map((w) => level(e, w)), [24, 23]);
 });
 
 test('a freeze stops the slide until it is lifted, and cardio still counts', () => {
@@ -49,7 +67,7 @@ test('a freeze stops the slide until it is lifted, and cardio still counts', () 
   assert.equal(level(e, 12), 4);
   assert.equal(level(cardio(e, 7, 150), 12), 5);
   e = L.setFreeze(e, false, '2027-02-10', 0); // Wednesday of week 8: that week is still covered
-  assert.deepEqual([8, 9, 10, 11].map((w) => level(e, w)), [4, 4, 3, 2]);
+  assert.deepEqual([8, 9, 10, 11, 12].map((w) => level(e, w)), [4, 4, 4, 3, 2]);
 });
 
 test('a lower target counts at once, a higher one starts next week', () => {
@@ -65,10 +83,11 @@ test('a lower target counts at once, a higher one starts next week', () => {
 
 test('editing, deleting and late logging recalculate the level', () => {
   const e = weeks([], 1, 3, 150), id = e[1].id;
-  assert.equal(level(Log.deleteSession(e, id), 3), 1);        // up, empty week, up
+  assert.equal(level(Log.deleteSession(e, id), 3), 2);        // up, one empty week, up
   assert.equal(level(Log.editSession(e, id, { minutes: 20 }), 3), 2);
-  assert.equal(level(cardio(weeks([], 1, 1, 150), 3, 150), 4), 1);
-  assert.equal(level(cardio(cardio(weeks([], 1, 1, 150), 3, 150), 2, 30), 3), 2); // a late entry undoes the slip
+  const gap = cardio(weeks([], 1, 1, 150), 4, 150); // weeks 2 and 3 are empty
+  assert.equal(level(gap, 5), 1);
+  assert.equal(level(cardio(gap, 2, 30), 5), 2); // a late entry undoes the slip
 });
 
 test('one workout counts for the body and the lungs', () => {
@@ -112,7 +131,7 @@ test('test mode can jump to a level and carry on from there', () => {
   const e = L.jumpLungs(cardio([], 2, 150), 11, Log.weekStart(2), 0);
   assert.equal(level(e, 2), 11);
   assert.equal(level(cardio(e, 3, 150), 3), 12);
-  assert.equal(level(L.jumpLungs([], 11, Log.weekStart(2), 0), 4), 10);
+  assert.deepEqual([4, 5].map((w) => level(L.jumpLungs([], 11, Log.weekStart(2), 0), w)), [11, 10]);
   assert.equal(level(cardio(L.jumpLungs([], 5, Log.weekStart(1), 0), 1, 150), 1), 6);
 });
 

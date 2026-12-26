@@ -439,12 +439,12 @@ function renderLungs() {
   $('lungs-minutes').textContent = `${l.minutes} of ${l.goal} minutes this week`;
   $('lungs-meter').style.setProperty('--part', `${Math.min(100, (l.minutes / l.goal) * 100)}%`);
   $('lungs-meter').parentElement.classList.toggle('full', l.reached);
-  const slipped = l.last?.change < 0 ? 'No cardio last week, so the lungs slipped one level. ' : '';
+  const slipped = l.last?.change < 0 ? `${count(l.quiet, 'week')} in a row without cardio, so the lungs slipped one level. ` : '', spare = l.quiet < Lungs.REST; // spare: this week may stay empty
   $('lungs-week').textContent = w < 1 ? `Week 1 starts ${day(Log.WEEK_ONE)}.`
     : l.reached ? (l.level >= Lungs.TOP ? 'Target reached. The lungs are at their best.' : 'Target reached. The next level opens on Monday.')
     : l.minutes ? `${count(left, 'minute')} more to move up. What you have done already keeps your level.`
-    : l.frozen ? 'Frozen: an empty week will not cost a level.'
-    : `${slipped}${l.level ? `Any cardio this week keeps level ${l.level}, and ${l.goal} minutes moves you up.` : `Reach ${l.goal} minutes to move up.`}`;
+    : l.frozen ? 'Frozen: empty weeks will not cost a level.'
+    : `${slipped}${l.level ? `${spare ? `One week without cardio keeps level ${l.level}` : `Any cardio this week keeps level ${l.level}`}, and ${l.goal} minutes moves you up.` : `Reach ${l.goal} minutes to move up.`}`;
   const freeze = $('lungs-freeze');
   freeze.setAttribute('aria-pressed', l.frozen);
   freeze.textContent = l.frozen ? 'Frozen. Tap to unfreeze' : 'Freeze for illness or injury';

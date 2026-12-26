@@ -3,20 +3,21 @@
 //
 //   Reached the weekly minutes   up one level, right away, once a week
 //   Some cardio                  stays
-//   No cardio                    down one level once the week is over, never below 0
-//   Frozen (illness or injury)   never down
+//   One week without cardio      stays
+//   Every further one in a row   down one level once the week is over, never below 0. Any cardio ends the row
+//   Frozen (illness or injury)   never down, and an empty frozen week neither counts toward the row nor ends it
 //
 // Entries of its own: { type: 'target', minutes }, { type: 'freeze', on }, { type: 'zones', easy, hard },
 // and { type: 'lungs', level } which only test mode uses. All have a date.
 import { weekOf } from './log.js';
 
-export const TOP = 24;
+export const TOP = 24, REST = 1; // REST: empty weeks in a row that cost nothing
 export const DEFAULTS = { target: 150, easy: 130, hard: 155 };
 
 // `today` decides which week is still open.
 export function lungs(events, today) {
   const now = weekOf(today), byWeek = new Map(), zones = { easy: DEFAULTS.easy, hard: DEFAULTS.hard };
-  let target = DEFAULTS.target, frozen = false, level = 0;
+  let target = DEFAULTS.target, frozen = false, level = 0, quiet = 0; // quiet: whole weeks in a row without cardio
   for (const e of events) {
     if (e.type === 'zones') Object.assign(zones, { easy: e.easy, hard: e.hard });
     else if (e.type === 'target' || e.type === 'freeze' || e.type === 'lungs' || (e.type === 'session' && e.sport)) {
@@ -38,11 +39,12 @@ export function lungs(events, today) {
     }
     const reached = minutes >= goal, was = level;
     if (reached && !(jumped && before >= goal)) level = Math.min(TOP, level + 1);
-    else if (w < now && !minutes && !cold && !jumped) level = Math.max(0, level - 1);
+    if (minutes || jumped) quiet = 0;
+    else if (w < now && !cold) { quiet += 1; if (quiet > REST) level = Math.max(0, level - 1); }
     weeks.push({ week: w, minutes, goal, reached, frozen: cold, change: level - was, level });
   }
   const open = weeks.at(-1), latest = (byWeek.get(now) ?? []).filter((e) => e.type === 'session').reduce((a, b) => (!a || b.date > a.date || (b.date === a.date && b.at >= a.at) ? b : a), null);
-  return { level, minutes: now < 1 ? 0 : open.minutes, goal: open.goal, target, reached: now >= 1 && open.reached, frozen, zones, weeks, last: weeks.at(-2) ?? null, air: airOf(latest?.heartRate, zones) };
+  return { level, minutes: now < 1 ? 0 : open.minutes, goal: open.goal, quiet, target, reached: now >= 1 && open.reached, frozen, zones, weeks, last: weeks.at(-2) ?? null, air: airOf(latest?.heartRate, zones) };
 }
 // The color of the breath: blue after an easy session, orange after a hard one, pale in between or when no heart rate was entered.
 export const airOf = (heartRate, { easy, hard }) => (!heartRate ? 'calm' : heartRate <= easy ? 'easy' : heartRate >= hard ? 'hard' : 'calm');
