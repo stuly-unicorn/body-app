@@ -3,6 +3,7 @@
 //   tank 0 to 3 grows with distance, parts 0 to 3 (suspension) with climbing
 import { Canvas, line, path, ramp, hex, mix, noise } from './pixel.js';
 import { W, H, BG, C, B, L, O, join, amount, done } from './tissue.js';
+import { stars } from './extras.js';
 import { M, poly, put, ring, tubeAlong, stroke, glowLine, halo, sparkle, bolt, wheel } from './kit.js';
 
 const GROUND = 138;
@@ -125,10 +126,10 @@ function future(c, n, t) {
   for (const [x, y] of [[88, 66], [30, 79], [68, 106]]) bolt(c, x, y);
 }
 
-export function draw(level, { t = 0, tank = 0, parts = 0 } = {}) {
+export function draw(level, { t = 0, tank = 0, parts = 0, extra = 0 } = {}) {
   const c = new Canvas(W, H); c.data.fill(BG);
   const stage = Math.max(1, Math.ceil(level / 6)), n = level <= 0 ? 1 : level - (stage - 1) * 6;
-  road(c, stage);
+  road(c, stage); stars(c, extra, t);
   [moped, street, superbike, future][stage - 1](c, n, t);
   fuel(c, [[28, 78], [22, 62], [18, 52], [20, 66]][stage - 1], tank, [M.mint, M.red, M.blue, C.titan][stage - 1]);
   spring(c, ...[[[38, 100], [36, 118]], [[52, 84], [38, 112]], [[56, 90], [40, 110]], [[50, 92], [36, 108]]][stage - 1], parts);

@@ -14,7 +14,7 @@ export function sportsScreen({ $, el, store, change, whenClosed, count, day, cho
   const week = () => Log.weekOf(store.today());
   let stopSport = () => {}, shown = 0; // which sport is on screen
   blit($('sports-logo'), drawTableSports());
-  const lookOf = (s) => ({ level: s.level, tank: s.tank, parts: s.parts, dust: s.dust, ...choices() });
+  const lookOf = (s) => ({ level: s.level, extra: s.extra, tank: s.tank, parts: s.parts, dust: s.dust, ...choices() });
   function renderSportsButton() {
     const all = Sports.allSports(store.events, store.today());
     $('open-sports').setAttribute('aria-label', `Sports: ${CHARACTERS.map((s) => `${s.name} level ${all[s.id].level}`).join(', ')}`);

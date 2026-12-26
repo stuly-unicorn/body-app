@@ -3,6 +3,7 @@
 //   draw(level, { t, belt, stripes }) with level 1 to 24, t = 0 to 1 through a loop of idle movement
 import { line, curve, path, ramp, hex, mix, noise } from './pixel.js';
 import { W, H, BG, C, B, L, O, join } from './tissue.js';
+import { tally } from './extras.js';
 import { M, poly, put, ring, tubeAlong, stroke, glowLine, halo, sparkle, bolt, ribbon, once } from './kit.js';
 
 export const BELTS = {
@@ -152,9 +153,9 @@ const BOAR = { fur: ramp('#120c0a', '#3a2a24', '#5a4238', '#7d6050', '#ae9080'),
 const GORILLA = { fur: ramp('#040508', '#171a22', '#272c38', '#3c4454', '#626c80'), light: ramp('#1a1c22', '#565a66', '#7c818e', '#a2a7b2', '#ccd0d8'), ears: 'round', snout: 'short', brow: true, big: true };
 const BEAR = { fur: M.brown, light: M.cream, ears: 'round', snout: 'short', brow: true };
 
-export function draw(level, { t = 0, belt = 'white', stripes = 0 } = {}) {
+export function draw(level, { t = 0, belt = 'white', stripes = 0, extra = 0 } = {}) {
   const stage = Math.max(1, Math.ceil(level / 6)), n = level <= 0 ? 1 : level - (stage - 1) * 6, colors = BELTS[belt], bob = Math.sin(t * Math.PI * 2);
-  const c = once(`mats-${stage}`, (k) => { k.data.fill(BG); mats(k, stage); });
+  const c = once(`mats-${stage}`, (k) => { k.data.fill(BG); mats(k, stage); }); tally(c, extra);
   if (stage === 1) egg(c, n, t, colors, stripes);
   // Every level changes the snake or gives it someone bigger to handle.
   if (stage === 2) wrap(c, {

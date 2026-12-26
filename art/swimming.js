@@ -3,6 +3,7 @@
 //   tank 0 to 3: bigger with distance. parts 0 to 3: sleeker with technique sessions
 import { Canvas, line, curve, path, ramp, hex, mix, noise } from './pixel.js';
 import { W, H, BG, C, B, L, O, join } from './tissue.js';
+import { fish as followers } from './extras.js';
 import { M, poly, put, ring, tubeAlong, stroke, glowLine, halo, bolt } from './kit.js';
 
 const SKIN = ramp('#02040a', '#070b16', '#0e1526', '#18233c', '#3c4e74');
@@ -63,10 +64,10 @@ function whale(c, { size, fat, fin, x, y, patch, t, plates = 0, scars = 0, saddl
 // Another orca far away: just a shape in the blue.
 function distant(c, x, y, k, tone) { const S = (pts) => B(pts.map(([a, b]) => [x + a * k, y + b * k])); for (const m of [S([[-30, 2], [-20, -4], [0, -10], [20, -7], [31, 1], [20, 8], [0, 10], [-20, 6]]), S([[-6, -8], [-10, -26], [-4, -24], [6, -9]]), S([[-28, 2], [-38, -7], [-35, 2], [-38, 11]])]) m.each((px, py) => c.blend(px, py, hex('#020814'), tone)); }
 
-export function draw(level, { t = 0, tank = 0, parts = 0 } = {}) {
+export function draw(level, { t = 0, tank = 0, parts = 0, extra = 0 } = {}) {
   const c = new Canvas(W, H); c.data.fill(BG);
   const stage = Math.max(1, Math.ceil(level / 6)), n = level <= 0 ? 1 : level - (stage - 1) * 6, bob = Math.sin(t * Math.PI * 2) * 1.5, far = 1 + tank * [0, 0.035, 0.035, 0.024, 0.016][stage], slim = 1 - parts * 0.035, school = (list, k) => list.slice(0, k).forEach(([x, y, s]) => fish(c, x, y, s, M.yellow));
-  sea(c, stage, t);
+  sea(c, stage, t); followers(c, extra, t);
   if (stage === 1) {
     whale(c, { size: (0.5 + n * 0.02) * far, fat: 1.28 * slim, fin: n >= 5 ? 0.52 : 0.36, x: 74, y: 84 + bob, patch: n >= 6 ? CALF.map((v, i) => mix(v, WHITE[i], 0.45)) : CALF, t, saddle: false, sleek: parts });
     if (n >= 2) bubbles(c, [[112, 74, 2.5], [117, 64, 1.8], [111, 52, 3]], t);

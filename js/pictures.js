@@ -32,13 +32,13 @@ async function load(id, best) {
 // All of them, one after another with a short rest in between, so the app reacts to a finger meanwhile.
 export async function loadArt() { for (const s of SECTIONS) if (!hasArt(s.id)) { await loadOne(s.id); await new Promise((r) => setTimeout(r, 120)); } await loadLungs(); }
 
-// The lungs follow the same switch. air is the color of the breath: 'calm', 'easy' or 'hard'.
+// The lungs follow the same switch. air is the color of the breath: 'calm', 'easy' or 'hard'. extra: how many good weeks came after level 24.
 let richLungs = null;
 export async function loadLungs() { if (detailed()) try { richLungs ??= await import('../art/fine/lungs.js'); } catch (e) { console.error('Could not load the detailed lungs', e); } }
 const UNDER_WAY = 0.2; // the first breath has already begun, so there is something to see at once
-export function lungs(air) {
-  if (detailed() && richLungs) return { w: FW, h: FH, mirror: false, fine: true, slow: true, frames: richLungs.FRAMES, fps: 12, draw: (level, { t = 0 } = {}) => richLungs.draw(level, { t: (t + UNDER_WAY) % 1, air }), focus: richLungs.focus };
-  return { w: W, h: H, mirror: false, frames: 44, fps: 10, draw: (level, { t } = {}) => firstLungs.draw(level, t === undefined ? { air } : { air, breath: (1 - Math.cos(t * Math.PI * 2)) / 2, spin: t }), focus: firstLungs.focus };
+export function lungs(air, extra = 0) {
+  if (detailed() && richLungs) return { w: FW, h: FH, mirror: false, fine: true, slow: true, frames: richLungs.FRAMES, fps: 12, draw: (level, { t = 0 } = {}) => richLungs.draw(level, { t: (t + UNDER_WAY) % 1, air, extra }), focus: richLungs.focus };
+  return { w: W, h: H, mirror: false, frames: 44, fps: 10, draw: (level, { t } = {}) => firstLungs.draw(level, t === undefined ? { air, extra } : { air, extra, breath: (1 - Math.cos(t * Math.PI * 2)) / 2, spin: t }), focus: firstLungs.focus };
 }
 
 const quiet = LEVELS.unset.map((c) => mix(c, FILM, 0.45));
@@ -127,7 +127,7 @@ function gather(c, amount, machine) {
   }
   return c;
 }
-// look: { tank, parts, belt, stripes, dust }
+// look: { tank, parts, belt, stripes, dust, extra }
 export function drawSport(id, level, look = {}, t = 0.06) {
   if (level <= 0) return asleep(sports[id].draw(1, { ...look, t: 0.06 }));
   return gather(sports[id].draw(level, { ...look, t }), look.dust ?? 0, id === 'running' || id === 'cycling');

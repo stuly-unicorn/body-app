@@ -7,6 +7,7 @@
 //     air     'calm', 'easy' or 'hard': the color of the breath, and how fast the heart beats
 //   focus(level) -> { kind, points } where the change for a whole level happens, for the sparks
 import { depth } from '../pixel.js';
+import { goldSacs, drawEach } from '../extras.js';
 import { FW, FH, P, C, Canvas, FILM, INK, WHITE, TAU, B, L, O, T, join, lerp, wave, turn, clamp, mix, hex, soft, noise, tone, tint, between, shades, done, amount, sheet, track, solid, flesh, skinLine, skinInside, flow, halo, sphere, rod, plate, screw, gear, cable, reactor, piston, relief } from './kit.js';
 
 export const LEVELS = 24, FRAMES = 48;
@@ -293,7 +294,14 @@ function wind(c, k, t, b) { for (const [i, { r, line }] of GUSTS.entries()) { co
 
 // ---- the picture ----------------------------------------------------------------------------------------------------------
 
-export function draw(level, { t = 0.2, air = 'calm' } = {}) {
+// Beyond level 24: golden air sacs, wherever the machines and the big airways leave room.
+const onSleeve = (x, y) => [RIGHT, LEFT].some(({ root }) => [0.3, 0.6, 0.9, 1.2].some((s) => Math.hypot(x - lerp(SPLIT[0], root[0], s), y - lerp(SPLIT[1], root[1], s)) < 16));
+const GOLDEN = goldSacs([38, 62, 258, 262], 13, (x, y) => !onSleeve(x, y) && [RIGHT, LEFT].some((lung) => surface(lung).far[Math.round(y) * FW + Math.round(x)] > 5) && TURBO.every(([, [a, b]]) => Math.hypot(x - a, y - b) > 41) && Math.hypot(x - SPLIT[0], y - SPLIT[1]) > 30);
+function golden(c, extra, t, b) { drawEach(GOLDEN, extra, (at, i, bright) => {
+  const [x, y] = swell(at[0] < 148 ? RIGHT : LEFT, b)(at).map(Math.round), r = 3.3 + 0.7 * noise(i, 5, 71) + 0.25 * b; halo(c, x, y, bright ? 9 : 6.5, P.gold[8], (bright ? 0.5 : 0.28) + 0.12 * wave(t + i * 0.37)); sphere(c, x, y, r, P.gold); if (bright) c.set(x - 1, y - 1, WHITE);
+}); }
+
+export function draw(level, { t = 0.2, air = 'calm', extra = 0 } = {}) {
   const c = copy(room()), b = wave(t), breath = AIR[air], storm = done(level, 21, 24) / 4, beat = turn(t * BEATS[air]), thump = squeeze(beat);
   for (const p of NECK_FLOW) flow(c, p, 1 - t, { gap: 16, k: 0.35, trips: 2 }); for (const p of JUGULAR_FLOW) flow(c, p, t, { colors: P.vein, gap: 18, k: 0.3, trips: 2 });
   diaphragm(c, b); put(c, heart(Math.round(thump * 4)));
@@ -330,6 +338,7 @@ export function draw(level, { t = 0.2, air = 'calm' } = {}) {
   TURBO.forEach((_, n) => turbo(c, n, amount(level, 17 + n), duct, speed, t, b));
   if (sleeve > 0) sleeves(c, sleeve, core, t); if (core > 0) hub(c, core, t);
   TANKS.forEach((_, n) => { const k = amount(level, 13 + n); if (k > 0) oxygen(c, n, k, amount(level, 15), gauge, t, b); });
+  golden(c, extra, t, b);
 
   // Levels 21 to 24: lightning, wind, and a crown of light around both lungs.
   const blow = amount(level, 23), crown = amount(level, 24);

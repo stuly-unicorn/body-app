@@ -423,7 +423,7 @@ function lungBar(box, level, fresh) {
   box.replaceChildren(row);
 }
 function renderLungs() {
-  const l = lungsNow(), w = week(), canvas = $('lungs-art'), left = l.goal - l.minutes, pic = lungPicture(l.air);
+  const l = lungsNow(), w = week(), canvas = $('lungs-art'), left = l.goal - l.minutes, pic = lungPicture(l.air, l.extra);
   stopLungs();
   if (pic.fine) fitPart(canvas, { W: pic.w, H: pic.h }, l.level < TANKS ? LUNGS_PART : [0, 0, pic.w, pic.h]); else { unfitPart(canvas); place(canvas, pic, 520); }
   canvas.setAttribute('aria-label', `Lungs at level ${l.level}: ${stageOf(l.level).name}`);
@@ -626,7 +626,7 @@ async function reveal(results, thisWeek = true, cardio = null, sport = null, mor
     }
     if (s.cardio) {
       await loadLungs(); stopReveal();
-      const c = s.cardio, pic = lungPicture(c.air), big = c.earned && c.to % 4 === 1, when = thisWeek ? 'this week' : 'that week';
+      const c = s.cardio, pic = lungPicture(c.air, c.extra), big = c.earned && c.to % 4 === 1, when = thisWeek ? 'this week' : 'that week';
       $('reveal-who').textContent = `Lungs${shows.length > 1 ? `, ${i + 1} of ${shows.length}` : ''}`;
       $('reveal-title').textContent = !c.earned ? `${c.minutes} of ${c.goal} minutes` : big ? stageOf(c.to).name : c.to === Lungs.TOP ? 'Full power' : `Level ${c.to} of ${Lungs.TOP}`;
       $('reveal-text').textContent = c.earned ? `${LEVEL_TEXT[c.to]}. ${c.minutes} minutes ${when}.`

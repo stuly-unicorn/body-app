@@ -5,6 +5,7 @@
 //   Some cardio                  stays
 //   One week without cardio      stays
 //   Every further one in a row   down one level once the week is over, never below 0. Any cardio ends the row
+//   Reached it at the top        counts as an extra: something small that stays in the picture for good
 //   Frozen (illness or injury)   never down, and an empty frozen week neither counts toward the row nor ends it
 //
 // Entries of its own: { type: 'target', minutes }, { type: 'freeze', on }, { type: 'zones', easy, hard },
@@ -17,7 +18,7 @@ export const DEFAULTS = { target: 150, easy: 130, hard: 155 };
 // `today` decides which week is still open.
 export function lungs(events, today) {
   const now = weekOf(today), byWeek = new Map(), zones = { easy: DEFAULTS.easy, hard: DEFAULTS.hard };
-  let target = DEFAULTS.target, frozen = false, level = 0, quiet = 0; // quiet: whole weeks in a row without cardio
+  let target = DEFAULTS.target, frozen = false, level = 0, extra = 0, quiet = 0; // quiet: whole weeks in a row without cardio
   for (const e of events) {
     if (e.type === 'zones') Object.assign(zones, { easy: e.easy, hard: e.hard });
     else if (e.type === 'target' || e.type === 'freeze' || e.type === 'lungs' || (e.type === 'session' && e.sport)) {
@@ -38,13 +39,13 @@ export function lungs(events, today) {
       if (e.type === 'lungs') { level = e.level; before = minutes; jumped = true; }
     }
     const reached = minutes >= goal, was = level;
-    if (reached && !(jumped && before >= goal)) level = Math.min(TOP, level + 1);
+    if (reached && !(jumped && before >= goal)) { if (level === TOP) extra += 1; else level += 1; }
     if (minutes || jumped) quiet = 0;
     else if (w < now && !cold) { quiet += 1; if (quiet > REST) level = Math.max(0, level - 1); }
     weeks.push({ week: w, minutes, goal, reached, frozen: cold, change: level - was, level });
   }
   const open = weeks.at(-1), latest = (byWeek.get(now) ?? []).filter((e) => e.type === 'session').reduce((a, b) => (!a || b.date > a.date || (b.date === a.date && b.at >= a.at) ? b : a), null);
-  return { level, minutes: now < 1 ? 0 : open.minutes, goal: open.goal, quiet, target, reached: now >= 1 && open.reached, frozen, zones, weeks, last: weeks.at(-2) ?? null, air: airOf(latest?.heartRate, zones) };
+  return { level, extra, minutes: now < 1 ? 0 : open.minutes, goal: open.goal, quiet, target, reached: now >= 1 && open.reached, frozen, zones, weeks, last: weeks.at(-2) ?? null, air: airOf(latest?.heartRate, zones) };
 }
 // The color of the breath: blue after an easy session, orange after a hard one, pale in between or when no heart rate was entered.
 export const airOf = (heartRate, { easy, hard }) => (!heartRate ? 'calm' : heartRate <= easy ? 'easy' : heartRate >= hard ? 'hard' : 'calm');
@@ -57,5 +58,5 @@ export const jumpLungs = (events, level, date, at = Date.now()) => [...events, {
 // What a cardio session did, for the reveal. `week` is the week the session belongs to.
 export function compareLungs(before, after, today, week) {
   const a = lungs(before, today), b = lungs(after, today), of = (s) => s.weeks.find((w) => w.week === week);
-  return { from: a.level, to: b.level, earned: b.level > a.level, had: of(a).minutes, minutes: of(b).minutes, goal: of(b).goal, reached: of(b).reached };
+  return { from: a.level, to: b.level, extra: b.extra, earned: b.level > a.level, had: of(a).minutes, minutes: of(b).minutes, goal: of(b).goal, reached: of(b).reached };
 }

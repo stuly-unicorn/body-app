@@ -32,8 +32,8 @@ In Settings, tap the version number five times. Test mode works on a copy of you
 | `js/log.js` | Weeks and the list of sessions, shared by every area |
 | `js/body-rules.js` | Healing, titanium, levels and reinjuries |
 | `js/gut-rules.js`, `js/gut-screen.js` | The gut: points, the microscope, and the list of points |
-| `js/lungs-rules.js` | Weekly cardio target, lung levels and freezing |
-| `js/sports-rules.js`, `js/sports-screen.js` | Sport levels, dust, the slow slip, and extra parts |
+| `js/lungs-rules.js` | Weekly cardio target, lung levels, freezing, and what grows after level 24 |
+| `js/sports-rules.js`, `js/sports-screen.js` | Sport levels, dust, the slow slip, extra parts, and what grows after level 24 |
 | `js/liver-rules.js`, `js/liver-screen.js` | The liver: drinks against a yearly limit |
 | `js/checkin-rules.js`, `js/checkin-screen.js` | The weekly check-in: one tap for each yes, saved as ordinary sessions and gut points |
 | `js/app.js` | The main screen, the body sections, lungs, logging and settings |

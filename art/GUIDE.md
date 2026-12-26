@@ -14,6 +14,11 @@ Every section has two pictures. The detailed one in `art/fine/<section id>.js` i
 - Test one with `ART=<section id> node --test tests/fine.test.js`.
 - The lungs work the same way, with 24 levels: `art/fine/lungs.js`, or `art/lungs.js` for the original. One loop is one breath, in and out. No ribs in either one.
 
+## After level 24
+
+The lungs and the sports get one small thing more for every further good week, drawn in `art/extras.js` and passed to `draw` as `extra`. The first 104 are new, each at least a few
+pixels. The next 104 make those brighter. They belong in the background or in gaps, use the existing colors, and never cover the machine or the animal. Tests: `tests/extras.test.js`.
+
 ## The original pictures
 
 Each section has one close-up picture in `art/<section id>.js` and 24 short lines of text in `data/steps/<section id>.js`.

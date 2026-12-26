@@ -44,7 +44,7 @@ export function goalsScreen({ $, el, store, count, day, whenClosed, loadGut, loa
     areas[about.id] = {
       name: about.name, effort: () => WITH[about.id], phase: (at) => `Level ${at}: ${stageName(about, at)}`,
       list: () => { const s = mine(); return steps({ top: Sports.TOP, level: s.level, weeks: s.weeks, earned: s.trained }); },
-      art: async () => { const look = { ...lookOf(mine()), dust: 0 }; return { w: W, h: H, frames: 24, draw: (at, t) => drawSport(about.id, at, look, t) }; },
+      art: async () => { const look = { ...lookOf(mine()), dust: 0, extra: 0 }; return { w: W, h: H, frames: 24, draw: (at, t) => drawSport(about.id, at, look, t) }; },
     };
   }
 

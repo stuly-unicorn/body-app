@@ -1,6 +1,7 @@
 // The rules for the four sports. Levels are worked out week by week from the list of entries, like the lungs.
 //
 //   At least one session in a week   up one level, right away, once a week
+//   A session in a week at the top   counts as an extra: something small that stays in the picture for good
 //   A week without the sport         nothing at first, but dust and rust gather
 //   After 4 whole empty weeks        down one level for each further empty week, never below 0
 //   Frozen (illness or injury)       the week does not count as empty
@@ -17,7 +18,7 @@ const sizeOf = (amount, sizes) => sizes.filter((s) => amount >= s).length; // 0 
 // Everything about one sport as of `today`.
 export function sport(events, id, today, frozenWeeks = frozen(events, today)) {
   const now = weekOf(today), byWeek = new Map(), about = sportById(id);
-  let level = 0, quiet = 0, km = 0, special = 0, sessions = 0, last = null;
+  let level = 0, extra = 0, quiet = 0, km = 0, special = 0, sessions = 0, last = null;
   for (const e of events) {
     if (!(e.type === 'session' && e.sport === id) && !(e.type === 'sport' && e.sport === id)) continue;
     const w = Math.max(0, weekOf(e.date));
@@ -33,13 +34,13 @@ export function sport(events, id, today, frozenWeeks = frozen(events, today)) {
     let count = 0, before = 0, jumped = false;
     for (const e of byWeek.get(w) ?? []) if (e.type === 'session') count += 1; else { level = e.level; before = count; jumped = true; }
     trained = count > 0;
-    if (count) { quiet = 0; if (!(jumped && before)) level = Math.min(TOP, level + 1); }
+    if (count) { quiet = 0; if (!(jumped && before)) { if (level === TOP) extra += 1; else level += 1; } }
     else if (jumped) quiet = 0;
     else if (w < now && !frozenWeeks.has(w)) { quiet += 1; if (quiet > REST) level = Math.max(0, level - 1); }
     weeks.push(level);
   }
   return {
-    level, weeks, trained: now >= 1 && trained, quiet, sessions, km, last,
+    level, extra, weeks, trained: now >= 1 && trained, quiet, sessions, km, last,
     dust: level && !trained ? Math.min(1, quiet / REST) : 0,
     tank: about.tank ? sizeOf(km, about.tank.sizes) : 0, parts: about.parts ? sizeOf(special, about.parts.sizes) : 0, special,
   };

@@ -7,6 +7,7 @@
 //     spin    turns of the turbines, any number. Lightning changes about twice a second, never faster
 //   focus(level) -> { kind, points } where the change for a whole level happens, for the sparks
 import { Canvas, paint, path, line, curve, ramp, hex, mix, noise } from './pixel.js';
+import { goldSacs, drawEach } from './extras.js';
 import { W, H, C, B, L, O, join, done, amount, lerp, layer, skinFill, skinEdge, bone, muscle } from './tissue.js';
 
 export const LEVELS = 24;
@@ -155,7 +156,16 @@ function bolt(c, pts, k, flicker) {
 
 // ---- the picture ---------------------------------------------------------
 
-export function draw(level, { breath = 0.4, air = 'calm', spin = 0.06 } = {}) {
+// Beyond level 24: golden air sacs, wherever the machines leave room.
+const INSIDE = [RIGHT, LEFT].map((lung) => B(lung.pts).shrink(3)), GOLD = ramp('#80500a', '#eab630', '#ffdc6a', '#ffffff');
+const GOLDEN = goldSacs([19, 31, 129, 131], 7, (x, y) => INSIDE.some((m) => m.has(Math.round(x), Math.round(y))) && TURBINES.every(([, [a, b]]) => Math.hypot(x - a, y - b) > 16) && Math.hypot(x - 74, y - 50) > 13 && !(y < 76 && Math.abs(x - 74) < 17));
+const golden = (c, extra, breath) => drawEach(GOLDEN, extra, (at, _, bright) => {
+  const [x, y] = swell(at[0] < 74 ? RIGHT : LEFT, breath)(at).map(Math.round);
+  for (const [i, j] of [[-1, 0], [2, 0], [0, -1], [1, -1], [0, 2], [1, 2], [-1, 1], [2, 1]]) c.blend(x + i, y + j, bright ? GOLD[1] : GOLD[0], 0.75);
+  c.set(x, y, bright ? GOLD[3] : GOLD[2]); c.set(x + 1, y, GOLD[2]); c.set(x, y + 1, GOLD[1]); c.set(x + 1, y + 1, GOLD[1]);
+});
+
+export function draw(level, { breath = 0.4, air = 'calm', spin = 0.06, extra = 0 } = {}) {
   const c = new Canvas(W, H), blow = AIR[air], storm = done(level, 21, 24) / 4;
   c.draw(layer('lungs-back', backdrop), 0, 0);
 
@@ -228,6 +238,7 @@ export function draw(level, { breath = 0.4, air = 'calm', spin = 0.06 } = {}) {
     if (duct > 0) { const from = lung.root, to = part(from, move(at), duct); tube(c, from, to, 3.4, 3.4, C.titan); for (const t of [0.25, 0.5, 0.75]) if (t < duct) { const [x, y] = part(from, move(at), t); c.set(x, y, C.cyan[3]); c.set(x + 1, y, C.cyan[2]); } }
     if (k > 0) turbine(c, move(at), k, spin * (i ? -1 : 1), speed);
   });
+  golden(c, extra, breath);
 
   // Levels 21-24: storm. Clouds (above), lightning, wind, and the crown.
   const wind = amount(level, 23), crown = amount(level, 24);

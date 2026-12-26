@@ -4,6 +4,7 @@
 //   tank 0 to 3 grows with long runs, parts 0 to 3 (turbo parts) with fast ones
 import { line, curve, path, ramp, hex, mix, noise } from './pixel.js';
 import { W, H, BG, C, B, L, O, join } from './tissue.js';
+import { lights } from './extras.js';
 import { M, poly, put, ring, tubeAlong, stroke, glowLine, halo, sparkle, bolt, once } from './kit.js';
 
 const PAINT = [M.rust, M.blue, M.red, ramp('#05070f', '#141a2c', '#222c48', '#3a4a74', '#7f97cc')];
@@ -136,9 +137,9 @@ function boost(c, size, t) {
   }
 }
 
-export function draw(level, { t = 0, tank = 0, parts = 0 } = {}) {
+export function draw(level, { t = 0, tank = 0, parts = 0, extra = 0 } = {}) {
   const stage = Math.max(1, Math.ceil(level / 6)), n = level <= 0 ? 1 : level - (stage - 1) * 6;
-  const c = once(`car-${level}`, (k) => { k.data.fill(BG); car(k, stage, n); });
+  const c = once(`car-${level}`, (k) => { k.data.fill(BG); car(k, stage, n); }); lights(c, extra);
   [rusty, six, eight, twelve][stage - 1](c, n, t);
   fuel(c, tank, stage === 4 ? C.titan : stage === 1 ? M.steel : M.red); boost(c, parts, t);
   return c;
