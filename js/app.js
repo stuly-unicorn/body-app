@@ -472,7 +472,7 @@ function renderSportsButton() {
   $('open-sports').setAttribute('aria-label', `Sports: ${CHARACTERS.map((s) => `${s.name} level ${all[s.id].level}`).join(', ')}`);
 }
 const panels = CHARACTERS.map((s, i) => {
-  const p = { canvas: el('canvas', { className: 'closeup' }), title: el('p', { className: 'step' }), bar: el('div', { className: 'bars' }), text: el('p'), week: el('p', { className: 'dim' }), extras: el('div', { className: 'extras' }), out: el('output'), range: el('input', { type: 'range', min: 0, max: Sports.TOP, step: 1 }) };
+  const p = { canvas: el('canvas', { className: 'closeup' }), title: el('p', { className: 'step' }), bar: el('div', { className: 'bars' }), text: el('p'), week: el('p', { className: 'dim' }), extras: el('div', { className: 'extras' }), out: el('output'), range: el('input', { type: 'range', min: 0, max: Sports.TOP, step: 1, ariaLabel: 'Jump to level' }) };
   p.canvas.setAttribute('role', 'img'); p.bar.setAttribute('aria-hidden', 'true');
   p.jump = el('label', { className: 'jump' }, 'Jump to level ', p.out, p.range);
   p.range.oninput = () => { p.out.textContent = p.range.value; };

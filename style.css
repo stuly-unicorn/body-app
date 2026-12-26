@@ -75,7 +75,7 @@ header.corner .status { margin-top: 5px; font-size: 14px; line-height: 1.15; col
 .look { left: calc(var(--in) + 9px); bottom: 20px; min-height: 44px; padding: 0 4px; font-size: 14px; color: #d8fbff; background: none; }
 .look::before { content: ''; position: absolute; z-index: -1; inset: 8px 0; background: #0b2233cc; border: 1px solid #4fe3ff; }
 .look:active::before { background: #14506a; }
-#undo { right: calc(var(--in) + 13px); bottom: 26px; font-size: 14px; color: #8ccbe0; text-decoration: underline; text-underline-offset: 4px; }
+#undo { right: calc(var(--in) + 12px); min-width: 44px; bottom: 26px; font-size: 14px; color: #8ccbe0; text-decoration: underline; text-underline-offset: 4px; }
 .table { display: grid; grid-template-columns: repeat(5, 1fr); padding-top: 2px; }
 .area { display: grid; justify-items: center; align-content: start; font-size: 12px; line-height: 1; color: #d8fbff; }
 .area canvas { width: 56.33px; height: 52px; animation: hover 5s ease-in-out infinite alternate; }
@@ -169,7 +169,7 @@ input[type=number]::placeholder { color: var(--dim); opacity: 1; font: 16px var(
 
 /* ---- sports ---- */
 .dots { display: flex; justify-content: center; gap: 2px; }
-.dots button { width: 44px; min-height: 40px; display: grid; place-items: center; }
+.dots button { width: 44px; margin-block: -2px; display: grid; place-items: center; }
 .dots button::before { content: ''; width: 12px; height: 12px; background: #234a63; }
 .dots button[aria-pressed='true']::before { background: var(--bone); }
 .track { flex: 1; min-height: 0; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior: contain; scrollbar-width: none; }

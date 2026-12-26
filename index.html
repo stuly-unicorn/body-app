@@ -61,7 +61,7 @@
     <div id="section-bar" class="bars" aria-hidden="true"></div>
     <p id="section-text"></p>
     <p id="section-week" class="dim"></p>
-    <label id="jump" class="jump" hidden>Jump to step <output id="jump-value"></output><input type="range" id="jump-range" min="0" max="48" step="1"></label>
+    <label id="jump" class="jump" hidden>Jump to step <output id="jump-value"></output><input type="range" id="jump-range" aria-label="Jump to step" min="0" max="48" step="1"></label>
     <button type="button" id="section-injury" class="plain quiet"></button>
   </div>
   <footer><div class="act"><button type="button" id="section-moves" class="moves-button"></button><button type="button" id="section-log" class="big"></button></div></footer>
@@ -134,7 +134,7 @@
     <p id="lungs-text"></p>
     <div class="week-minutes"><p id="lungs-minutes" class="step small"></p><div class="meter" aria-hidden="true"><i id="lungs-meter"></i></div></div>
     <p id="lungs-week" class="dim"></p>
-    <label id="lungs-jump" class="jump" hidden>Jump to level <output id="lungs-jump-value"></output><input type="range" id="lungs-jump-range" min="0" max="24" step="1"></label>
+    <label id="lungs-jump" class="jump" hidden>Jump to level <output id="lungs-jump-value"></output><input type="range" id="lungs-jump-range" aria-label="Jump to level" min="0" max="24" step="1"></label>
     <button type="button" id="lungs-freeze" class="mid freeze"></button>
   </div>
   <footer><div class="act"><button type="button" id="lungs-goals" class="goals-button"></button><button type="button" id="lungs-log" class="big"></button></div></footer>
@@ -166,7 +166,7 @@
     <p id="gut-note" class="dim"></p>
     <label class="day"><span>Day of the point</span><input type="date" id="gut-date"></label>
     <button type="button" id="open-points" class="mid wide">See and remove points</button>
-    <label id="gut-jump" class="jump" hidden>Jump to step <output id="gut-jump-value"></output><input type="range" id="gut-jump-range" min="0" max="48" step="1"></label>
+    <label id="gut-jump" class="jump" hidden>Jump to step <output id="gut-jump-value"></output><input type="range" id="gut-jump-range" aria-label="Jump to step" min="0" max="48" step="1"></label>
   </div>
   <footer>
     <div class="points"><span id="gut-pips" class="pips" aria-hidden="true"></span><p id="gut-count" aria-live="polite"></p><button type="button" id="gut-undo" class="plain">Undo</button></div>
@@ -188,7 +188,7 @@
     <p id="brain-help" class="dim"></p>
     <h3 class="part-title">Regions</h3>
     <div id="brain-regions" class="list"></div>
-    <label id="brain-jump" class="jump" hidden>Jump to neuron <output id="brain-jump-value"></output><input type="range" id="brain-jump-range" min="0" max="48" step="1"></label>
+    <label id="brain-jump" class="jump" hidden>Jump to neuron <output id="brain-jump-value"></output><input type="range" id="brain-jump-range" aria-label="Jump to neuron" min="0" max="48" step="1"></label>
   </div>
   <footer>
     <div class="switch" id="brain-weeks" role="group" aria-label="Which week"><button type="button" data-week="last">Last week</button><button type="button" data-week="this">This week</button></div>
@@ -208,7 +208,7 @@
     <p id="liver-note" class="dim"></p>
     <label class="day" id="liver-when"><span>Day of the drink</span><input type="date" id="liver-date"></label>
     <div class="pair more"><button type="button" id="open-drinks" class="mid">See all drinks</button><button type="button" id="open-limit" class="mid">Change limit</button></div>
-    <label id="liver-jump" class="jump" hidden>Sample drinks <output id="liver-jump-value"></output><input type="range" id="liver-jump-range" min="0" max="40" step="1"></label>
+    <label id="liver-jump" class="jump" hidden>Sample drinks <output id="liver-jump-value"></output><input type="range" id="liver-jump-range" aria-label="Sample drinks" min="0" max="40" step="1"></label>
   </div>
   <footer>
     <div id="liver-size" class="size">
