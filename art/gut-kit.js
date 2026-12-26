@@ -21,8 +21,9 @@ export const pen = (c, z, clip, layer, mark = false) => (x, y, color, k = 1) => 
   const i = y * c.w + x; if (z[i] > layer) return;
   c.data[i] = k >= 1 ? color : mix(c.data[i], color, k); if (mark && k >= 0.5) z[i] = layer;
 };
+const BANDS = Array.from({ length: 8 }, (_, i) => (i / 6) ** 1.4);
 export function glow(p, x0, y0, r, color, k) { // soft light in flat bands
-  for (let y = Math.floor(y0 - r); y <= y0 + r; y++) for (let x = Math.floor(x0 - r); x <= x0 + r; x++) { const v = (1 - Math.hypot(x + 0.5 - x0, y + 0.5 - y0) / r) * 6 + ((x + y) % 2 ? 0.3 : -0.3); if (v >= 1) p(x, y, color, k * (Math.floor(v) / 6) ** 1.4); }
+  for (let y = Math.floor(y0 - r); y <= y0 + r; y++) for (let x = Math.floor(x0 - r); x <= x0 + r; x++) { const v = (1 - Math.hypot(x + 0.5 - x0, y + 0.5 - y0) / r) * 6 + ((x + y) % 2 ? 0.3 : -0.3); if (v >= 1) p(x, y, color, k * BANDS[Math.floor(v)]); }
 }
 export function ball(p, x0, y0, r, col) { for (let y = Math.floor(y0 - r - 1); y <= y0 + r + 1; y++) for (let x = Math.floor(x0 - r - 1); x <= x0 + r + 1; x++) { const dx = x + 0.5 - x0, dy = y + 0.5 - y0, d = Math.hypot(dx, dy); if (d <= r) p(x, y, col[clamp(Math.round(4.8 - ((dx * 0.6 + dy * 0.8) / r) * 3.6), 1, 8)]); else if (d < r + 0.9) p(x, y, col[0], 0.8); } }
 export function tubeLine(p, x1, y1, x2, y2, r, col) { const n = Math.ceil(Math.hypot(x2 - x1, y2 - y1)) || 1, nx = -(y2 - y1) / n, ny = (x2 - x1) / n; for (let k = 0; k <= n; k += 0.5) for (let o = -r - 1; o <= r + 1; o += 0.5) { const v = (o * (nx * 0.6 + ny * 0.8)) / r; p(lerp(x1, x2, k / n) + nx * o, lerp(y1, y2, k / n) + ny * o, Math.abs(o) > r ? col[0] : col[clamp(Math.round(5 - v * 3), 1, 8)]); } }

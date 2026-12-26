@@ -9,9 +9,9 @@ const GLOW = hex('#2f9fe6'), BEAM = [hex('#ffffff'), hex('#a6ecff'), hex('#3cc4f
 const inside = (x, y, w, h, soft) => Math.min(1, Math.min(x, y, w - 1 - x, h - 1 - y) / soft);
 
 // The light around a shape only depends on its outline, so the last few outlines are remembered. That keeps animations quick.
-const lights = [];
+const lights = [], same = (a, b) => { if (a.length !== b.length) return false; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; };
 function lightAround(body, reach) {
-  const known = lights.find((l) => l.reach === reach && l.d.length === body.d.length && l.d.every((v, i) => v === body.d[i]));
+  const known = lights.find((l) => l.reach === reach && same(l.d, body.d));
   if (known) return known.light;
   const { w, h } = body, away = depth(body.map((i) => !body.d[i]), reach), light = new Int32Array(w * h).fill(FILM), soft = Math.min(9, reach / 2);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -29,8 +29,9 @@ function lightAround(body, reach) {
 // Puts a picture on the near-black film with soft light spilling out around it. Small loose dots do not glow.
 export function glowing(pic, reach = 17) {
   if (!reach) return pic; // pictures that bring their own background
-  const { w, h } = pic, out = new Canvas(w, h), light = lightAround(new Mask(w, h).map((i) => pic.data[i] >= 0 && pic.data[i] !== FILM).shrink(1).grow(1), reach * (pic.k ?? 1)); out.k = pic.k; // k: how many times sharper than the other pictures
-  for (let i = 0; i < out.data.length; i++) out.data[i] = pic.data[i] >= 0 && pic.data[i] !== FILM ? pic.data[i] : light[i];
+  const { w, h, data } = pic, out = new Canvas(w, h), body = new Mask(w, h); for (let i = 0; i < data.length; i++) if (data[i] >= 0 && data[i] !== FILM) body.d[i] = 1;
+  const light = lightAround(body.shrink(1).grow(1), reach * (pic.k ?? 1)); out.k = pic.k; // k: how many times sharper than the other pictures
+  for (let i = 0; i < data.length; i++) out.data[i] = body.d[i] ? data[i] : light[i];
   return out;
 }
 

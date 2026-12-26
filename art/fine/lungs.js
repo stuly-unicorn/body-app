@@ -91,7 +91,7 @@ const SACS = []; for (const [trees, least] of [[AIRWAY, 2], [RED, 3]]) for (cons
 SACS.sort((a, b) => b.at[1] - a.at[1]);
 
 // Many tubes in a single pass, so they flow into each other without joints. color(i, v, piece, along) paints one pixel; v is its brightness, 0 to 12.
-const HIGH = new Float32Array(FW * FH), LIT = new Float32Array(FW * FH), WHO = new Uint16Array(FW * FH), FAR = new Float32Array(FW * FH);
+const HIGH = new Float32Array(FW * FH), DX = new Float64Array(FW * FH), DY = new Float64Array(FW * FH), THICK = new Float64Array(FW * FH), WHO = new Uint16Array(FW * FH), FAR = new Float32Array(FW * FH);
 function tubes(c, list, move, radius, color, line = 0.8, reach = () => 1) {
   const hit = [];
   list.forEach((s, n) => {
@@ -100,16 +100,18 @@ function tubes(c, list, move, radius, color, line = 0.8, reach = () => 1) {
       const [ax, ay] = pts[q], [bx, by] = pts[q + 1], long = Math.hypot(bx - ax, by - ay), m = Math.max(1, Math.ceil(long * 1.3));
       for (let j = 0; j <= m; j++) {
         const f = j / m; if (q + f > last) break; const x = lerp(ax, bx, f), y = lerp(ay, by, f), r = lerp(r1, r2, (q + f) / (pts.length - 1)), rr = r * r;
-        for (let py = Math.max(0, Math.floor(y - r)); py <= Math.min(FH - 1, y + r); py++) for (let px = Math.max(0, Math.floor(x - r)); px <= Math.min(FW - 1, x + r); px++) {
-          const dx = px + 0.5 - x, dy = py + 0.5 - y, h = rr - dx * dx - dy * dy, i = py * FW + px; if (h <= 0 || h <= HIGH[i]) continue; if (!HIGH[i]) hit.push(i);
-          HIGH[i] = h; WHO[i] = n; FAR[i] = along + long * f; LIT[i] = 0.6 + 11.2 * clamp((-dx * 0.52 - dy * 0.6 + 0.62 * Math.sqrt(h)) / r);
-        }
+        const top = Math.min(FH - 1, y + r), left = Math.max(0, Math.floor(x - r)), right = Math.min(FW - 1, x + r);
+        for (let py = Math.max(0, Math.floor(y - r)); py <= top; py++) { const dy = py + 0.5 - y, dd = dy * dy, row = py * FW; for (let px = left; px <= right; px++) {
+          const dx = px + 0.5 - x, h = rr - dx * dx - dd, i = row + px; if (h <= 0 || h <= HIGH[i]) continue; if (!HIGH[i]) hit.push(i);
+          HIGH[i] = h; WHO[i] = n; FAR[i] = along + long * f; DX[i] = dx; DY[i] = dy; THICK[i] = r;
+        } }
       }
       along += long;
     }
   });
   if (line) for (const i of hit) for (const o of [1, -1, FW, -FW]) if (HIGH[i + o] === 0 && c.data[i + o] >= 0) c.data[i + o] = mix(c.data[i + o], INK, line * 0.55);
-  for (const i of hit) { const v = color(i, LIT[i], list[WHO[i]], FAR[i]); if (v !== undefined) c.data[i] = v; }
+  const lit = (i) => { const dx = DX[i], dy = DY[i], r = THICK[i]; return Math.fround(0.6 + 11.2 * clamp((-dx * 0.52 - dy * 0.6 + 0.62 * Math.sqrt(r * r - dx * dx - dy * dy)) / r)); }; // only for the tube that ends up on top
+  for (const i of hit) { const v = color(i, lit(i), list[WHO[i]], FAR[i]); if (v !== undefined) c.data[i] = v; }
   for (const i of hit) HIGH[i] = 0;
 }
 
@@ -342,11 +344,11 @@ function rim(c, k, t, b) { [RIGHT, LEFT].forEach((lung, n) => { const p = EDGES[
 
 function lungs(c, lung, b, colors, { glow, power, storm, t }) {
   const [ex, ey] = lung === RIGHT ? [84, 186] : [218, 186];
-  const { light, far } = surface(lung), [rx, ry] = lung.root, sx = 1 / growX(b), X = new Float32Array(FW), bands = 7; for (let x = 0; x < FW; x++) X[x] = rx + (x - rx) * sx;
+  const { light, far } = surface(lung), [rx, ry] = lung.root, sx = 1 / growX(b), X = new Float32Array(FW), bands = 7; for (let x = 0; x < FW; x++) X[x] = rx + (x - rx) * sx; const XI = Int32Array.from(X, Math.floor), XU = Float64Array.from(X, (v, x) => v - XI[x]);
   for (let y = 24; y < FH; y++) {
     const ys = ry + (y - ry) / growY(b, y > ry), j = Math.floor(ys), v = ys - j; if (j < 0 || j >= FH - 1) continue;
     for (let x = 0; x < FW; x++) {
-      const xs = X[x], i = Math.floor(xs), u = xs - i; if (i < 0 || i >= FW - 1) continue; const k = j * FW + i, a = (1 - u) * (1 - v), e = u * (1 - v), f = (1 - u) * v, g = u * v, d = far[k] * a + far[k + 1] * e + far[k + FW] * f + far[k + FW + 1] * g, at = y * FW + x; if (d < -29) continue;
+      const xs = X[x], i = XI[x], u = XU[x]; if (i < 0 || i >= FW - 1) continue; const k = j * FW + i, a = (1 - u) * (1 - v), e = u * (1 - v), f = (1 - u) * v, g = u * v, d = far[k] * a + far[k + 1] * e + far[k + FW] * f + far[k + FW + 1] * g, at = y * FW + x; if (d < -29) continue;
       if (d > 0) {
         let shine = light[k] * a + light[k + 1] * e + light[k + FW] * f + light[k + FW + 1] * g;
         if (storm) { const dx = x - ex, dy = (y - ey) * 0.8, r = Math.hypot(dx, dy), w = Math.sin((Math.atan2(dy, dx * lung.way) * 2 + r * 0.085 - t * TAU) + (soft(xs, ys, 17, 93) - 0.5) * 5) * 0.62 + (soft(xs, ys, 9, 94) - 0.5) * 1.5; shine = lerp(shine, clamp(shine * 0.6 + 1.2 + w * 3.4, 0.4, 12), storm); } // clouds that turn around the turbo

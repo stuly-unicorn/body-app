@@ -115,10 +115,12 @@ function bolt(a, b, seed, rough = 0.17, arms = 5) {
   const side = []; for (let k = 0; k < arms; k++) { const i = Math.floor(lerp(0.12, 0.88, (k + 0.5 + rnd() * 0.8) / arms) * (pts.length - 1)), o = pts[i], q = pts[Math.min(pts.length - 1, i + 3)], v = Math.atan2(q[1] - o[1], q[0] - o[0]) + (rnd() > 0 ? 1 : -1) * (0.5 + Math.abs(rnd())), far = len * (0.1 + Math.abs(rnd()) * 0.2); side.push(bolt(o.map(Math.round), [Math.round(o[0] + Math.cos(v) * far), Math.round(o[1] + Math.sin(v) * far)], seed * 7 + k + 1, 0.2, 0).pts); }
   const made = { pts, side }; bolts.set(name, made); return made;
 }
+const AROUND = [[2, 0, 0.16], [-2, 0, 0.16], [0, 2, 0.16], [0, -2, 0.16], [1, 0, 0.42], [-1, 0, 0.42], [0, 1, 0.42], [0, -1, 0.42]];
 function strike(p, a, b, seed, k, color, arms) {
   const { pts, side } = bolt(a, b, seed, 0.17, arms), hot = mix(color, WHITE, 0.82);
-  along(pts, (x, y) => { for (const [i, j, v] of [[2, 0, 0.16], [-2, 0, 0.16], [0, 2, 0.16], [0, -2, 0.16], [1, 0, 0.42], [-1, 0, 0.42], [0, 1, 0.42], [0, -1, 0.42]]) p(x + i, y + j, color, v * k); });
-  for (const s of side) along(s, (x, y, u) => { p(x, y, mix(color, WHITE, 0.45), 0.85 * k * (1 - u * 0.75)); p(x + 1, y, color, 0.3 * k * (1 - u)); });
+  const pale = mix(color, WHITE, 0.45);
+  along(pts, (x, y) => { for (const [i, j, v] of AROUND) p(x + i, y + j, color, v * k); });
+  for (const s of side) along(s, (x, y, u) => { p(x, y, pale, 0.85 * k * (1 - u * 0.75)); p(x + 1, y, color, 0.3 * k * (1 - u)); });
   along(pts, (x, y) => p(x, y, hot, k));
 }
 const LINKS = [[6, 5], [6, 4], [4, 3], [3, 2], [2, 1], [1, 0], [0, 5], [5, 3], [6, 1], [2, 0], [4, 5]], HOLD = 8; // a bolt holds for 8 frames and fades softly into the next, so nothing blinks fast
@@ -160,16 +162,18 @@ function still(name, cells, hubs) {
   const p = pen(c, shapes().all);
   for (let n = 0; n < CABLES; n++) for (let y = 204 * S; y < SH; y += 0.5) { const x = cable(n, y), sheath = (y + n * 9) % 22 < 19; if (sheath) { p(x - 1, y, mix(HUES[n], NIGHT, 0.3)); p(x, y, mix(HUES[n], NIGHT, 0.12)); p(x + 1, y, mix(HUES[n], NIGHT, 0.62)); } else p(x, y, WHITE, 0.8); }
   cells.forEach((q) => stillCell(p, q));
-  if (kept.size > 2) kept.clear(); kept.set(name, c); return c;
+  // The currents that are not hidden behind the body of a neuron.
+  const under = new Set(cells.flatMap((q) => { const out = []; for (let j = -6; j <= 6; j++) for (let i = -6; i <= 6; i++) if (Math.hypot(i, j) < 6.5) out.push(Math.floor(q.y * S + j) * SW + Math.floor(q.x * S + i)); return out; }));
+  const made = { c, flow: ground.flow.filter((q) => !under.has(q.i)) }; if (kept.size > 2) kept.clear(); kept.set(name, made); return made;
 }
 const pen = (c, clip) => (x, y, color, k = 1) => { x = Math.floor(x); y = Math.floor(y); if (k <= 0 || !clip.has(x, y)) return; const i = y * SW + x; c.data[i] = k >= 1 ? color : mix(c.data[i], color, k); };
 
 // name: tells one set of neurons from another. cells: the neurons. hubs: the middle of every region.
 export function storm(name, cells, hubs, t = 0) {
-  const c = new Canvas(SW, SH), { all } = shapes(); c.data.set(still(name, cells, hubs).data);
-  const p = pen(c, all), free = pen(c, skull(S).hollow), under = new Set(cells.flatMap((q) => { const out = []; for (let j = -6; j <= 6; j++) for (let i = -6; i <= 6; i++) if (Math.hypot(i, j) < 6.5) out.push(Math.floor(q.y * S + j) * SW + Math.floor(q.x * S + i)); return out; }));
-  for (const q of ground.flow) { // the currents: always lit, with brighter waves that travel outward
-    if (under.has(q.i)) continue; const v = Math.max(0, Math.cos((q.far / 74 - t * 2 + q.n * 0.31) * TAU)) ** 5, hue = HUES[q.n];
+  const c = new Canvas(SW, SH), { all } = shapes(), quiet = still(name, cells, hubs); c.data.set(quiet.c.data);
+  const p = pen(c, all), free = pen(c, skull(S).hollow);
+  for (const q of quiet.flow) { // the currents: always lit, with brighter waves that travel outward
+    const v = Math.max(0, Math.cos((q.far / 74 - t * 2 + q.n * 0.31) * TAU)) ** 5, hue = HUES[q.n];
     c.data[q.i] = mix(c.data[q.i], mix(hue, WHITE, 0.22 + 0.78 * v), clamp(q.k * (0.86 + 0.5 * v))); if (v > 0.3 && q.k > 0.45) { p((q.i % SW) + 1, Math.floor(q.i / SW), hue, 0.5 * v); p((q.i % SW) - 1, Math.floor(q.i / SW), hue, 0.5 * v); p(q.i % SW, Math.floor(q.i / SW) - 1, hue, 0.5 * v); }
   }
   for (const [pts, hue, wide] of [[COIL, HUES[0], 4], [ARC, HUES[5], 3]]) { const q = pts.map(big); for (let r = -wide; r <= wide; r += 2) along(q, (x, y, u) => { const v = Math.max(0, Math.cos((u * 3 - t * 2 + r * 0.09) * TAU)) ** 4; p(x + r * 0.5, y + r, mix(hue, WHITE, v), 0.28 + 0.7 * v); }); } // threads inside the two conduits

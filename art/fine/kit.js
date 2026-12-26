@@ -80,7 +80,7 @@ const lights = new WeakMap();
 export function relief(mask, round = 10) {
   const known = lights.get(mask); if (known?.round === round) return known;
   const d = depth(mask, round), h = new Float32Array(d.length), lit = new Float32Array(d.length);
-  for (let i = 0; i < d.length; i++) if (d[i]) h[i] = round * Math.sqrt(1 - (1 - Math.min(1, d[i] / round)) ** 2);
+  mask.each((x, y) => { const i = y * FW + x; if (d[i]) h[i] = round * Math.sqrt(1 - (1 - Math.min(1, d[i] / round)) ** 2); });
   const s = new Float32Array(d.length), at = (x, y) => h[Math.min(FH - 1, Math.max(0, y)) * FW + Math.min(FW - 1, Math.max(0, x))];
   mask.each((x, y) => { let v = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) v += at(x + i, y + j); s[y * FW + x] = v / 9; });
   const S = (x, y) => (x < 0 || y < 0 || x >= FW || y >= FH ? 0 : s[y * FW + x]);
@@ -107,8 +107,9 @@ export function rod(c, a, b, r, colors, { outline = true, bias = 0, dark = 0, ca
     const q = d / r, light = clamp((-(ox / r) * 0.52 - (oy / r) * 0.6 + 0.62 * Math.sqrt(1 - q * q))), color = tone(colors, 0.6 + light * 11.2 + bias, x, y); c.set(x, y, dark ? mix(color, INK, dark) : color);
   }
 }
+const BANDS = Array.from({ length: 9 }, (_, i) => (i / 7) ** 1.4);
 export function halo(c, x0, y0, r, color, k = 0.6, over = true) { // soft light in flat bands. over = false only lights the empty film
-  for (let y = Math.floor(y0 - r); y <= y0 + r; y++) for (let x = Math.floor(x0 - r); x <= x0 + r; x++) { const v = (1 - Math.hypot(x + 0.5 - x0, y + 0.5 - y0) / r) * 7 + chk(x, y); if (v < 1) continue; const a = k * (Math.floor(v) / 7) ** 1.4, under = c.get(x, y); if (under < 0) c.set(x, y, mix(FILM, color, a)); else if (over) c.blend(x, y, color, a); }
+  for (let y = Math.floor(y0 - r); y <= y0 + r; y++) for (let x = Math.floor(x0 - r); x <= x0 + r; x++) { const v = (1 - Math.hypot(x + 0.5 - x0, y + 0.5 - y0) / r) * 7 + chk(x, y); if (v < 1) continue; const a = k * BANDS[Math.floor(v)], under = c.get(x, y); if (under < 0) c.set(x, y, mix(FILM, color, a)); else if (over) c.blend(x, y, color, a); }
 }
 export function sphere(c, x0, y0, r, colors, k = 1) { // a round, glossy body
   for (let y = Math.floor(y0 - r - 1); y <= y0 + r + 1; y++) for (let x = Math.floor(x0 - r - 1); x <= x0 + r + 1; x++) {

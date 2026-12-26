@@ -31,8 +31,8 @@ export class Canvas {
 }
 
 export function mix(a, b, t) {
-  const ch = (s) => Math.round(((a >> s) & 255) * (1 - t) + ((b >> s) & 255) * t);
-  return (ch(16) << 16) | (ch(8) << 8) | ch(0);
+  const u = 1 - t; // written out for each channel, because this runs many thousand times for every frame
+  return (Math.round(((a >> 16) & 255) * u + ((b >> 16) & 255) * t) << 16) | (Math.round(((a >> 8) & 255) * u + ((b >> 8) & 255) * t) << 8) | Math.round((a & 255) * u + (b & 255) * t);
 }
 
 // ---- masks -------------------------------------------------------------
@@ -41,8 +41,13 @@ export class Mask {
   constructor(w, h) { this.w = w; this.h = h; this.d = new Uint8Array(w * h); }
   has(x, y) { return x >= 0 && y >= 0 && x < this.w && y < this.h && this.d[y * this.w + x] === 1; }
   add(x, y) { if (x >= 0 && y >= 0 && x < this.w && y < this.h) this.d[y * this.w + x] = 1; }
+  // Row by row, from the top left. Most shapes are small, so it jumps from one covered run to the next.
   each(fn) {
-    for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) if (this.d[y * this.w + x]) fn(x, y);
+    const { d, w } = this;
+    for (let i = d.indexOf(1); i >= 0; i = d.indexOf(1, i)) {
+      let y = (i / w) | 0, x = i - y * w;
+      do { fn(x, y); i++; if (++x === w) { x = 0; y++; } } while (d[i] === 1);
+    }
   }
   map(fn) { const m = new Mask(this.w, this.h); for (let i = 0; i < m.d.length; i++) m.d[i] = fn(i) ? 1 : 0; return m; }
   or(o) { const m = new Mask(this.w, this.h), a = this.d, b = o.d; for (let i = 0; i < a.length; i++) m.d[i] = a[i] | b[i]; return m; }
@@ -51,8 +56,8 @@ export class Mask {
   grow(n = 1) {
     let m = this;
     for (let k = 0; k < n; k++) {
-      const next = new Mask(this.w, this.h);
-      m.each((x, y) => { next.add(x, y); next.add(x + 1, y); next.add(x - 1, y); next.add(x, y + 1); next.add(x, y - 1); });
+      const { w, h } = this, next = new Mask(w, h), d = next.d;
+      m.each((x, y) => { const i = y * w + x; d[i] = 1; if (x + 1 < w) d[i + 1] = 1; if (x) d[i - 1] = 1; if (y + 1 < h) d[i + w] = 1; if (y) d[i - w] = 1; });
       m = next;
     }
     return m;
@@ -61,10 +66,8 @@ export class Mask {
   shrink(n = 1) {
     let m = this;
     for (let k = 0; k < n; k++) {
-      const cur = m;
-      const inside = (x, y) => x < 0 || y < 0 || x >= cur.w || y >= cur.h || cur.has(x, y);
-      const next = new Mask(this.w, this.h);
-      cur.each((x, y) => { if (inside(x + 1, y) && inside(x - 1, y) && inside(x, y + 1) && inside(x, y - 1)) next.add(x, y); });
+      const { w, h } = this, d = m.d, next = new Mask(w, h);
+      m.each((x, y) => { const i = y * w + x; if ((x + 1 === w || d[i + 1]) && (!x || d[i - 1]) && (y + 1 === h || d[i + w]) && (!y || d[i - w])) next.d[i] = 1; });
       m = next;
     }
     return m;
@@ -90,17 +93,19 @@ export function curve(points, closed = true, detail = 8) {
 }
 
 export function fill(w, h, poly) {
-  const m = new Mask(w, h);
-  for (let y = 0; y < h; y++) {
-    const cy = y + 0.5, xs = [];
-    for (let i = 0; i < poly.length; i++) {
-      const [x1, y1] = poly[i], [x2, y2] = poly[(i + 1) % poly.length];
-      if ((y1 <= cy) !== (y2 <= cy)) xs.push(x1 + ((cy - y1) / (y2 - y1)) * (x2 - x1));
+  const m = new Mask(w, h), rows = []; // rows: where the outline crosses the middle of each row
+  for (let i = 0; i < poly.length; i++) {
+    const [x1, y1] = poly[i], [x2, y2] = poly[(i + 1) % poly.length], end = Math.min(h - 1, Math.ceil(Math.max(y1, y2)));
+    for (let y = Math.max(0, Math.floor(Math.min(y1, y2)) - 1); y <= end; y++) {
+      const cy = y + 0.5;
+      if ((y1 <= cy) !== (y2 <= cy)) (rows[y] ??= []).push(x1 + ((cy - y1) / (y2 - y1)) * (x2 - x1));
     }
+  }
+  rows.forEach((xs, y) => {
     xs.sort((a, b) => a - b);
     for (let i = 0; i + 1 < xs.length; i += 2)
-      for (let x = Math.ceil(xs[i] - 0.5); x + 0.5 < xs[i + 1]; x++) m.add(x, y);
-  }
+      for (let x = Math.max(0, Math.ceil(xs[i] - 0.5)); x < w && x + 0.5 < xs[i + 1]; x++) m.d[y * w + x] = 1;
+  });
   return m;
 }
 
@@ -139,15 +144,18 @@ export function path(points, fn) {
 // Works column by column, then row by row, so large soft shapes are as quick as small ones.
 export function depth(mask, max) {
   const { w, h } = mask, out = new Float32Array(w * h), up = new Uint8Array(w * h), far = Math.ceil(max) + 1, R = Math.ceil(max);
-  let xa = w, xb = -1;
-  for (let i = 0; i < mask.d.length; i++) if (mask.d[i]) { const x = i % w; if (x < xa) xa = x; if (x > xb) xb = x; }
+  let xa = w, xb = -1; const ya = Math.floor(mask.d.indexOf(1) / w), yb = Math.floor(mask.d.lastIndexOf(1) / w); if (yb < 0) return out; // only the rows and columns with something in them
+  mask.each((x) => { if (x < xa) xa = x; if (x > xb) xb = x; });
   for (let x = Math.max(0, xa); x <= xb; x++) {
-    for (let y = 0, d = far; y < h; y++) { const i = y * w + x; d = mask.d[i] ? Math.min(far, d + 1) : 0; up[i] = d; }
-    for (let y = h - 1, d = far; y >= 0; y--) { const i = y * w + x; d = mask.d[i] ? Math.min(far, d + 1) : 0; if (d < up[i]) up[i] = d; }
+    for (let y = ya, d = ya ? 0 : far; y <= yb; y++) { const i = y * w + x; d = mask.d[i] ? Math.min(far, d + 1) : 0; up[i] = d; }
+    for (let y = yb, d = yb < h - 1 ? 0 : far; y >= ya; y--) { const i = y * w + x; d = mask.d[i] ? Math.min(far, d + 1) : 0; if (d < up[i]) up[i] = d; }
   }
   mask.each((x, y) => {
-    let best = Infinity;
-    for (let i = Math.max(-R, -x), end = Math.min(R, w - 1 - x); i <= end; i++) { const v = up[y * w + x + i]; if (v <= R) { const d = i * i + v * v; if (d < best) best = d; } }
+    let best = Infinity; const at = y * w + x; // from the pixel outward, until everything further away is too far to matter
+    for (let i = 0; i <= R && i * i < best; i++) {
+      if (x + i < w) { const v = up[at + i]; if (v <= R) { const d = i * i + v * v; if (d < best) best = d; } }
+      if (x >= i) { const v = up[at - i]; if (v <= R) { const d = i * i + v * v; if (d < best) best = d; } }
+    }
     out[y * w + x] = Math.min(max, Math.sqrt(best));
   });
   return out;
@@ -159,7 +167,10 @@ const LIGHT = (() => { const v = [-0.55, -0.6, 0.62], l = Math.hypot(...v); retu
 export function shade(mask, { round = 5, levels = 4, bias = 0 } = {}) {
   const { w, h } = mask, d = depth(mask, round), height = new Float32Array(w * h), out = new Int8Array(w * h).fill(-1);
   for (let i = 0; i < d.length; i++) if (d[i]) { const t = Math.min(1, d[i] / round); height[i] = round * Math.sqrt(1 - (1 - t) ** 2); }
-  const H = (x, y) => {
+  // The height with its neighbors mixed in. Every value is needed about four times, so it is kept. known has one extra pixel all around.
+  const known = new Float64Array((w + 2) * (h + 2)).fill(-1);
+  const H = (x, y) => { const i = (y + 1) * (w + 2) + x + 1; return known[i] >= 0 ? known[i] : (known[i] = blur(x, y)); };
+  const blur = (x, y) => {
     let s = 0, n = 0;
     for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
       const X = Math.min(w - 1, Math.max(0, x + i)), Y = Math.min(h - 1, Math.max(0, y + j)), k = i || j ? 1 : 2;
@@ -177,9 +188,19 @@ export function shade(mask, { round = 5, levels = 4, bias = 0 } = {}) {
 
 // Paints a mask with a color ramp: ramp[0] is the outline, ramp[1..] run dark to light.
 export function paint(canvas, mask, colors, { outline = true, ...opts } = {}) {
-  const s = shade(mask, { levels: colors.length - 1, ...opts });
-  if (outline) mask.grow(1).minus(mask).each((x, y) => canvas.set(x, y, colors[0]));
-  mask.each((x, y) => canvas.set(x, y, colors[1 + s[y * mask.w + x]]));
+  const box = cut(mask); if (!box) return;
+  const { m, x0, y0 } = box, s = shade(m, { levels: colors.length - 1, ...opts });
+  if (outline) m.grow(1).minus(m).each((x, y) => canvas.set(x + x0, y + y0, colors[0]));
+  m.each((x, y) => canvas.set(x + x0, y + y0, colors[1 + s[y * m.w + x]]));
+}
+// Only the part of a mask with something in it, and two empty pixels around it where there is room. Most shapes are small, so that is much less work.
+function cut(mask) {
+  const { w, h, d } = mask, first = d.indexOf(1); if (first < 0) return null;
+  const ya = Math.floor(first / w), yb = Math.floor(d.lastIndexOf(1) / w); let xa = w, xb = 0;
+  for (let y = ya; y <= yb; y++) { const at = y * w; for (let x = 0; x < xa; x++) if (d[at + x]) xa = x; for (let x = w - 1; x > xb; x--) if (d[at + x]) xb = x; }
+  const x0 = Math.max(0, xa - 2), y0 = Math.max(0, ya - 2), x1 = Math.min(w, xb + 3), y1 = Math.min(h, yb + 3), m = new Mask(x1 - x0, y1 - y0);
+  for (let y = y0; y < y1; y++) m.d.set(d.subarray(y * w + x0, y * w + x1), (y - y0) * m.w);
+  return { m, x0, y0 };
 }
 
 // Repeatable pseudo-random number for a pixel, so textures never flicker between redraws.
