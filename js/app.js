@@ -18,7 +18,7 @@ import { drawRoom, POINT } from '../art/hologram.js';
 import { shootingStars } from './shooting-stars.js';
 import { BELTS } from '../art/jiujitsu.js';
 import { brainScreens, loadBrain } from './brain-screen.js';
-import { brain } from './brain-rules.js';
+import { brain, compareBrain } from './brain-rules.js';
 import { goalsScreen } from './goals-screen.js';
 import { checkinScreen } from './checkin-screen.js';
 import { liverScreen, loadLiver } from './liver-screen.js';
@@ -28,13 +28,15 @@ import { glowing } from '../art/scan.js';
 import * as firstBody from '../art/body.js';
 import { stepColors } from '../art/body.js';
 import * as figure from '../art/figure.js';
+import { turned, paintTurned, ownersOf, dotsOf } from '../art/turn.js';
 import { hex, mix } from '../art/pixel.js';
 import { W, H } from '../art/tissue.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 const store = openStore();
-let view = 'front';
+// How far the body is turned, in degrees. 0 is the front, 180 the back. view: the side that faces us more.
+let angle = 0, view = 'front', turning = false;
 // The body on the main screen: the detailed one, or the first one when Settings asks for the original pictures.
 const BODY_W = firstBody.W, BODY_H = firstBody.H, sharp = () => detailed() && figure.ready(), body = () => (sharp() ? figure : firstBody), fine = () => (sharp() ? figure.K : 1);
 await figure.load().catch((e) => console.error('Could not load the detailed body', e)); // then the first one steps in
@@ -104,35 +106,88 @@ function renderBody() {
   drawAround(scale);
   drawLines(scale);
   const step = (id, side) => now[side ? `${id}.${side}` : id]?.step;
-  const alive = K > 1 && real, colored = () => (K > 1 ? figure.drawFigure(view, step) : firstBody.drawBody(view, (id, side) => stepColors(step(id, side)))), living = () => figure.drawFigure(view, step, { real: true });
-  const still = alive ? living() : colored(), old = swap && K > 1 && !calm() ? (alive ? colored() : living()) : null; swap = false; // old: what the scan is wiping away
-  const places = PARTS.map((part) => ({ part, place: map.bodyPlace(view, sectionOf(part).id, sideOf(part)) })).filter((p) => p.place);
+  const alive = K > 1 && real, exact = K === 1 || angle % 180 === 0, sides = exact ? [view] : ['front', 'back'];
+  const make = (v, living) => (K === 1 ? firstBody.drawBody(v, (id, side) => stepColors(step(id, side))) : drawn(v, step, living));
+  clearTimeout(ready); if (exact && K > 1) ready = setTimeout(() => { if (turning) return; for (const v of ['front', 'back']) { const c = make(v, alive); if (alive) figure.drawAlive(copyOf(c), v, step, 0); for (const part of PARTS) figure.bodyPlace(v, sectionOf(part).id, sideOf(part)); } turned(1); wrapped = null; }, 700); // so that the first turn starts at once
+  const wiping = swap && K > 1 && !calm(); swap = false;
+  const still = sides.map((v) => make(v, alive)), old = wiping ? sides.map((v) => make(v, !alive)) : null; // old: what the scan is wiping away
+  const places = PARTS.flatMap((part) => (exact ? [view] : ['front', 'back']).map((v) => ({ part, view: v, place: map.bodyPlace(v, sectionOf(part).id, sideOf(part)) }))).filter((p) => p.place);
   const dots = w >= 1 ? places.filter(({ part }) => now[part]) : []; // every section with a level, also after a session that week
   const shiny = places.filter(({ part }) => Body.sessionsIn(now[part], w) > 1);
   const finished = brain(store.events).finished, woke = waking; waking = false;
-  const paintOn = (frame, seconds = 0) => {
-    const c = Object.assign(Object.create(Object.getPrototypeOf(still)), still, { data: still.data.slice() });
-    if (alive) figure.drawAlive(c, view, step, calm() ? 0.3 : (seconds / 3) % 1);
-    if (old && seconds < WIPE) wipe(c, old, seconds / WIPE);
+  const spots = dots.map(({ part, view: v, place }) => ({ part, id: sectionOf(part).id, side: sideOf(part), view: v, at: place.marker }));
+  const copyOf = (c) => Object.assign(Object.create(Object.getPrototypeOf(c)), c, { data: c.data.slice() });
+  let kept = null, seconds = 0; // kept: the finished front and back pictures, so that turning only has to wrap them around the body
+  const sources = () => sides.map((v, n) => {
+    const c = copyOf(still[n]);
+    if (alive) figure.drawAlive(c, v, step, calm() ? 0.3 : (seconds / 3) % 1);
+    if (old && seconds < WIPE) wipe(c, old[n], seconds / WIPE);
     drawNerves(c, seconds, finished, { moving: !calm(), fine: K }); if (woke) wave(c, (seconds - 0.4) / 3.2, K);
-    for (const { place } of dots) marker(c, ...place.marker, Math.floor(seconds * 7) % 8 < 5, K);
-    for (const { place } of shiny) twinkle(c, place.pixels, Math.floor(seconds * 7), K > 1 ? 6 : 2);
+    for (const { view: from, place } of shiny) if (from === v) twinkle(c, place.pixels, Math.floor(seconds * 7), K > 1 ? 6 : 2);
+    return c;
+  });
+  const finish = () => {
+    const bright = Math.floor(seconds * 7) % 8 < 5; let c = kept[0], at;
+    if (exact) at = Object.fromEntries(spots.map((d) => [d.part, d.at])); else { const now = look3d(); c = paintTurned(copyOf(kept[0]), now, ...kept); at = dotsOf(now, spots, ownersNow()); }
+    for (const [x, y] of Object.values(at)) marker(c, x, y, bright, K);
     blit(canvas, c);
   };
+  const paintOn = (frame, time = 0) => { seconds = time; kept = sources(); finish(); };
+  repaint = exact ? null : finish;
   paintOn(0);
   if (calm()) return;
   // The dots blink slowly, so they need few pictures. Everything that moves smoothly gets more. Nothing is drawn behind an open screen.
   const rate = alive ? 16 : finished.length || woke ? 14 : 7, fps = old ? 32 : rate, skip = Math.round(fps / rate);
-  if (old || alive || dots.length || shiny.length || finished.length) stopBody = loop((frame, seconds) => { if (!document.querySelector('dialog[open]') && (seconds < WIPE + 0.1 || frame % skip === 0)) paintOn(frame, seconds); return true; }, fps);
+  if (old || alive || dots.length || shiny.length || finished.length) stopBody = loop((frame, seconds) => { if (!turning && !document.querySelector('dialog[open]') && (seconds < WIPE + 0.1 || frame % skip === 0)) paintOn(frame, seconds); return true; }, fps);
 }
-// The field of light and the table, drawn again only when the sizes change.
+// Finished drawings of the front and the back, kept until a level changes.
+let ready; const drawings = new Map();
+function drawn(v, step, living) {
+  const key = `${v}/${living}/${PARTS.map((part) => step(sectionOf(part).id, sideOf(part)) ?? '-')}`; let c = drawings.get(key);
+  if (!c) { c = figure.drawFigure(v, step, { real: living }); drawings.set(key, c); if (drawings.size > 4) drawings.delete(drawings.keys().next().value); }
+  return c;
+}
+// The body at the present angle, worked out once for every new angle.
+let repaint = null, wrapped = null;
+function look3d() { if (wrapped !== angle) { turned(angle); wrapped = angle; owners = null; } return turned.now; }
+let owners = null; const ownersNow = () => { look3d(); return (owners ??= ownersOf(turned.now)); };
+const flat = () => fine() === 1 || angle % 180 === 0;
+const outlineOf = (id, side) => (flat() ? body().bodyOutline(view, ...(id ? [id, side] : [])) : figure.traceOwner(ownersNow(), figure.PIECES, id, side));
+const hitAt = (x, y) => (flat() ? body().bodyHit(view, x, y) : figure.hitOwner(ownersNow(), figure.PIECES, x, y));
+function areaAt(id, side) { if (flat()) return body().bodyArea(view, id, side); const n = figure.PIECES.findIndex((q) => q.section === id && q.side === side), out = []; ownersNow().forEach((v, i) => { if (v === n) out.push([i % figure.W, (i / figure.W) | 0]); }); return out; }
+
+// Turning: drag to the side anywhere around the body. It keeps rolling a little after you let go, and settles when it ends close to the front or back.
+const SPEED = 0.95, SETTLE = 12; let stopRoll = () => {};
+function turnTo(to) {
+  const was = angle, whole = ((to % 360) + 360) % 360, before = view; angle = Math.abs(whole - 360) < 0.01 ? 0 : Math.round(whole * 100) / 100; view = angle > 90 && angle < 270 ? 'back' : 'front';
+  if (turning && angle % 180 === 0) angle += 0.01; // stays in the turning view while it moves
+  if (angle === was) return;
+  if (fine() === 1) { if (view !== before) renderBody(); } else if (repaint && angle % 180) { repaint(); drawLines(); } else renderBody();
+  renderLeads();
+}
+function renderLeads() { const c = fine() === 1 ? (view === 'front' ? 1 : -1) : Math.cos((angle * Math.PI) / 180); $('lead-left').textContent = c >= 0 ? 'R' : 'L'; $('lead-right').textContent = c >= 0 ? 'L' : 'R'; for (const id of ['lead-left', 'lead-right']) $(id).style.opacity = Math.min(1, Math.abs(c) * 1.6); $('body').setAttribute('aria-label', `Body map, seen from the ${view}. Use the list of sections to open one.`); }
+// speed: degrees per second at the moment the finger lets go.
+function roll(speed) {
+  stopRoll(); if (calm()) speed = 0;
+  let last = performance.now(), on = true; stopRoll = () => { on = false; stopRoll = () => {}; };
+  const go = (now) => {
+    if (!on) return; const dt = Math.min(0.05, (now - last) / 1000); last = now; speed *= Math.exp(-dt * 3.2);
+    const home = Math.round(angle / 180) * 180, off = home - angle;
+    if (Math.abs(speed) > 25) turnTo(angle + speed * dt);
+    else if (Math.abs(off) < 0.6 || calm() || Math.abs(off) > SETTLE) { stopRoll(); turning = false; if (Math.abs(off) <= SETTLE) turnTo(home); renderBody(); return; }
+    else turnTo(angle + off * Math.min(1, dt * 9));
+    requestAnimationFrame(go);
+  };
+  requestAnimationFrame(go);
+}
+// The window and the table, drawn again only when the sizes change.
 let around = '';
 const starsBehind = shootingStars($('stars'), () => !document.querySelector('dialog[open]'));
 function drawAround(scale) {
   const home = $('home').getBoundingClientRect(), at = (id) => $(id).getBoundingClientRect(), stage = at('stage');
   const pads = [...$('table').querySelectorAll('canvas')].map((c) => { const b = c.parentNode.getBoundingClientRect(); return [b.left + b.width / 2 - home.left, c.offsetTop + c.offsetHeight - 1]; });
   const table = at('table').top - home.top + 6, sill = Math.round(table - Math.min(78, 24.7 * scale)); // the window ends at the shins
-  const sizes = { width: home.width, height: home.height, table, sill, feet: stage.bottom - home.top - 4, stand: 28 * scale, pads, head: at('views').bottom - home.top, field: !tablet(), big: tablet() ? 1.5 : 1 }, key = JSON.stringify(sizes);
+  const sizes = { width: home.width, height: home.height, table, sill, feet: stage.bottom - home.top - 4, stand: 28 * scale, pads, big: tablet() ? 1.5 : 1 }, key = JSON.stringify(sizes);
   if (key === around || !home.width) return;
   around = key;
   const c = drawRoom(sizes);
@@ -168,7 +223,7 @@ function drawLines(scale = $('lines').offsetWidth / BODY_W) {
   const dpr = window.devicePixelRatio || 1, el = $('lines'), ctx = el.getContext('2d'), s = scale * dpr;
   el.width = Math.round(BODY_W * s); el.height = Math.round(BODY_H * s);
   const trace = (lines, wide) => { for (const [x1, y1, x2, y2] of lines) ctx.fillRect(Math.round(x1 * s) - wide / 2, Math.round(y1 * s) - wide / 2, Math.round((x2 - x1) * s) + wide, Math.round((y2 - y1) * s) + wide); };
-  const K = fine(), map = body(), bare = K > 1 && real, area = (...of) => map.bodyOutline(view, ...of).map((l) => l.map((v) => v / K)), all = area(), thin = Math.max(1, Math.round(dpr * 0.9));
+  const K = fine(), bare = K > 1 && real, area = (...of) => outlineOf(...of).map((l) => l.map((v) => v / K)), all = area(), thin = Math.max(1, Math.round(dpr * 0.9));
   ctx.fillStyle = '#070c18'; // a dark edge keeps the line visible where it crosses yellow muscle
   if (!bare) trace(all, thin + 2 * Math.max(1, Math.round(dpr * 0.6)));
   ctx.fillStyle = '#ffe94a';
@@ -177,13 +232,13 @@ function drawLines(scale = $('lines').offsetWidth / BODY_W) {
   const { id } = sectionOf(touched), side = sideOf(touched);
   ctx.globalAlpha = 0.28;
   const row = (x0, x1, y) => { const a = Math.round((x0 * s) / K), b = Math.round((y * s) / K); ctx.fillRect(a, b, Math.round((x1 * s) / K) - a, Math.round(((y + 1) * s) / K) - b); }; let from = null; // pixels in one row become one bar
-  for (const [x, y] of [...map.bodyArea(view, id, side)].sort((a, b) => a[1] - b[1] || a[0] - b[0])) { if (from && from[2] === y && from[1] === x) from[1] = x + 1; else { if (from) row(...from); from = [x, x + 1, y]; } } if (from) row(...from);
+  for (const [x, y] of [...areaAt(id, side)].sort((a, b) => a[1] - b[1] || a[0] - b[0])) { if (from && from[2] === y && from[1] === x) from[1] = x + 1; else { if (from) row(...from); from = [x, x + 1, y]; } } if (from) row(...from);
   ctx.globalAlpha = 1;
   trace(area(id, side), Math.round(dpr * 2.4));
 }
 function touch(e) {
   const box = $('body').getBoundingClientRect(), stage = $('stage').getBoundingClientRect(), name = $('touch-name');
-  const K = fine(), hit = e && body().bodyHit(view, ((e.clientX - box.left) / box.width) * BODY_W * K, ((e.clientY - box.top) / box.height) * BODY_H * K), part = hit ? (hit.side ? `${hit.section}.${hit.side}` : hit.section) : null;
+  const K = fine(), hit = e && hitAt(((e.clientX - box.left) / box.width) * BODY_W * K, ((e.clientY - box.top) / box.height) * BODY_H * K), part = hit ? (hit.side ? `${hit.section}.${hit.side}` : hit.section) : null;
   if (part !== touched) { touched = part; drawLines(); }
   name.hidden = !part;
   if (!part) return;
@@ -192,15 +247,32 @@ function touch(e) {
   name.style.left = `${Math.max(half, Math.min(stage.width - half, e.clientX - stage.left))}px`;
   name.style.top = `${Math.max(name.offsetHeight + 4, e.clientY - stage.top - (e.pointerType === 'mouse' ? 18 : 52))}px`;
 }
-$('body').addEventListener('pointerdown', touch);
-$('body').addEventListener('pointermove', (e) => { if (e.buttons || e.pointerType === 'mouse') touch(e); });
-$('body').addEventListener('pointerup', (e) => {
+let finger = null; // where the finger went down, and how fast it moves
+$('stage').addEventListener('pointerdown', (e) => {
+  if (e.target.closest('button') || !e.isPrimary || (e.pointerType === 'mouse' && e.button)) return;
+  const rolling = turning; stopRoll(); finger = { id: e.pointerId, x: e.clientX, y: e.clientY, from: angle, drag: rolling, speed: 0, last: e.clientX, time: e.timeStamp };
+  if (!rolling && e.target === $('body')) touch(e);
+});
+addEventListener('pointermove', (e) => {
+  if (!finger) { if (e.pointerType === 'mouse' && e.target === $('body') && !turning) touch(e); return; }
+  if (e.pointerId !== finger.id) return;
+  const dx = e.clientX - finger.x, dy = e.clientY - finger.y;
+  if (!finger.drag && Math.abs(dx) > 9 && Math.abs(dx) > Math.abs(dy)) { finger.drag = turning = true; finger.x = e.clientX; finger.last = e.clientX; finger.time = e.timeStamp; touch(null); return; }
+  if (!finger.drag) { if (e.target === $('body')) touch(e); return; }
+  const dt = Math.max(1, e.timeStamp - finger.time) / 1000; finger.speed = finger.speed * 0.6 + (((e.clientX - finger.last) * SPEED) / dt) * 0.4; finger.last = e.clientX; finger.time = e.timeStamp; finger.to = finger.from + (e.clientX - finger.x) * SPEED;
+  finger.frame ??= requestAnimationFrame(() => { if (finger) { finger.frame = null; turnTo(finger.to); } });
+});
+const letGo = (e) => {
+  if (!finger || e.pointerId !== finger.id) return; const f = finger; finger = null;
+  if (f.drag) { if (f.to != null) turnTo(f.to); turning = true; roll(e.timeStamp - f.time > 80 ? 0 : Math.max(-900, Math.min(900, f.speed))); return; }
+  if (e.type === 'pointercancel') return touch(null);
+  if (e.target !== $('body')) return touch(null);
   touch(e);
   const part = touched;
   if (part) setTimeout(() => { touch(null); openSection(part); }, 160); // long enough to see what was picked
-});
-for (const type of ['pointercancel', 'pointerleave']) $('body').addEventListener(type, (e) => { if (type === 'pointercancel' || e.pointerType === 'mouse') touch(null); });
-$('views').addEventListener('click', (e) => { const v = e.target.closest('button')?.dataset.view; if (v) { view = v; render(); } });
+};
+addEventListener('pointerup', letGo); addEventListener('pointercancel', letGo);
+$('body').addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && !finger) touch(null); });
 
 function render() {
   const now = progress(), w = week(), started = w >= 1, set = PARTS.filter((p) => now[p]);
@@ -208,9 +280,7 @@ function render() {
   const wait = Log.daysUntilStart(store.today());
   $('week').textContent = started ? `Week ${w}` : count(wait, 'day');
   $('dates').textContent = started ? range(w) : `until ${day(Log.WEEK_ONE)}`;
-  for (const b of $('views').children) b.setAttribute('aria-pressed', b.dataset.view === view);
-  $('lead-left').textContent = view === 'front' ? 'R' : 'L';
-  $('lead-right').textContent = view === 'front' ? 'L' : 'R';
+  renderLeads();
 
   const last = Log.lastEntered(store.events), today = started && last?.date === store.today();
   const left = SECTIONS.filter((s) => partsOf(s).some((p) => now[p] && !Body.sessionsIn(now[p], w))).length, unset = SECTIONS.filter((s) => partsOf(s).some((p) => !now[p])).length;
@@ -586,7 +656,7 @@ function renderPoints() {
 
 // ---- brain ----------------------------------------------------------------------------
 
-const brainArea = brainScreens({ $, el, store, change, ask, whenClosed, count, day, wake: () => { waking = true; renderBody(); } });
+const brainArea = brainScreens({ $, el, store, change, whenClosed, count, day, range, wake: () => { waking = true; renderBody(); } });
 
 // ---- liver ----------------------------------------------------------------------------
 
@@ -599,9 +669,10 @@ const goalsArea = goalsScreen({ $, el, store, count, day, whenClosed, loadGut, l
 // ---- weekly check-in --------------------------------------------------------------------
 
 const checkinArea = checkinScreen({ $, el, store, change, range, async celebrate(before, after, parts, w) {
-  const result = Gut.compareGut(before, after, store.today());
-  if (parts.length && !(await reveal(Body.compare(before, after, parts, w), w === week(), null, null, result.earned))) return;
+  const result = Gut.compareGut(before, after, store.today()), slept = compareBrain(before, after), brainMoved = slept.from !== slept.to;
+  if (parts.length && !(await reveal(Body.compare(before, after, parts, w), w === week(), null, null, result.earned || brainMoved))) return;
   if (result.earned) await revealGut(await loadGut(), result);
+  if (brainMoved) await brainArea.reveal(before, after);
 } });
 
 // ---- logging and editing ----------------------------------------------------------
@@ -842,8 +913,8 @@ $('backup-file').onchange = async (e) => {
   if (!file) return;
   let data;
   try { data = readBackup(await file.text(), PARTS); } catch (err) { return ask({ title: 'Could not restore', text: err.message, yes: 'OK' }); }
-  const n = data.events.filter((x) => x.type === 'session').length, points = data.events.filter((x) => x.type === 'point').length, courses = data.events.filter((x) => x.type === 'course').length, drinks = data.events.filter((x) => x.type === 'drink').length, when = data.savedAt ? ` from ${day(Log.localDate(new Date(data.savedAt)))}` : '';
-  if (await ask({ title: 'Replace your progress?', text: `This backup${when} has ${listed([count(n, 'session'), ...(points ? [count(points, 'gut point')] : []), ...(courses ? [count(courses, 'course')] : []), ...(drinks ? [count(drinks, 'drink')] : [])])}. It replaces everything on this device.`, yes: 'Replace', no: 'Cancel' })) change(data.events);
+  const n = data.events.filter((x) => x.type === 'session').length, points = data.events.filter((x) => x.type === 'point').length, nights = data.events.filter((x) => x.type === 'sleep').length, drinks = data.events.filter((x) => x.type === 'drink').length, when = data.savedAt ? ` from ${day(Log.localDate(new Date(data.savedAt)))}` : '';
+  if (await ask({ title: 'Replace your progress?', text: `This backup${when} has ${listed([count(n, 'session'), ...(points ? [count(points, 'gut point')] : []), ...(nights ? [count(nights, 'sleep rating')] : []), ...(drinks ? [count(drinks, 'drink')] : [])])}. It replaces everything on this device.`, yes: 'Replace', no: 'Cancel' })) change(data.events);
 };
 
 // Five taps on the version number bring up test mode.

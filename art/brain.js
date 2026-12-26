@@ -1,5 +1,5 @@
-// The brain. Eight regions, one for each semester. It starts healthy and plain. Every result clears a window into the tissue where
-// a neuron grows, a finished semester lights its whole region, and all eight together switch on the currents of brain-storm.js.
+// The brain. Eight regions with six neurons each. It starts healthy and plain. Every neuron clears a window into the tissue
+// around it, six of them light their whole region, and all eight regions switch on the currents of brain-storm.js.
 import { Canvas, Mask, mix, noise, hex } from './pixel.js';
 import { TAU, clamp, glow } from './gut-kit.js';
 import { W, H, cortex, cerebellum, stem, lobe, all } from './brain-shape.js';
@@ -17,7 +17,7 @@ const strip = new Mask(W, H).map((i) => lobe[i] === 4), deep = memory.or(ring);
 const area = [memory.grow(5), ...[1, 2, 3].map((n) => new Mask(W, H).map((i) => lobe[i] === n)), strip.or(cerebellum), ring.grow(4), new Mask(W, H).map((i) => lobe[i] === 6), cortex.or(cerebellum)];
 export const AREAS = area;
 
-// Places for up to 12 courses in every region, as far from each other as possible.
+// Places for up to 12 neurons in every region, as far from each other as possible.
 const spots = (() => {
   const spread = (mask, taken, many, far = () => 0) => { const free = []; mask.each((x, y) => { if (x % 2 === 0 && y % 2 === 0) free.push([x, y]); }); const out = [], known = [...taken]; for (let k = 0; k < many; k++) { let best = null, most = -1; for (const q of free) { let d = 60; for (const o of known) d = Math.min(d, Math.hypot(o[0] - q[0], o[1] - q[1])); d += far(q); if (d > most) { most = d; best = q; } } out.push(best); known.push(best); } return out; };
   const list = area.map((m, i) => { if (i === 7) return []; const room = i === 0 ? memory.shrink(3) : i === 5 ? ring.shrink(2) : m.shrink(9).minus(deep.grow(7)); return spread(room, [HUBS[i]], 12); });
@@ -25,23 +25,23 @@ const spots = (() => {
   list[7] = spread(cortex.shrink(12), list.flatMap((l) => l.slice(0, 5)), 12);
   return list;
 })();
-export const spotOf = (semester, spot) => spots[semester - 1][spot % 12];
+export const spotOf = (region, spot) => spots[region - 1][spot % 12];
 
 // ---- the still part ------------------------------------------------------------------
 
 const near = (x, y, size) => clamp((size - Math.hypot(x, y)) / 5);
-const average = (s) => { const list = s.courses.flatMap((c) => c.tests.map((t) => t.shine).filter(Boolean)); return { pass: list.length > 0 && list.every((x) => x.pass), power: list.length ? list.reduce((a, b) => a + b.power, 0) / list.length : 0 }; };
+const average = (s) => { const list = s.neurons.flatMap((c) => c.parts.map((t) => t.shine).filter(Boolean)); return { pass: list.length > 0 && list.every((x) => x.pass), power: list.length ? list.reduce((a, b) => a + b.power, 0) / list.length : 0 }; };
 const wire = ([x, y], [a, b], n) => { const d = Math.hypot(a - x, b - y) || 1, k = clamp(24, 14, d - 3) / d; return bow([x, y], [x + (a - x) * k, y + (b - y) * k], (n % 2 ? 1 : -1) * 0.2, 10); }; // toward the middle of the region
 function cells(s) {
-  const hub = HUBS[s.semester - 1];
-  return s.courses.map((c) => {
-    const [x, y] = spotOf(s.semester, c.spot), get = (part) => { const t = c.tests.find((q) => q.part === part && q.shine); return t ? { shine: t.shine, grow: t.grow ?? 1 } : null; }, end = s.semester === 5 && y > 190 ? [214, 222] : hub;
-    return { id: c.id, x, y, seed: s.semester * 31 + c.spot * 7, wire: wire([x, y], end, c.spot), branches: get('branches'), wiring: get('wiring'), extras: c.tests.filter((t) => t.part === 'extra').map((t) => ({ shine: t.shine, grow: t.grow ?? 1 })) };
+  const hub = HUBS[s.region - 1];
+  return s.neurons.map((c) => {
+    const [x, y] = spotOf(s.region, c.spot), get = (part) => { const t = c.parts.find((q) => q.part === part && q.shine); return t ? { shine: t.shine, grow: t.grow ?? 1 } : null; }, end = s.region === 5 && y > 190 ? [214, 222] : hub;
+    return { id: c.id, x, y, seed: s.region * 31 + c.spot * 7, wire: wire([x, y], end, c.spot), branches: get('branches'), wiring: get('wiring'), extras: [] };
   });
 }
 const lit = (s) => s.lit ?? (s.complete ? 1 : 0);
 export const pen = (c, clip = all) => (x, y, color, k = 1) => { x = Math.floor(x); y = Math.floor(y); if (!clip.has(x, y) || k <= 0) return; const i = y * W + x; c.data[i] = k >= 1 ? color : mix(c.data[i], color, k); };
-const key = (list) => JSON.stringify(list.map((s) => [lit(s), s.courses.map((c) => [c.spot, c.tests.map((t) => [t.part, t.shine, t.grow])])]));
+const key = (list) => JSON.stringify(list.map((s) => [lit(s), s.neurons.map((c) => [c.spot, c.parts.map((t) => [t.part, t.shine, t.grow])])]));
 const kept = new Map();
 function still(list) {
   const name = key(list); if (kept.has(name)) return kept.get(name);
@@ -50,8 +50,8 @@ function still(list) {
   const tint = list.map((s, i) => (mean[i].pass ? null : mix(HUES[i], shades(mean[i])[2], 0.12)));
   const clear = new Float32Array(W * H), color = new Int32Array(W * H), power = new Float32Array(W * H);
   list.forEach((s, n) => {
-    const grownBy = s.courses.map((q) => q.tests.reduce((sum, t) => sum + (t.shine ? t.grow ?? 1 : 0), 0)), hub = HUBS[n], strength = 0.4 + 0.6 * mean[n].power;
-    if (!s.courses.length && !full[n]) return;
+    const grownBy = s.neurons.map((q) => q.parts.reduce((sum, t) => sum + (t.shine ? t.grow ?? 1 : 0), 0)), hub = HUBS[n], strength = 0.4 + 0.6 * mean[n].power;
+    if (!s.neurons.length && !full[n]) return;
     area[n].each((x, y) => {
       const i = y * W + x; let v = 0; groups[n].forEach((q, k) => { v = Math.max(v, near(x - q.x, y - q.y, 9 + Math.min(3, grownBy[k]) * 4.5)); });
       const wave = full[n] ? clamp((full[n] * 210 - Math.hypot(x - hub[0], y - hub[1])) / 16) : 0, k = Math.max(v, wave); if (k <= 0) return;
@@ -71,7 +71,7 @@ function still(list) {
 
 // ---- the moving part ---------------------------------------------------------------------
 
-// list: the eight semesters from js/brain-rules.js. focus: the semester with a thin yellow line around it.
+// list: the eight regions from js/brain-rules.js. focus: the region with a thin yellow line around it.
 // The finished brain comes out twice as large. sharp: makes every other brain that size too, for the step from one to the other.
 export function draw(list, { t = 0, focus = 0, sharp = false } = {}) {
   const done = lit(list[7]); if (done >= 1) return storm(key(list), list.flatMap(cells), HUBS, t);
@@ -94,10 +94,10 @@ export function draw(list, { t = 0, focus = 0, sharp = false } = {}) {
   return c;
 }
 
-// The course nearest to a touch, or null. x and y are in pixels of the picture.
+// The neuron nearest to a touch, or null. x and y are in pixels of the picture.
 export function hit(list, x, y) {
   let best = null, least = 18;
-  list.forEach((s) => s.courses.forEach((c) => { const [a, b] = spotOf(s.semester, c.spot), d = Math.hypot(a - x, b - y); if (d < least) { least = d; best = c.id; } }));
+  list.forEach((s) => s.neurons.forEach((c) => { const [a, b] = spotOf(s.region, c.spot), d = Math.hypot(a - x, b - y); if (d < least) { least = d; best = c.id; } }));
   return best;
 }
 // The region under a touch, 1 to 8, or 0.

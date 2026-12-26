@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import * as C from '../js/checkin-rules.js';
 import * as Body from '../js/body-rules.js';
 import * as Gut from '../js/gut-rules.js';
+import * as Brain from '../js/brain-rules.js';
 import * as Saved from '../js/saved.js';
 import { sessions, addSession } from '../js/log.js';
 import { PARTS } from '../data/sections.js';
@@ -36,4 +37,10 @@ test('a missed Sunday can be filled in later, and counts for its own week', () =
   const e = C.checkIn(levels(both), { parts: both, gut: true, week: 1 }, '2026-12-28', 50), p = Body.replay(e)['hamstrings.left'];
   assert.equal(sessions(e)[0].date, SUNDAY);
   assert.deepEqual([Body.sessionsIn(p, 1), Body.sessionsIn(p, 2), Gut.pointsIn(e, 1).length], [1, 0, 3]);
+});
+
+test('how you slept is saved for that week, once, and can be changed', () => {
+  const good = C.checkIn([], { sleep: 'good', week: 1 }, '2026-12-28', 50); assert.equal(Brain.brain(good).step, 1); assert.equal(good[0].date, SUNDAY); assert.ok(Saved.valid(good, PARTS));
+  const bad = C.checkIn(good, { sleep: 'bad', week: 1 }, '2026-12-28', 60); assert.equal(bad.length, 1); assert.equal(Brain.brain(bad).step, 0);
+  assert.equal(C.checkIn(good, { week: 1 }, '2026-12-28', 70), good);
 });

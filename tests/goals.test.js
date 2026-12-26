@@ -1,7 +1,7 @@
 // The achievements: when they count as reached, what comes next, and whether their pictures are worth working for.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { goals, brainGoals, marks, reachedOf, COUNT } from '../js/goals-rules.js';
+import { goals, marks, reachedOf, COUNT } from '../js/goals-rules.js';
 import * as Gut from '../js/gut-rules.js';
 import * as Lungs from '../js/lungs-rules.js';
 import * as Sports from '../js/sports-rules.js';
@@ -55,22 +55,15 @@ test('the gut counts to 48, so each achievement is six weeks', () => {
   assert.equal(states(list), 'rnllllll'); assert.equal(list[0].week, 6); assert.deepEqual([list[1].left, list[1].done, list[1].of, list[1].week], [5, 1, 6, 12]);
 });
 
-test('the brain earns one for every finished semester, and the last one needs all of them', () => {
-  const at = (n) => brainGoals(Brain.brain(Brain.samples([], n, '2027-10-04')).semesters);
-  assert.equal(states(at(0)), 'nlllllll'); assert.equal(states(at(3)), 'rrrnllll'); assert.equal(states(at(8)), 'rrrrrrrr');
-  const gap = Brain.samples([], 8, '2027-10-04').map((e) => { if (e.id !== 'sample-3-1-wiring') return e; const { grade: _, ...rest } = e; return rest; }), list = brainGoals(Brain.brain(gap).semesters);
-  assert.equal(states(list), 'rrnrrrrl'); assert.equal(reachedOf(list), 6); assert.deepEqual([list[2].done, list[2].of], [9, 10]);
-});
-
-test('a look ahead at the brain keeps your own finished semesters and changes nothing', () => {
-  let e = Brain.addCourse([], { semester: 1, name: 'Example', kind: 'pass' }, '2027-10-04', 1, 'mine'); for (const p of ['branches', 'wiring']) e = Brain.editTest(e, `mine-${p}`, { name: 'Test', date: '2027-10-04', grade: { kind: 'pass' } });
-  const copy = structuredClone(e), ahead = Brain.preview(e, 3, '2027-10-04');
-  assert.deepEqual(ahead.map((s) => s.complete), [true, true, true, false, false, false, false, false]); assert.deepEqual(ahead[0].courses.map((c) => c.name), ['Example']); assert.deepEqual(e, copy);
+test('the brain counts good weeks of sleep: six for every region', () => {
+  let e = []; for (let w = 1; w <= 7; w++) e = Brain.rateSleep(e, 'good', weekStart(w), w);
+  const b = Brain.brain(e, weekStart(7)), list = goals({ top: Brain.TOP, level: b.step, weeks: b.weeks.map((w) => w.step), now: 7, earned: b.weeks.at(-1).rating === 'good' });
+  assert.equal(states(list), 'rnllllll'); assert.equal(list[0].week, 6); assert.deepEqual([list[1].left, list[1].done, list[1].of, list[1].week], [5, 1, 6, 12]);
 });
 
 test('every achievement has a picture that clearly differs from the one before', async () => {
   const [gut, brain, lungs, { drawSport }] = await Promise.all([import('../art/gut.js'), import('../art/brain.js'), import('../art/lungs.js'), import('../js/pictures.js')]);
-  const areas = { gut: (n) => gut.draw(n * 6, { t: 0 }), brain: (n) => brain.draw(Brain.preview([], n, '2027-10-04'), { t: 0, focus: 0 }), lungs: (n) => lungs.draw(n * 3, { air: 'calm', breath: 0, spin: 0 }) };
+  const areas = { gut: (n) => gut.draw(n * 6, { t: 0 }), brain: (n) => brain.draw(Brain.regionsAt(n * 6), { t: 0, focus: 0 }), lungs: (n) => lungs.draw(n * 3, { air: 'calm', breath: 0, spin: 0 }) };
   for (const { id } of CHARACTERS) areas[id] = (n) => drawSport(id, n * 3, { tank: 0, parts: 0, dust: 0, belt: 'white', stripes: 0 }, 0);
   for (const [id, draw] of Object.entries(areas)) { let last = draw(1); for (let n = 2; n <= COUNT; n++) { const now = draw(n); assert.ok(differ(last, now) > now.data.length * 0.01, `${id} ${n}: ${differ(last, now)} pixels`); last = now; } }
 });

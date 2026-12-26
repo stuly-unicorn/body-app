@@ -164,7 +164,7 @@ function still(name, cells, hubs) {
 }
 const pen = (c, clip) => (x, y, color, k = 1) => { x = Math.floor(x); y = Math.floor(y); if (k <= 0 || !clip.has(x, y)) return; const i = y * SW + x; c.data[i] = k >= 1 ? color : mix(c.data[i], color, k); };
 
-// name: tells one set of results from another. cells: the neurons. hubs: the middle of every region.
+// name: tells one set of neurons from another. cells: the neurons. hubs: the middle of every region.
 export function storm(name, cells, hubs, t = 0) {
   const c = new Canvas(SW, SH), { all } = shapes(); c.data.set(still(name, cells, hubs).data);
   const p = pen(c, all), free = pen(c, skull(S).hollow), under = new Set(cells.flatMap((q) => { const out = []; for (let j = -6; j <= 6; j++) for (let i = -6; i <= 6; i++) if (Math.hypot(i, j) < 6.5) out.push(Math.floor(q.y * S + j) * SW + Math.floor(q.x * S + i)); return out; }));

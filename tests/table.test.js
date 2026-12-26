@@ -19,7 +19,7 @@ test('the liver on the table changes color all the way, but keeps its shape', ()
 
 test('the room fills the screen, has a clear window and a pad under every picture', () => {
   for (const [width, height] of [[320, 568], [375, 667], [393, 852], [560, 1000]]) {
-    const pads = [0, 1, 2, 3, 4].map((i) => [(width * (i + 0.5)) / 5, height - 90]), table = height - 160, sizes = { width, height, table, sill: table - 78, feet: table - 4, stand: 80, pads, head: 110 }, c = drawRoom(sizes), bare = drawRoom({ ...sizes, pads: [] });
+    const pads = [0, 1, 2, 3, 4].map((i) => [(width * (i + 0.5)) / 5, height - 90]), table = height - 160, sizes = { width, height, table, sill: table - 78, feet: table - 4, stand: 80, pads }, c = drawRoom(sizes), bare = drawRoom({ ...sizes, pads: [] });
     const at = (r, x, y) => r.rgba.slice((Math.round(y / POINT) * r.w + Math.round(x / POINT)) * 4).slice(0, 4).join();
     assert.ok(c.w * POINT >= width && c.h * POINT >= height && c.rgba.length === c.w * c.h * 4);
     for (const [x, y] of pads) assert.notEqual(at(c, x, y), at(bare, x, y));
@@ -37,9 +37,9 @@ test('shooting stars start near an edge, fly down, and stay clear of Neptune', (
   }
 });
 
-test('on an iPad there is no field of light: only space beside and behind the body', () => {
+test('there is no field of light: only space beside and behind the body', () => {
   for (const [width, height] of [[744, 1133], [820, 1180], [1180, 820], [1376, 1032]]) {
-    const table = height - 210, c = drawRoom({ width, height, table, sill: table - 78, feet: table - 10, stand: 120, pads: [[width / 2, height - 110]], head: 90, field: false, big: 1.5 });
+    const table = height - 210, c = drawRoom({ width, height, table, sill: table - 78, feet: table - 10, stand: 120, pads: [[width / 2, height - 110]], big: 1.5 });
     const alpha = (x, y) => c.rgba[(Math.round(y / POINT) * c.w + Math.round(x / POINT)) * 4 + 3];
     assert.equal(c.w, Math.ceil(width / POINT));
     for (let x = 24; x < width - 24; x += 3) for (const y of [20, 70, 300, table - 110]) assert.equal(alpha(x, y), 0, `something hangs in front of space at ${x}, ${y}`);

@@ -18,7 +18,7 @@ const DRAW = { neck, shoulders, upperBack, chest, biceps, elbows, hands, core, l
 const PAIRED = new Set(SECTIONS.filter((s) => s.paired).map((s) => s.id));
 export const who = (view, side) => ((view === 'front') === (side < 0) ? 'right' : 'left'); // seen from the front, their right is on our left
 export const PIECES = SECTIONS.flatMap((s) => (s.paired ? ['left', 'right'] : [null]).map((side) => ({ section: s.id, side }))); // owner is a number in this list
-const SKIN = ['#13233f', '#5b93d6', '#438', '#274d80', '#1b3558'].map((c, i) => (i === 2 ? mix(hex('#5b93d6'), hex('#274d80'), 0.6) : hex(c)));
+export const SKIN = ['#13233f', '#5b93d6', '#438', '#274d80', '#1b3558'].map((c, i) => (i === 2 ? mix(hex('#5b93d6'), hex('#274d80'), 0.6) : hex(c)));
 
 // ---- the stored shapes ----------------------------------------------------------
 // A pixel holds light in red, the section in green, and material and skin in blue, with room to spare around every number.
@@ -41,7 +41,7 @@ export async function load() { // in the browser
     use(view, (i) => d[i * 4], (i) => d[i * 4 + 1], (i) => d[i * 4 + 2], (i) => [u[i * 4], u[i * 4 + 1], u[i * 4 + 2]]);
   }));
 }
-const geometry = (view) => views[view];
+export const geometry = (view) => views[view];
 
 // step(section, side) gives the step, or null when no level is set. real: the living body instead of the level colors.
 export function drawFigure(view, step, { real = false } = {}) {
@@ -84,7 +84,10 @@ export function drawAlive(c, view, step, t) {
 
 // ---- tapping, dots and outlines, the same as in art/body.js -----------------------
 export function bodyHit(view, x, y, reach = 7 * K) {
-  const { owner, parts } = geometry(view), X = Math.floor(x), Y = Math.floor(y); let best = null, near = reach + 1;
+  const { owner, parts } = geometry(view); return hitOwner(owner, parts, x, y, reach);
+}
+export function hitOwner(owner, parts, x, y, reach = 7 * K) {
+  const X = Math.floor(x), Y = Math.floor(y); let best = null, near = reach + 1;
   for (let j = -reach; j <= reach; j++) for (let i = -reach; i <= reach; i++) { const a = X + i, b = Y + j; if (a < 0 || b < 0 || a >= W || b >= H) continue; const id = owner[b * W + a]; if (id < 0) continue; const d = Math.hypot(i, j); if (d < near) { near = d; best = parts[id]; } }
   return best && { section: best.section, side: best.side };
 }
@@ -104,8 +107,9 @@ export function bodyPlace(view, section, side) {
 }
 const outlines = new Map();
 export function bodyOutline(view, section, side = null) { const key = `${view}/${section}/${side}`; if (!outlines.has(key)) outlines.set(key, trace(view, section, side)); return outlines.get(key); }
-function trace(view, section, side) {
-  const { owner, parts } = geometry(view), only = section ? parts.findIndex((q) => q.section === section && q.side === side) : null, lines = [];
+function trace(view, section, side) { const { owner, parts } = geometry(view); return traceOwner(owner, parts, section, side); }
+export function traceOwner(owner, parts, section, side = null) {
+  const only = section ? parts.findIndex((q) => q.section === section && q.side === side) : null, lines = [];
   const at = (x, y) => { const v = x < 0 || y < 0 || x >= W || y >= H ? -1 : owner[y * W + x]; return only === null ? v : v === only ? 1 : 0; };
   for (let y = 0; y <= H; y++) for (let x = 0, from = -1; x <= W; x++) { const edge = x < W && at(x, y - 1) !== at(x, y); if (edge && from < 0) from = x; else if (!edge && from >= 0) { lines.push([from, y, x, y]); from = -1; } }
   for (let x = 0; x <= W; x++) for (let y = 0, from = -1; y <= H; y++) { const edge = y < H && at(x - 1, y) !== at(x, y); if (edge && from < 0) from = y; else if (!edge && from >= 0) { lines.push([x, from, x, y]); from = -1; } }

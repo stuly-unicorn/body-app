@@ -1,5 +1,5 @@
 // The achievements screen: eight blocks to scroll through, each with a picture of what is ahead.
-import { goals, brainGoals, reachedOf, COUNT } from './goals-rules.js';
+import { goals, reachedOf, COUNT } from './goals-rules.js';
 import * as Gut from './gut-rules.js';
 import * as Lungs from './lungs-rules.js';
 import * as Sports from './sports-rules.js';
@@ -8,7 +8,7 @@ import { weekOf, weekStart } from './log.js';
 import { GOALS } from '../data/goals.js';
 import { CHARACTERS, stageName } from '../data/sports.js';
 import { stageOf } from '../data/lungs.js';
-import { REGIONS, semesterName } from '../data/brain.js';
+import { REGIONS } from '../data/brain.js';
 import { badge, block, EDGE } from '../art/blocks.js';
 import { W, H } from '../art/tissue.js';
 import { drawSport, loadLungs, lungs } from './pictures.js';
@@ -29,9 +29,9 @@ export function goalsScreen({ $, el, store, count, day, whenClosed, loadGut, loa
       art: async () => { const { whole } = await loadGut(); return { w: whole.W, h: whole.H, reach: GLOW, frames: 24, draw: (at, t) => whole.draw(at, { t }) }; },
     },
     brain: {
-      name: 'Brain', phase: (at) => `${semesterName(at)}: ${REGIONS[at - 1].name}`,
-      list: () => brainGoals(Brain.brain(store.events).semesters),
-      art: async () => { const { whole } = await loadBrain(), looks = {}; return { w: whole.W, h: whole.H, reach: GLOW, frames: 24, draw: (at, t) => whole.draw(looks[at] ??= Brain.preview(store.events, at, store.today()), { t, focus: 0 }) }; },
+      name: 'Brain', effort: () => 'good sleep', phase: (at) => `Neuron ${at}: ${REGIONS[at / Brain.SIZE - 1].name}`,
+      list: () => { const b = Brain.brain(store.events, store.today()); return steps({ top: Brain.TOP, level: b.step, weeks: b.weeks.map((w) => w.step), earned: b.weeks.at(-1).rating === 'good' }); },
+      art: async () => { const { whole } = await loadBrain(); return { w: whole.W, h: whole.H, reach: GLOW, frames: 24, draw: (at, t) => whole.draw(Brain.regionsAt(at), { t }) }; },
     },
     lungs: {
       name: 'Lungs', effort: () => `${Lungs.lungs(store.events, store.today()).target} minutes`, phase: (at) => `Level ${at}: ${stageOf(at).name}`,
@@ -80,7 +80,6 @@ export function goalsScreen({ $, el, store, count, day, whenClosed, loadGut, loa
   whenClosed('goals', () => { visit += 1; stop(); stop = () => {}; shown = null; $('goal-list').replaceChildren(); });
 
   function status(g, area) {
-    if (shown === 'brain') return g.state === 'reached' ? (g.at === COUNT ? 'Every region is lit.' : 'Every result is in.') : g.at === COUNT ? 'Lights up when all eight semesters are done.' : g.of ? `${g.done} of ${count(g.of, 'result')} in.` : g.state === 'next' ? 'Add your courses for this semester to start.' : '';
     if (g.state === 'reached') return `Reached in week ${g.week}`;
     return `${count(g.left, 'more week')} with ${area.effort()}\nEarliest: ${g.week === now() ? 'this week' : day(weekStart(g.week))}`;
   }

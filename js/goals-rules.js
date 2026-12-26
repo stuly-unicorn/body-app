@@ -21,9 +21,4 @@ export function goals({ top, level, weeks, now, earned }) {
   });
 }
 
-// The brain has no levels: every finished semester is one, and the last one needs all of them.
-export function brainGoals(semesters) {
-  const whole = semesters.every((s) => s.complete), done = semesters.map((s, i) => (i < COUNT - 1 ? s.complete : whole)), next = done.indexOf(false);
-  return semesters.map((s, i) => ({ at: i + 1, state: done[i] ? 'reached' : i === next ? 'next' : 'later', done: s.results, of: s.total }));
-}
 export const reachedOf = (list) => list.filter((g) => g.state === 'reached').length;

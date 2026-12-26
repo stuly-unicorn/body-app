@@ -1,86 +1,57 @@
-// Invented courses and results only. Real ones never belong in this file.
+// The brain grows with sleep. Run with: node --test tests/brain-rules.test.js
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as Brain from '../js/brain-rules.js';
-import { makeBackup, readBackup, valid } from '../js/saved.js';
+import { makeBackup, readBackup, upgrade, valid, VERSION } from '../js/saved.js';
+import { weekStart, weekEnd } from '../js/log.js';
 import { PARTS } from '../data/sections.js';
-import { REGIONS, semesterName, gradeText } from '../data/brain.js';
+import { REGIONS, STEP_TEXT, RATING_NAMES } from '../data/brain.js';
 
-const DAY = '2027-10-04', pct = (value) => ({ kind: 'percent', value }), course = (events, id, semester = 1, more = {}) => Brain.addCourse(events, { semester, name: `Course ${id}`, kind: 'percent', ...more }, DAY, 5, id);
-const grade = (events, id, g) => { const e = events.find((x) => x.id === id); return Brain.editTest(events, id, { name: e.name, date: e.date, grade: g }); };
+const weeks = (...list) => list.reduce((e, r, i) => (r ? Brain.rateSleep(e, r, weekStart(i + 1), i) : e), []), step = (...list) => Brain.brain(weeks(...list)).step;
 
-test('a new course starts with an empty midterm and final', () => {
-  const [one] = Brain.brain(course([], 'a')).semesters;
-  assert.deepEqual(one.courses[0].tests.map((t) => [t.name, t.part, t.shine]), [['Midterm', 'branches', null], ['Final', 'wiring', null]]);
-  assert.equal(one.total, 2); assert.equal(one.complete, false);
-  assert.deepEqual(Brain.brain([]).finished, []); assert.equal(Brain.brain([]).semesters.length, REGIONS.length);
+test('good adds a neuron, okay keeps it, bad takes one back, and no answer changes nothing', () => {
+  assert.equal(step(), 0); assert.equal(step('good'), 1); assert.equal(step('good', 'good', 'okay'), 2); assert.equal(step('good', 'good', 'bad'), 1); assert.equal(step('good', null, null, 'good'), 2);
+  assert.equal(step('bad', 'bad', 'good'), 1); // never below zero, and no debt
+  assert.equal(Brain.brain(weeks('good', 'good'), weekStart(20)).step, 2); // forgotten weeks cost nothing
 });
 
-test('a region lights up when every test of every course is in, and any grade counts the same', () => {
-  let e = course(course([], 'a'), 'b');
-  for (const [id, g] of [['a-branches', pct(12)], ['a-wiring', pct(99)], ['b-branches', pct(70)]]) { e = grade(e, id, g); assert.deepEqual(Brain.brain(e).finished, []); }
-  const last = grade(e, 'b-wiring', pct(40));
-  assert.deepEqual(Brain.brain(last).finished, [1]); assert.deepEqual(Brain.compareBrain(e, last), { lit: 1, all: false });
-  assert.deepEqual(Brain.compareBrain(last, grade(last, 'b-wiring', pct(90))), { lit: null, all: false }); // a correction is not a new region
+test('one answer counts for each week, and it can be changed or taken out', () => {
+  let e = weeks('good', 'good'); e = Brain.rateSleep(e, 'bad', weekEnd(2), 9); assert.equal(e.length, 2); assert.equal(Brain.brain(e).step, 0); assert.equal(Brain.ratingOf(e, 2), 'bad');
+  e = Brain.rateSleep(e, null, weekStart(2)); assert.equal(Brain.ratingOf(e, 2), null); assert.equal(Brain.brain(e).step, 1);
+  assert.equal(Brain.rateSleep(e, 'good', weekEnd(1)), e); assert.throws(() => Brain.rateSleep([], 'good', '2026-12-01'));
 });
 
-test('semesters can be finished in any order, and the eighth one completes the brain', () => {
-  const seven = Brain.samples([], 8, DAY).filter((e) => e.id !== 'sample-3-1-wiring'), all = Brain.addTest(seven, 'sample-3-1', { name: 'Final', grade: pct(80) }, DAY, 9, 'late');
-  assert.equal(Brain.brain(seven.concat({ type: 'result', id: 'late', course: 'sample-3-1', part: 'wiring', name: 'Final', date: DAY, at: 1 })).finished.length, 7);
-  assert.equal(all.at(-1).part, 'wiring'); // the missing part is filled first
-  assert.equal(Brain.openSemester(Brain.samples([], 2, DAY)), 3); assert.equal(Brain.openSemester([]), 1);
-  assert.equal(Brain.grown([]), 0); assert.equal(Brain.grown(Brain.samples([], 8, DAY)), 1);
+test('last week can still be filled in after this week', () => { let e = Brain.rateSleep([], 'good', weekStart(2), 1); e = Brain.rateSleep(e, 'good', weekEnd(1), 2); assert.deepEqual(Brain.brain(e).neurons, [1, 2]); });
+
+test('48 good weeks finish the brain, six for each region', () => {
+  const b = Brain.brain(weeks(...Array(50).fill('good'))); assert.equal(b.step, 48); assert.deepEqual(b.finished, [1, 2, 3, 4, 5, 6, 7, 8]); assert.ok(b.regions.every((r) => r.complete && r.neurons.length === 6));
+  assert.deepEqual(Brain.brain(weeks(...Array(11).fill('good'))).finished, [1]); assert.equal(Brain.REGIONS, REGIONS.length);
+  assert.deepEqual(Brain.brain(weeks(...Array(6).fill('good'), 'bad')).finished, []); // the light goes out again
 });
 
-test('higher results shine more, whatever the kind, and pass has its own style', () => {
-  const p = (g) => Brain.shine(g).power;
-  assert.ok(p(pct(95)) > p(pct(80)) && p(pct(80)) > p(pct(65))); assert.equal(p(pct(100)), 1); assert.equal(p(pct(110)), 1); assert.equal(p(pct(0)), 0);
-  const letters = Object.values(Brain.LETTERS); assert.deepEqual([...letters].sort((a, b) => b - a), letters);
-  const german = (value) => ({ kind: 'number', worst: 5, best: 1, value }); // a scale where 1 is the best
-  assert.ok(p(german(1)) === 1 && p(german(1.7)) > p(german(2.7)));
-  assert.equal(p({ kind: 'number', worst: 0, best: 20, value: 16 }), p(pct(80)));
-  const pass = Brain.shine({ kind: 'pass' }); assert.ok(pass.pass && pass.power > p(pct(85))); assert.equal(Brain.shine(undefined), null);
+test('the reveal knows what grew, what lit up and what was lost', () => {
+  const five = weeks(...Array(5).fill('good')), six = weeks(...Array(6).fill('good')), all = weeks(...Array(48).fill('good')), almost = weeks(...Array(47).fill('good'));
+  assert.deepEqual(Brain.compareBrain(five, six), { from: 5, to: 6, lit: 1, all: false }); assert.deepEqual(Brain.compareBrain(almost, all), { from: 47, to: 48, lit: 8, all: true });
+  assert.deepEqual(Brain.compareBrain(six, five), { from: 6, to: 5, lit: null, all: false }); assert.deepEqual(Brain.compareBrain(six, six).lit, null);
 });
 
-test('only results that fit their kind are accepted', () => {
-  for (const g of [pct(-1), pct(130), pct(NaN), pct('90'), { kind: 'letter', value: 'E' }, { kind: 'letter', value: 'toString' }, { kind: 'number', worst: 0, best: 20, value: 21 }, { kind: 'number', worst: 3, best: 3, value: 3 }, { kind: 'stars', value: 5 }, null]) assert.equal(Brain.goodGrade(g), false);
-  assert.throws(() => grade(course([], 'a'), 'a-branches', pct(400)), /does not fit/);
-  assert.throws(() => course([], 'a', 1, { name: '  ' }), /name/); assert.throws(() => course([], 'a', 1, { kind: 'number', worst: 1, best: 1 }), /cannot be the same/);
+test('a neuron grows its branches first and its wire after that', () => {
+  const at = (p) => Brain.neuron(3, p).parts.map((x) => [Boolean(x.shine), x.grow]); assert.deepEqual(at(1), [[true, 1], [true, 1]]); assert.deepEqual(at(0.25)[0], [true, 0.5]); assert.equal(at(0.25)[1][0], false);
+  assert.equal(Brain.regionsAt(6.5)[1].neurons.length, 1); assert.deepEqual(Brain.neuron(7).region, 2);
 });
 
-test('changing how a course reports results keeps the old ones', () => {
-  let e = grade(course([], 'a'), 'a-branches', pct(88));
-  e = Brain.editCourse(e, 'a', { semester: 1, name: 'Renamed', kind: 'number', worst: 0, best: 4 });
-  const c = Brain.courseIn(e, 'a'); assert.equal(c.name, 'Renamed'); assert.equal(c.best, 4); assert.deepEqual(c.tests[0].grade, pct(88));
-  const back = Brain.courseIn(Brain.editCourse(e, 'a', { semester: 1, name: 'Renamed', kind: 'pass' }), 'a'); assert.ok(!('best' in back)); assert.equal(back.spot, c.spot);
+test('every neuron has a line of its own, and the words fit', () => {
+  assert.equal(STEP_TEXT.length, 48); assert.equal(new Set(STEP_TEXT).size, 48); for (const t of STEP_TEXT) assert.ok(t.length <= 60 && !t.endsWith('.'), t); assert.deepEqual(Object.keys(RATING_NAMES), Brain.RATINGS);
 });
 
-test('courses keep their place, and moving one finds a free place', () => {
-  let e = course(course(course(course([], 'a'), 'b'), 'c'), 'd', 2);
-  e = Brain.deleteCourse(e, 'b'); assert.ok(!e.some((x) => x.course === 'b'));
-  assert.equal(Brain.courseIn(e, 'c').spot, 2); e = course(e, 'n'); assert.equal(Brain.courseIn(e, 'n').spot, 1);
-  e = Brain.editCourse(e, 'd', { semester: 1, name: 'Course d', kind: 'percent' }); assert.equal(Brain.courseIn(e, 'd').spot, 3);
-  let full = []; for (let i = 0; i < Brain.MOST; i++) full = course(full, `f${i}`); assert.throws(() => course(full, 'more'), /12 courses/);
-  assert.throws(() => Brain.editCourse(course(full, 'x', 2), 'x', { semester: 1, name: 'x', kind: 'percent' }), /12 courses/);
+test('sleep is kept in backups, and damaged entries are refused', () => {
+  const e = Brain.jumpBrain(weeks('good', 'okay', 'bad'), 12, weekStart(3), 5); assert.ok(valid(e, PARTS)); assert.deepEqual(readBackup(makeBackup(e), PARTS).events, e); assert.equal(Brain.brain(e).step, 12);
+  for (const bad of [{ type: 'sleep', rating: 'great', date: weekStart(1), at: 1 }, { type: 'sleep', rating: 'good', date: '2026-12-01', at: 1 }, { type: 'brain', step: 49, date: weekStart(1), at: 1 }]) assert.ok(!valid([bad], PARTS));
 });
 
-test('tests can be added, renamed and removed', () => {
-  let e = Brain.addTest(course([], 'a'), 'a', { name: 'Practical', grade: { kind: 'pass' } }, DAY, 7, 'x');
-  assert.equal(Brain.courseIn(e, 'a').tests.at(-1).part, 'extra'); e = Brain.deleteTest(e, 'a-branches'); e = Brain.addTest(e, 'a', { name: 'Paper' }, DAY, 8, 'y');
-  assert.deepEqual(Brain.courseIn(e, 'a').tests.map((t) => t.name), ['Paper', 'Final', 'Practical']);
-  e = Brain.editTest(e, 'x', { name: 'Lab', date: DAY }); assert.equal(Brain.courseIn(e, 'a').tests.at(-1).grade, undefined);
-  assert.deepEqual(Brain.brain(Brain.deleteTest(Brain.deleteTest(Brain.deleteTest(e, 'x'), 'y'), 'a-wiring')).finished, []); // no tests is not finished
-});
-
-test('a backup brings courses and results back, and refuses broken ones', () => {
-  const e = Brain.samples([], 3, DAY); assert.ok(valid(e, PARTS)); assert.deepEqual(readBackup(makeBackup(e), PARTS).events, e);
-  const broken = (fn) => { const copy = structuredClone(e); fn(copy); return valid(copy, PARTS); };
-  assert.equal(broken((x) => { x[0].semester = 9; }), false); assert.equal(broken((x) => { x[1].course = 'nobody'; }), false);
-  assert.equal(broken((x) => { x[1].grade = pct(900); }), false); assert.equal(broken((x) => { x[1].id = x[2].id; }), false); assert.equal(broken((x) => { x[0].name = ''; }), false);
-  assert.equal(valid('nonsense', PARTS), false);
-});
-
-test('words', () => {
-  assert.equal(semesterName(1), 'Year 1, semester 1'); assert.equal(semesterName(8), 'Year 4, semester 2');
-  assert.deepEqual([undefined, { kind: 'pass' }, pct(91.5), { kind: 'letter', value: 'B+' }].map(gradeText), ['Not in yet', 'Pass', '91.5%', 'B+']);
+test('courses and results from before stay in the list, untouched, and do not grow anything', () => {
+  const old = [{ type: 'course', id: 'a', semester: 1, spot: 0, name: 'Example', kind: 'percent', date: weekStart(1), at: 1 }, { type: 'result', id: 'a-1', course: 'a', part: 'branches', name: 'Midterm', grade: { kind: 'percent', value: 80 }, date: weekStart(1), at: 2 }];
+  const text = JSON.stringify({ format: 'body-app-backup', version: 7, savedAt: '2026-12-25T00:00:00Z', events: old }); assert.equal(VERSION, 8);
+  assert.deepEqual(readBackup(text, PARTS).events, old); assert.deepEqual(upgrade(old, 7), old); assert.equal(Brain.brain(old).step, 0); assert.deepEqual(Brain.rateSleep(old, 'good', weekStart(1), 3).slice(0, 2), old);
+  assert.ok(!valid([{ ...old[1], course: 'gone' }], PARTS));
 });

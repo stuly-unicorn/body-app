@@ -5,6 +5,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import * as F from '../art/figure.js';
+import { turned, paintTurned, ownersOf, dotsOf } from '../art/turn.js';
 import { shape } from '../art/figure/shape.js';
 import { savePng } from '../samples/png.js';
 import { PARTS, sectionOf, sideOf } from '../data/sections.js';
@@ -56,4 +57,24 @@ test('each of the 48 steps of every section can be seen on the real body', () =>
   const weak = [];
   for (const view of VIEWS) { let before = all(view, 0); for (let step = 1; step <= 48; step++) { const now = all(view, step); for (const { part, area } of mine) if (sectionOf(part).view === view) { const n = seen(before, now, area); if (n < 12) weak.push(`${part} step ${step}: ${n}`); } before = now; } }
   assert.deepEqual(weak, []);
+});
+
+test('the body turns: no holes, the true pictures at the front and back, and every section can be tapped from some side', () => {
+  const sides = VIEWS.map((v) => F.drawFigure(v, () => 24)), blank = () => Object.assign(Object.create(Object.getPrototypeOf(sides[0])), sides[0], { data: sides[0].data.slice() }), seenParts = new Set();
+  for (let angle = 0; angle < 360; angle += 15) {
+    const now = turned(angle), c = paintTurned(blank(), now, ...sides), owner = ownersOf(now); let holes = 0;
+    for (let y = 40; y < 820; y++) { let run = 0; for (let x = 1; x < F.W; x++) { const on = now.from[y * F.W + x] >= 0; if (!on) run++; else { if (run && run <= 2 && now.from[y * F.W + x - run - 1] >= 0 && owner[y * F.W + x] === owner[y * F.W + x - run - 1] && F.PIECES[owner[y * F.W + x]]?.section !== 'hands') holes++; run = 0; } } }
+    assert.ok(holes < 15, `${angle} degrees: ${holes} small holes`);
+    for (const v of owner) if (v >= 0) seenParts.add(v);
+    if (angle % 180 === 0) { const want = sides[angle / 180]; let off = 0, n = 0; now.from.forEach((f, i) => { if (f >= 0) { n++; if (c.data[i] !== want.data[i]) off++; } }); assert.ok(off < n * 0.04, `${angle} degrees: ${off} of ${n} pixels differ`); }
+  }
+  assert.equal(seenParts.size, F.PIECES.length);
+});
+
+test('every section keeps its dot on both sides of the body, and the dot sits on it', () => {
+  const dots = PARTS.flatMap((part) => VIEWS.map((view) => ({ part, id: sectionOf(part).id, side: sideOf(part), view, at: F.bodyPlace(view, sectionOf(part).id, sideOf(part))?.marker })).filter((d) => d.at));
+  for (const angle of [1, 30, 60, 90, 120, 150, 179, 210, 240, 270, 300, 330]) {
+    const now = turned(angle), owner = ownersOf(now), at = dotsOf(now, dots, owner); assert.ok(Object.keys(at).length >= 11, `${angle}: ${Object.keys(at).length} dots`);
+    for (const [part, [x, y]] of Object.entries(at)) { const h = F.hitOwner(owner, F.PIECES, x, y); assert.ok(h && h.section === sectionOf(part).id && h.side === sideOf(part), `${angle} ${part}: ${JSON.stringify(h)}`); }
+  }
 });

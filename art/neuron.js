@@ -1,5 +1,4 @@
-// One course, close up: a single neuron. The first test grows its branches, the second wraps the long wire in insulation,
-// and every further test adds a small neuron beside it. Every result grows the same amount. The grade sets color, light and speed.
+// One neuron, close up. First its branches grow, then its long wire is wrapped in insulation.
 import { Canvas, mix, noise, hex, ellipse, ramp } from './pixel.js';
 import { TAU, ball, clamp, fine, glow, soft, tubeLine, turn } from './gut-kit.js';
 import { lerp } from './tissue.js';
@@ -8,7 +7,6 @@ import { along, bow, bright, pearl, point, shades, speed, star } from './brain-c
 export const W = 332, H = 188;
 const X = 106, Y = 94, WHITE = hex('#ffffff'), NIGHT = ramp('#04060b', '#080a1e', '#0f1030', '#1a1746');
 const WIRE = [[X + 14, Y + 2], [140, 104], [172, 108], [204, 100], [236, 88], [264, 88], [282, 92]];
-const SMALL = [[196, 42], [236, 146], [176, 154], [262, 40], [288, 146], [146, 164], [222, 24], [306, 60], [158, 34], [300, 116]];
 const wire = (() => { const out = []; for (let i = 0; i + 1 < WIRE.length; i++) { const p0 = WIRE[Math.max(0, i - 1)], p1 = WIRE[i], p2 = WIRE[i + 1], p3 = WIRE[Math.min(WIRE.length - 1, i + 2)]; for (let k = 0; k < 8; k++) { const t = k / 8; out.push([0, 1].map((n) => 0.5 * (2 * p1[n] + (p2[n] - p0[n]) * t + (2 * p0[n] - 5 * p1[n] + 4 * p2[n] - p3[n]) * t * t + (3 * p1[n] - p0[n] - 3 * p2[n] + p3[n]) * t ** 3))); } } out.push(WIRE.at(-1)); return out; })();
 const ENDS = [-0.95, -0.35, 0.25, 0.85].map((a) => bow([282, 92], [282 + Math.cos(a) * 30, 92 + Math.sin(a) * 34], a * 0.2, 6)); // where it hands its signals on
 
@@ -26,7 +24,7 @@ function branches(seed) { // the large tree: every piece knows when it starts an
   grown.set(seed, out); return out;
 }
 const WIDE = [2.9, 2, 1.25, 0.7];
-const get = (course, part) => { const t = course.tests.find((q) => q.part === part && q.shine); return t ? { shine: t.shine, grow: t.grow ?? 1 } : null; };
+const get = (cell, part) => { const t = cell.parts.find((q) => q.part === part && q.shine); return t ? { shine: t.shine, grow: t.grow ?? 1 } : null; };
 const pen = (c) => (x, y, color, k = 1) => { x = Math.floor(x); y = Math.floor(y); if (x < 0 || y < 0 || x >= W || y >= H || k <= 0) return; const i = y * W + x; c.data[i] = k >= 1 ? color : mix(c.data[i], color, k); };
 
 let night = null;
@@ -39,12 +37,11 @@ function room() { // the dark around it, with other neurons far away
 }
 
 const kept = new Map();
-function still(course) {
-  const seed = course.spot * 7 + course.semester * 31, key = JSON.stringify([seed, course.tests.map((t) => [t.part, t.shine, t.grow])]); if (kept.has(key)) return kept.get(key);
-  const c = new Canvas(W, H), p = pen(c), hue = seed * 0.137, tree = get(course, 'branches'), cover = get(course, 'wiring'), best = tree ?? cover; c.data.set(room().data);
-  const col = fine(shades(best?.shine, hue)), w = fine(shades(cover?.shine, hue + 0.2)), extras = course.tests.filter((t) => t.part === 'extra').slice(0, SMALL.length);
+function still(cell) {
+  const seed = cell.spot * 7 + cell.region * 31, key = JSON.stringify([seed, cell.parts.map((t) => [t.part, t.shine, t.grow])]); if (kept.has(key)) return kept.get(key);
+  const c = new Canvas(W, H), p = pen(c), hue = seed * 0.137, tree = get(cell, 'branches'), cover = get(cell, 'wiring'), best = tree ?? cover; c.data.set(room().data);
+  const col = fine(shades(best?.shine, hue)), w = fine(shades(cover?.shine, hue + 0.2));
   if (best) { glow(p, X, Y, 96, col[4], 0.4 * bright(best.shine) * (best.grow ?? 1)); glow(p, X, Y, 46, col[6], 0.35 * bright(best.shine)); }
-  extras.forEach((e, k) => { const [x, y] = SMALL[k], s = fine(shades(e.shine, hue + k * 0.17)), g = e.shine ? e.grow ?? 1 : 0.4, home = point(wire, clamp((x - X - 20) / 176)); if (e.shine) glow(p, x, y, 26, s[5], 0.55 * bright(e.shine) * g); along(bow([x, y], home, 0.18, 10), (a, b, u) => { if (u < g || (u * 40) % 2 < 1) p(a, b, s[4], e.shine ? 0.9 : 0.5); }); for (let a = 0; a < 7; a++) { const v = (a / 7) * TAU + k * 1.3, q = bow([x, y], [x + Math.cos(v) * 17 * g, y + Math.sin(v) * 15 * g], 0.25, 6); along(q, (i, j, u) => { p(i, j, s[u < 0.5 ? 6 : 4]); if (u < 0.4) p(i + 1, j, s[4]); }); if (g > 0.9) p(...q.at(-1), s[8]); } ball(p, x, y, 5.4, s); p(x - 1, y - 2, WHITE); });
   // the wire, bare at first
   along(wire, (x, y, u) => { for (let o = -1; o <= 1; o++) p(x, y + o, cover || tree ? (o ? col[3] : col[6]) : col[2], cover || tree ? 1 : 0.7); if (!cover && Math.floor(u * 40) % 4 === 0) p(x, y, col[8], 0.7); });
   ENDS.forEach((q) => { along(q, (x, y) => { p(x, y, col[5]); p(x, y + 1, col[3]); }); ball(p, ...q.at(-1), 3.2, cover ? w : col); });
@@ -56,13 +53,13 @@ function still(course) {
     if (tree && until >= 1 && b.level === 3) { const [x, y] = b.pts.at(-1); for (const [i, j] of [[0, 0], [1, 0], [0, 1], [-1, 0], [0, -1]]) p(x + i, y + j, i || j ? col[6] : WHITE); }
   }
   ball(p, X, Y, 15, col); for (let j = -6; j <= 6; j++) for (let i = -6; i <= 6; i++) { const d = Math.hypot(i, j); if (d <= 6) p(X + i + 1, Y + j + 1, d > 5 ? col[2] : d < 2.4 ? col[8] : col[d < 4 ? 4 : 3]); }
-  const made = { c, seed, hue, tree, cover, best, extras, g }; kept.set(key, made); if (kept.size > 4) kept.delete(kept.keys().next().value);
+  const made = { c, seed, hue, tree, cover, best, g }; kept.set(key, made); if (kept.size > 4) kept.delete(kept.keys().next().value);
   return made;
 }
 
-// course: one course from js/brain-rules.js. t runs 0 to 1 and repeats.
-export function draw(course, { t = 0 } = {}) {
-  const s = still(course), c = new Canvas(W, H), p = pen(c), { best, tree, cover, hue } = s; c.data.set(s.c.data);
+// cell: one neuron from js/brain-rules.js. t runs 0 to 1 and repeats.
+export function draw(cell, { t = 0 } = {}) {
+  const s = still(cell), c = new Canvas(W, H), p = pen(c), { best, tree, cover, hue } = s; c.data.set(s.c.data);
   const beat = 0.5 + 0.5 * Math.sin(t * TAU);
   if (!best) { glow(p, X, Y, 24 + beat * 4, hex('#cdb6ff'), 0.3); return c; }
   const k = bright(best.shine), all = branches(s.seed);
@@ -72,7 +69,6 @@ export function draw(course, { t = 0 } = {}) {
   const line = cover ?? tree, n = cover ? speed(cover.shine) : 1, q = bright(line.shine), tone = shades(line.shine, hue + 0.2 + t);
   for (let m = 0; m < (cover ? 2 : 1); m++) { const u = turn(t * n + m / 2); for (let d = 0; d < 12; d++) { const [x, y] = point(wire, u - d * 0.012); if (u - d * 0.012 < 0) break; for (let o = -1; o <= 1; o++) p(x, y + o, d < 3 ? WHITE : tone[3], (1 - d / 12) * (cover ? 0.95 : 0.6)); } const [x, y] = point(wire, u); glow(p, x, y, 8 + 9 * q * (cover ? 1 : 0.4), tone[3], 0.75 * q); } // and one goes out
   if (cover) { ENDS.forEach((e, i) => { const v = Math.max(0, Math.sin((t * n * 2 - i * 0.12) * TAU)) ** 2, [x, y] = e.at(-1); glow(p, x, y, 6 + 7 * v * q, tone[4], (0.35 + 0.5 * v) * q); }); for (let i = 1; i < 6; i++) { const [x, y] = point(wire, (i + 0.01) / 6); if (cover.grow * 6 >= i) for (let o = -2; o <= 2; o++) p(x, y + o, WHITE, 0.55 + 0.4 * beat); } }
-  s.extras.forEach((e, i) => { if (!e.shine) return; const [x, y] = SMALL[i], home = point(wire, clamp((x - X - 20) / 176)), u = turn(t * speed(e.shine) + i * 0.37), [a, b] = point(bow([x, y], home, 0.18, 10), u); glow(p, a, b, 6, shades(e.shine, hue + i * 0.17 + t)[3], 0.7 * bright(e.shine)); p(a, b, WHITE); });
-  if (!best.shine.pass && best.shine.power > 0.82) for (let i = 0; i < 7; i++) { const v = Math.sin((t + noise(i, 1, 114)) * TAU); if (v > 0) star(p, X + (noise(i, 2, 114) - 0.5) * 170, Y + (noise(i, 3, 114) - 0.5) * 130, 2 + 5 * v, 0.9 * v); } // the best results sparkle
+  if (!best.shine.pass && best.shine.power > 0.82) for (let i = 0; i < 7; i++) { const v = Math.sin((t + noise(i, 1, 114)) * TAU); if (v > 0) star(p, X + (noise(i, 2, 114) - 0.5) * 170, Y + (noise(i, 3, 114) - 0.5) * 130, 2 + 5 * v, 0.9 * v); } // the brightest ones sparkle
   return c;
 }

@@ -1,5 +1,4 @@
-// The neurons: one cluster for every course. The first test grows the branches, the second one insulates the wiring,
-// and every further test adds a small neuron. Everything grows to the same size: a grade sets only color, light and speed.
+// The neurons: branches first, then the insulated wire. All grow to the same size, and only color, light and speed differ.
 import { mix, noise, ramp, hex } from './pixel.js';
 import { TAU, clamp, fine, glow, turn } from './gut-kit.js';
 import { lerp } from './tissue.js';
@@ -8,8 +7,8 @@ const WHITE = hex('#ffffff');
 const COLORS = [[0, ramp('#12164a', '#2f3f9c', '#5a70d0', '#93a6ea', '#cdd8ff')], [0.35, ramp('#0a2a66', '#1c62c8', '#3c9af2', '#8ccaff', '#dcf0ff')], [0.6, ramp('#04404a', '#0e9aaa', '#25dadf', '#90f7ec', '#ecffff')], [0.74, ramp('#23506e', '#7cc6dc', '#c9f2fa', '#ecfdff', '#ffffff')], [0.86, ramp('#5a3404', '#cf8a1c', '#ffc640', '#ffe88e', '#fffbe0')], [1, ramp('#7a3a08', '#ffa02e', '#ffd84e', '#fff3ae', '#ffffff')]];
 const PEARL = ['#ff9fe2', '#c4a4ff', '#8fdcff', '#a4ffd6', '#fff0a8'].map(hex);
 export const pearl = (v) => { const p = turn(v) * PEARL.length, i = Math.floor(p); return mix(PEARL[i % PEARL.length], PEARL[(i + 1) % PEARL.length], p - i); }; // pass: the colors of a pearl, always moving
-const SLEEP = ramp('#33204a', '#6d5488', '#a58cbc', '#d3bfe0', '#f4eaff'); // waiting for its first result
-// Five shades for one result, from dark to light. at: a number that says where in the pearl we are.
+const SLEEP = ramp('#33204a', '#6d5488', '#a58cbc', '#d3bfe0', '#f4eaff'); // has not grown yet
+// Five shades for one neuron, from dark to light. at: a number that says where in the pearl we are.
 export function shades(shine, at = 0) {
   if (!shine) return SLEEP;
   if (shine.pass) { const c = pearl(at); return [mix(c, hex('#2a1a4a'), 0.72), mix(c, hex('#5a4a9a'), 0.35), c, mix(c, WHITE, 0.45), WHITE]; }
@@ -72,6 +71,6 @@ export function runCell(p, cell, t) {
   if (branches) for (const [n, b] of tree(seed, cellSize, 6).entries()) if (b.level < 2) { const u = turn(t * speed(branches.shine) + n * 0.29), until = clamp(((branches.grow ?? 1) - b.from) / (b.to - b.from || 1)); if (u < until) { const [a, c] = point(b.pts, 1 - u); p(x + a, y + c, WHITE, 0.35 + 0.65 * k); } } // signals coming in
   if (wiring) { const s = shades(wiring.shine, hue + 0.2 + t), n = speed(wiring.shine), q = bright(wiring.shine); for (let m = 0; m < 2; m++) { const u = turn(t * n + m / 2 + seed * 0.21); if (u < (wiring.grow ?? 1)) for (let d = 0; d < 5; d++) { const [a, b] = point(wire, u - d * 0.022); p(a, b, d ? s[3] : WHITE, (1 - d / 5) * (0.4 + 0.6 * q)); if (!d) { glow(p, a, b, 3 + 4 * q, s[3], 0.6 * q); } } } } // and going out
   for (const [n, e] of extras.entries()) if (e.shine) { const [a, b] = extraSpot(cell, n), u = turn(t * speed(e.shine) + n * 0.37); p(lerp(a, x, u), lerp(b, y, u), WHITE, 0.4 + 0.6 * bright(e.shine)); }
-  if (!best.shine.pass && best.shine.power > 0.82) star(p, x, y, 5 + Math.sin(w * 2 + seed) * 2, 0.75); // the best results sparkle
+  if (!best.shine.pass && best.shine.power > 0.82) star(p, x, y, 5 + Math.sin(w * 2 + seed) * 2, 0.75); // the brightest ones sparkle
 }
 export function star(p, x, y, r, k = 1, color = WHITE) { for (let i = 1; i <= r; i++) { const v = k * (1 - i / (r + 1)); for (const [a, b] of [[i, 0], [-i, 0], [0, i], [0, -i]]) p(x + a, y + b, color, v); } p(x, y, WHITE, k); }
