@@ -11,6 +11,7 @@
     100% calc(100% - var(--n)), calc(100% - var(--n)) calc(100% - var(--n)), calc(100% - var(--n)) 100%, var(--n) 100%, var(--n) calc(100% - var(--n)), 0 calc(100% - var(--n)));
   color-scheme: dark;
   --screen: 100dvh;
+  --column: 560px;
   --low: max(8px, calc(env(safe-area-inset-bottom) - 10px)); /* close to the bottom edge, clear of the rounded corners */
 }
 /* Opened from the Home Screen, iPhones report the height one status bar too short, which leaves a gap at the bottom.
@@ -51,7 +52,7 @@ canvas.mirror { transform: scaleX(-1); }
 
 /* ---- body map ---- */
 /* A hologram: the body stands in a tall field of light behind a table with five pictures on it. art/hologram.js draws the room. */
-#home { position: relative; isolation: isolate; height: var(--screen); max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; overflow: hidden;
+#home { --in: 21px; position: relative; isolation: isolate; height: var(--screen); max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; overflow: hidden;
   padding: max(8px, min(24px, env(safe-area-inset-top)), calc(env(safe-area-inset-top) + 9px)) 0 var(--low); } /* iPhones with a camera cutout blur the strip around it, down to about 10 points below the safe area */
 #space, #stars, #room { position: absolute; z-index: -1; left: 0; top: 0; pointer-events: none; }
 #space { max-width: none; image-rendering: pixelated; }
@@ -59,27 +60,27 @@ canvas.mirror { transform: scaleX(-1); }
 #body, #lines { position: absolute; }
 #body { touch-action: pinch-zoom; cursor: pointer; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 #lines { pointer-events: none; image-rendering: auto; }
-.scan-line { position: absolute; left: 21px; right: 21px; top: 0; height: 100%; pointer-events: none; opacity: 0; border-top: 2px solid #d8fbff; background: linear-gradient(#4fe3ff33, #4fe3ff00 14px); animation: glide 9s linear infinite; }
+.scan-line { position: absolute; left: var(--in); right: var(--in); top: 0; height: 100%; pointer-events: none; opacity: 0; border-top: 2px solid #d8fbff; background: linear-gradient(#4fe3ff33, #4fe3ff00 14px); animation: glide 9s linear infinite; }
 .stage { clip-path: inset(-80px 0 0); }
 @keyframes glide { 0% { transform: translateY(0); opacity: 0; } 8% { opacity: 0.5; } 62% { opacity: 0.5; } 70%, 100% { transform: translateY(100%); opacity: 0; } }
 .corner { position: absolute; }
-#open-goals { left: 21px; top: -2px; width: 44px; height: 44px; display: grid; place-items: center; }
+#open-goals { left: var(--in); top: -2px; width: 44px; height: 44px; display: grid; place-items: center; }
 #goals-badge { width: 26px; height: 26px; }
 #open-goals:active canvas { filter: brightness(1.3); }
-header.corner { left: 64px; top: 6px; pointer-events: none; color: #d8fbff; }
+header.corner { left: calc(var(--in) + 43px); top: 6px; pointer-events: none; color: #d8fbff; }
 header.corner h1 { font-size: 16px; white-space: nowrap; }
 header.corner .status { margin-top: 5px; font-size: 14px; line-height: 1.15; color: #8ccbe0; }
-#open-settings { top: -6px; right: 28px; min-height: 36px; font-size: 14px; color: #d8fbff; }
-.views { display: flex; top: 26px; right: 22px; }
+#open-settings { top: -6px; right: calc(var(--in) + 7px); min-height: 36px; font-size: 14px; color: #d8fbff; }
+.views { display: flex; top: 26px; right: calc(var(--in) + 1px); }
 .views button { min-height: 44px; padding: 0 10px 18px; font-size: 14px; color: #8ccbe0; }
 .views button[aria-pressed='true'] { color: #fff; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
 .lead { position: absolute; top: 21%; font-size: 18px; line-height: 1; color: #8ccbe0; pointer-events: none; }
-#lead-left { left: 34px; } #lead-right { right: 34px; }
+#lead-left { left: calc(var(--in) + 13px); } #lead-right { right: calc(var(--in) + 13px); }
 /* Looks small, but the finger gets the full 44 points. */
-.look { left: 30px; bottom: 20px; min-height: 44px; padding: 0 4px; font-size: 14px; color: #d8fbff; background: none; }
+.look { left: calc(var(--in) + 9px); bottom: 20px; min-height: 44px; padding: 0 4px; font-size: 14px; color: #d8fbff; background: none; }
 .look::before { content: ''; position: absolute; z-index: -1; inset: 8px 0; background: #0b2233cc; border: 1px solid #4fe3ff; }
 .look:active::before { background: #14506a; }
-#undo { right: 34px; bottom: 26px; font-size: 14px; color: #8ccbe0; text-decoration: underline; text-underline-offset: 4px; }
+#undo { right: calc(var(--in) + 13px); bottom: 26px; font-size: 14px; color: #8ccbe0; text-decoration: underline; text-underline-offset: 4px; }
 .table { display: grid; grid-template-columns: repeat(5, 1fr); padding-top: 2px; }
 .area { display: grid; justify-items: center; align-content: start; font-size: 12px; line-height: 1; color: #d8fbff; }
 .area canvas { width: 56.33px; height: 52px; animation: hover 5s ease-in-out infinite alternate; }
@@ -110,7 +111,7 @@ header.corner .status { margin-top: 5px; font-size: 14px; line-height: 1.15; col
 /* ---- sheets ---- */
 dialog { border: 0; padding: 0; color: inherit; background: var(--sheet); }
 dialog::backdrop { background: rgb(0 0 0 / 0.75); }
-.sheet { width: 100%; max-width: 560px; height: var(--screen); max-height: var(--screen); margin: 0 auto; padding: calc(env(safe-area-inset-top) + 12px) 0 0; }
+.sheet { width: 100%; max-width: var(--column); height: var(--screen); max-height: var(--screen); margin: 0 auto; padding: calc(env(safe-area-inset-top) + 12px) 0 0; }
 .sheet[open] { display: flex; flex-direction: column; }
 .sheet-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 0 var(--edge) 8px; }
 .sheet-top .plain { color: var(--dim); }
@@ -335,5 +336,48 @@ select { padding-right: 44px; background: var(--panel) linear-gradient(var(--dim
 .ask p { margin: 10px 0 18px; }
 .ask .pair .mid { --n: 4px; background: #1c3447; }
 .ask .pair .strong { background: var(--bone); }
+
+/* ---- iPad ---- */
+/* Upright, sideways or in a large window. js/stage.js has the same rule. The pictures get larger by themselves, here is the rest. */
+@media (min-width: 700px) and (min-height: 600px) {
+  :root { --column: 760px; --edge: 36px; }
+  body { font-size: 20px; }
+  h2 { font-size: 40px; } h3 { font-size: 26px; }
+  button { font-size: 24px; }
+  .big { min-height: 64px; }
+
+  #home { --in: 26px; max-width: none; }
+  .scan-line { display: none; } /* no field of light here: the body stands free in front of the window */
+  .corner { text-shadow: 0 0 6px #04050c, 0 0 3px #04050c; }
+  #open-goals { width: 48px; height: 48px; } #goals-badge { width: 39px; height: 39px; }
+  header.corner { left: calc(var(--in) + 58px); top: 3px; }
+  header.corner h1 { font-size: 24px; } header.corner .status { font-size: 18px; }
+  #open-settings, .views button, .look, #undo { font-size: 20px; }
+  #open-settings { min-height: 44px; } .views { top: 34px; }
+  .lead { font-size: 28px; color: #d8fbff; text-shadow: 0 0 3px #04050c, 0 0 5px #04050c, 0 0 9px #04050c; } #lead-left { left: var(--beside); } #lead-right { right: var(--beside); }
+  .look { padding: 0 10px; }
+  .table, .actions { width: min(100%, 760px); margin-inline: auto; }
+  .area { font-size: 18px; }
+  .area canvas { width: 84.5px; height: 78px; }
+  .area span { margin-top: 13px; }
+  .area .fill { width: 66px; height: 5px; }
+  .actions { gap: 12px; margin-top: 12px; padding: 0 14px; }
+  .actions button { min-height: 60px; font-size: 24px; }
+  .notice, .test-bar { width: min(100% - 32px, 728px); margin-inline: auto; }
+  .notice { font-size: 18px; }
+  .touch-name { font-size: 26px; }
+
+  .step { font-size: 36px; } .step.small { font-size: 24px; }
+  .bars i { height: 14px; }
+  .part-title, .cardio legend, .day, .notes span, .field span, .points p { font-size: 24px; }
+  .chips label, .day input, input[type=text], select, textarea { font-size: 20px; }
+  .row { min-height: 60px; } .row small, .moves .dim, .goal-more, .window .dim, .goal-area small, .entry small, .entry .note, .week-group h3 span { font-size: 18px; }
+  .entry { font-size: 20px; }
+  .years span, .levels-head { font-size: 18px; } .years button { min-height: 54px; font-size: 22px; }
+  .levels-head, .level-row { grid-template-columns: 1fr repeat(4, 84px); }
+  .goal-area b, .goal-name h3 { font-size: 28px; } .goal-area .much, .goal-name b { font-size: 22px; }
+  .goals-button small, .moves-button small { font-size: 18px; }
+  .ask { width: 480px; }
+}
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

@@ -17,6 +17,10 @@ export function blit(el, canvas) {
 export const show = (el, canvas, reach) => blit(el, glowing(canvas, reach));
 
 // Largest size that fits where every art pixel covers a whole number of screen pixels, so nothing looks uneven.
+// An iPad, also turned sideways or in a large window. style.css has the same rule. A phone on its side is not tall enough.
+export const tablet = () => innerWidth >= 700 && innerHeight >= 600;
+export const column = () => Math.min(innerWidth, tablet() ? 760 : 560); // how wide a screen's content may get
+
 export function fit(el, w, h, maxW, maxH) {
   el.classList.remove('fine'); // only the detailed section pictures use the full width, see place() in app.js
   const dpr = window.devicePixelRatio || 1, scale = Math.max(1, Math.floor(Math.min(maxW / w, maxH / h) * dpr)) / dpr;
@@ -24,12 +28,12 @@ export function fit(el, w, h, maxW, maxH) {
 }
 
 // Large pictures: never smaller than one screen point for every art pixel, even if the edges then run off a narrow phone.
-export const fitWide = (el, { W, H }, extra) => fit(el, W, H, Math.max(W, Math.min(innerWidth, 560) - 40), Math.max(H, innerHeight - extra));
+export const fitWide = (el, { W, H }, extra) => fit(el, W, H, Math.max(W, column() - 40), Math.max(H, innerHeight - extra));
 
 // Fills the width of the screen with the part of a picture that matters: from left to right and top to bottom, in art pixels.
 // What lies outside it is cut off by the box around the canvas. Leaves room below for the text.
 export function fitPart(el, { W, H }, [left, top, right, bottom]) {
-  const scale = Math.min(Math.min(innerWidth, 560) / (right - left), (innerHeight * 0.6) / (bottom - top));
+  const scale = Math.min(column() / (right - left), (innerHeight * 0.6) / (bottom - top));
   el.classList.remove('fine');
   Object.assign(el.style, { width: `${W * scale}px`, height: `${H * scale}px`, marginTop: `${-top * scale}px`, transform: `translateX(${(-(left + right) / 2) * scale}px)` });
   el.parentNode.style.height = `${(bottom - top) * scale}px`;

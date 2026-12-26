@@ -23,7 +23,7 @@ import { goalsScreen } from './goals-screen.js';
 import { checkinScreen } from './checkin-screen.js';
 import { liverScreen, loadLiver } from './liver-screen.js';
 import { drawNerves, wave } from '../art/nerves.js';
-import { blit, show, fit, fitWide, fitPart, unfitPart, loop, idle, cycle, playUpgrade, scanIn, twinkle, calm } from './stage.js';
+import { blit, show, fit, fitWide, fitPart, tablet, column, unfitPart, loop, idle, cycle, playUpgrade, scanIn, twinkle, calm } from './stage.js';
 import { glowing } from '../art/scan.js';
 import * as firstBody from '../art/body.js';
 import { stepColors } from '../art/body.js';
@@ -70,7 +70,7 @@ function stepText(section, step) {
 const progress = () => Body.replay(store.events);
 const week = () => Log.weekOf(store.today());
 function change(events) {
-  try { store.save(events); } catch { ask({ title: 'Not saved', text: 'This phone would not store the change. Free up some space, then try again.', yes: 'OK' }); return false; }
+  try { store.save(events); } catch { ask({ title: 'Not saved', text: 'This device would not store the change. Free up some space, then try again.', yes: 'OK' }); return false; }
   render();
   return true;
 }
@@ -100,6 +100,7 @@ function renderBody() {
   // As big as the screen allows, between the camera and the table.
   const K = fine(), map = body(), [first, last] = map.bodyRows(view).map((v) => v / K), scale = Math.min(stage.clientHeight / (last - first), (stage.clientWidth - 48) / 104), up = stage.clientHeight - (last - first) * scale;
   for (const c of [canvas, $('lines')]) Object.assign(c.style, { width: `${BODY_W * scale}px`, height: `${BODY_H * scale}px`, left: `${(stage.clientWidth - BODY_W * scale) / 2}px`, top: `${up - first * scale}px` });
+  stage.style.setProperty('--beside', `${Math.round(stage.clientWidth / 2 - 50 * scale)}px`); // on an iPad, L and R stand right beside the body
   drawAround(scale);
   drawLines(scale);
   const step = (id, side) => now[side ? `${id}.${side}` : id]?.step;
@@ -131,14 +132,15 @@ function drawAround(scale) {
   const home = $('home').getBoundingClientRect(), at = (id) => $(id).getBoundingClientRect(), stage = at('stage');
   const pads = [...$('table').querySelectorAll('canvas')].map((c) => { const b = c.parentNode.getBoundingClientRect(); return [b.left + b.width / 2 - home.left, c.offsetTop + c.offsetHeight - 1]; });
   const table = at('table').top - home.top + 6, sill = Math.round(table - Math.min(78, 24.7 * scale)); // the window ends at the shins
-  const sizes = { width: home.width, height: home.height, table, sill, feet: stage.bottom - home.top - 4, stand: 28 * scale, pads, head: at('views').bottom - home.top }, key = JSON.stringify(sizes);
+  const sizes = { width: home.width, height: home.height, table, sill, feet: stage.bottom - home.top - 4, stand: 28 * scale, pads, head: at('views').bottom - home.top, field: !tablet(), big: tablet() ? 1.5 : 1 }, key = JSON.stringify(sizes);
   if (key === around || !home.width) return;
   around = key;
   const c = drawRoom(sizes);
   const room = $('room'); room.width = c.w; room.height = c.h; room.getContext('2d').putImageData(new ImageData(c.rgba, c.w, c.h), 0, 0);
-  const [wide, tall] = [560, 760], grow = Math.max(1, sill / tall); // the picture of space stands on the sill
+  const large = tablet(), [wide, tall] = large ? [1400, 1200] : [560, 760], grow = Math.max(1, sill / tall, large ? home.width / wide : 0), sky = `art/space${large ? '-wide' : ''}.png`; // the picture of space stands on the sill
+  if ($('space').getAttribute('src') !== sky) $('space').src = sky;
   Object.assign($('space').style, { width: `${wide * grow}px`, height: `${tall * grow}px`, left: `${(home.width - wide * grow) / 2}px`, top: `${sill - tall * grow}px` });
-  starsBehind(home.width, sill);
+  starsBehind(home.width, sill, large ? 1.5 * grow : 1);
   $('room').style.width = `${c.w * POINT}px`; $('room').style.height = `${c.h * POINT}px`;
 }
 const [DARK, BONE, DIMMED] = ['#070c18', '#ffffff', '#b9c4da'].map(hex);
@@ -256,10 +258,10 @@ function bars(box, step, fresh) {
     return cell;
   }))));
 }
-const artRoom = (extra) => [Math.min(window.innerWidth, 560) - 40, Math.max(180, window.innerHeight - extra)];
+const artRoom = (extra) => [column() - 40, Math.max(180, window.innerHeight - extra)];
 // The picture of a section. Detailed ones may use the full width of the phone, and never get smaller than one point for every art pixel.
 function place(canvas, pic, extra) {
-  fit(canvas, pic.w, pic.h, ...(pic.fine ? [Math.max(pic.w, Math.min(innerWidth, 560) + 6), Math.max(pic.h, innerHeight - extra)] : artRoom(extra)));
+  fit(canvas, pic.w, pic.h, ...(pic.fine ? [Math.max(pic.w, column() + 6), Math.max(pic.h, innerHeight - extra)] : artRoom(extra)));
   canvas.classList.toggle('fine', Boolean(pic.fine));
 }
 // Keeps a detailed picture moving: 3 seconds, over and over. Extra sessions this week make it sparkle.
@@ -832,7 +834,7 @@ $('backup-save').onclick = async () => {
     if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file] });
     else { const url = URL.createObjectURL(file); el('a', { href: url, download: name }).click(); setTimeout(() => URL.revokeObjectURL(url), 10000); }
     store.noteBackup(); renderSettings();
-  } catch (e) { if (e.name !== 'AbortError') ask({ title: 'Backup not saved', text: 'The phone could not make the file. Try again.', yes: 'OK' }); }
+  } catch (e) { if (e.name !== 'AbortError') ask({ title: 'Backup not saved', text: 'The app could not make the file. Try again.', yes: 'OK' }); }
 };
 $('backup-load').onclick = () => $('backup-file').click();
 $('backup-file').onchange = async (e) => {
@@ -841,7 +843,7 @@ $('backup-file').onchange = async (e) => {
   let data;
   try { data = readBackup(await file.text(), PARTS); } catch (err) { return ask({ title: 'Could not restore', text: err.message, yes: 'OK' }); }
   const n = data.events.filter((x) => x.type === 'session').length, points = data.events.filter((x) => x.type === 'point').length, courses = data.events.filter((x) => x.type === 'course').length, drinks = data.events.filter((x) => x.type === 'drink').length, when = data.savedAt ? ` from ${day(Log.localDate(new Date(data.savedAt)))}` : '';
-  if (await ask({ title: 'Replace your progress?', text: `This backup${when} has ${listed([count(n, 'session'), ...(points ? [count(points, 'gut point')] : []), ...(courses ? [count(courses, 'course')] : []), ...(drinks ? [count(drinks, 'drink')] : [])])}. It replaces everything on this phone.`, yes: 'Replace', no: 'Cancel' })) change(data.events);
+  if (await ask({ title: 'Replace your progress?', text: `This backup${when} has ${listed([count(n, 'session'), ...(points ? [count(points, 'gut point')] : []), ...(courses ? [count(courses, 'course')] : []), ...(drinks ? [count(drinks, 'drink')] : [])])}. It replaces everything on this device.`, yes: 'Replace', no: 'Cancel' })) change(data.events);
 };
 
 // Five taps on the version number bring up test mode.
@@ -856,7 +858,7 @@ $('week-on').onclick = () => { store.setWeek(store.week + 1); render(); };
 
 for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => b.closest('dialog').close();
 
-const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone, iphone = /iPhone|iPad/.test(navigator.userAgent);
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone, iphone = /iPhone|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1); // iPads say they are a Mac
 if (store.damaged) { $('notice').hidden = false; $('notice').textContent = 'Your saved progress could not be read, so this is a fresh start. Restore a backup in Settings if you have one.'; }
 else if (iphone && !standalone) { $('notice').hidden = false; $('notice').textContent = 'Add this to your Home Screen first: tap Share, then Add to Home Screen. Progress saved here in Safari does not move over.'; }
 

@@ -1,11 +1,13 @@
-// Draws the view through the window behind the body, once, into art/space.png: a giant spiral galaxy, Neptune and a warship.
-// Run it again after a change: node tools/make-space.js, then npm run stamp.
+// Draws the view through the window behind the body, once: a giant spiral galaxy, Neptune and a warship.
+// art/space.png is for phones, art/space-wide.png for iPads: the same sky, much larger, with everything in it 1.5 times as big.
+// Run it again after a change: node tools/make-space.js, node tools/make-space.js wide, then npm run stamp.
 // One pixel is one point on the phone. The bottom edge sits on the window sill and the middle behind the body, so phones of
 // every size show the part that fits. Kept dark behind the body, so the muscle colors stand out.
 import { Canvas, hex, noise } from '../art/pixel.js';
 import { savePng } from '../samples/png.js';
 
-const W=560, H=760, D=H, SILL=H, X0=(W-393)/2, Y0=H-628; // drawn for a phone 393 points wide, whose sill is at 628
+const WIDE=process.argv[2]==='wide', K=WIDE?1.5:1, [W,H]=WIDE?[1400,1200]:[560,760], D=H, SILL=H; // node tools/make-space.js wide
+const X=(x)=>W/2+(x-196.5)*K, Y=(y)=>H+(y-628)*K; // places are given for a phone 393 points wide, whose sill is at 628
 const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
 const cl=(v,a=0,b=1)=>v<a?a:v>b?b:v, sm=(t)=>t*t*(3-2*t), rgb=(s)=>{const v=hex(s);return [(v>>16)/255,((v>>8)&255)/255,(v&255)/255];}, lerp=(a,b,t)=>a+(b-a)*t, mx=(a,b,t)=>[0,1,2].map(i=>lerp(a[i],b[i],t));
 const vn=(x,y,s)=>{const i=Math.floor(x),j=Math.floor(y),u=sm(x-i),v=sm(y-j);return lerp(lerp(noise(i,j,s),noise(i+1,j,s),u),lerp(noise(i,j+1,s),noise(i+1,j+1,s),u),v);};
@@ -36,13 +38,13 @@ class Sky{ constructor(top,low){ this.d=new Float32Array(W*D*3); const a=rgb(top
    let v=.5+.13*Math.sin(lat*6+w*2)+.07*Math.sin(lat*15+w*4)+w*.28-Math.abs(lat)*.1; const e=Math.hypot((lon+.3)/1.75,lat-.2)/.17; if(e<1.5) v=e<1?lerp(.06,v,sm(e)*.75):v+(.16*(1.5-e)*2);
    let c=grad(P,v); const wisp=fbm(lon*2.3+w*2+11,lat*17+lon*1.2,44,4), high=Math.exp(-(((lat+.42)/.13)**2))+Math.exp(-(((lat-.42)/.07)**2))*.9+Math.exp(-(((lat-.04)/.05)**2))*.5; c=mx(c,[.93,.98,1],cl((wisp-.5)*5)*cl(high)*.85);
    const lt=cl(Math.max(0,nx*l[0]+ny*l[1]+nz*l[2])*1.3+.02),edge=(1-nz)**3*cl(lt*1.6); c=c.map((q,m)=>q*(lt*1.08+.04)+AIR[m]*edge*.8); this.over(X+i,Y+j,c,d>.965?cl((1-d)/.035):1); } rings(true); }
- canvas(){ const c=new Canvas(W,H),N=13; for(let y=0;y<H;y++)for(let x=0;x<W;x++){ let v=0; const k=Math.exp(-(((x-W/2)/95)**4)-(((y-Y0-370)/310)**6)); for(let m=0;m<3;m++){ let q=this.d[(y*W+x)*3+m]; q=lerp(q,[.01,.012,.03][m],k*.42); q=q<=0?0:q<.7?q:.7+.3*(1-Math.exp(-(q-.7)/.3)); v=(v<<8)|Math.round(Math.min(N,Math.floor(cl(q)**.9*N+(BAY[(y&3)*4+(x&3)]+.5)/16))/N*255); } c.data[y*W+x]=v; } return c; } }
+ canvas(){ const c=new Canvas(W,H),N=13; for(let y=0;y<H;y++)for(let x=0;x<W;x++){ let v=0; const k=Math.exp(-(((x-W/2)/95/K)**4)-(((y-H+258*K)/310/K)**6)); for(let m=0;m<3;m++){ let q=this.d[(y*W+x)*3+m]; q=lerp(q,[.01,.012,.03][m],k*.42); q=q<=0?0:q<.7?q:.7+.3*(1-Math.exp(-(q-.7)/.3)); v=(v<<8)|Math.round(Math.min(N,Math.floor(cl(q)**.9*N+(BAY[(y&3)*4+(x&3)]+.5)/16))/N*255); } c.data[y*W+x]=v; } return c; } }
 
 const s=new Sky('#03030e','#0a0620');
-s.nebula(['#2a2a9a','#7a2a9a'],.24,23,100,.44);
-s.stars(1050,5,24);
-s.galaxy({x:X0+196,y:Y0+365,R:340,tilt:.78,rot:-.55,k:1.3,twist:2.6,seed:6,arm:'#5aa0ff',edge:'#a040e0'});
-s.neptune({x:Math.round(X0+63),y:Y0+552,R:47});
-s.ship(X0+326,Y0+580,92,-1,{style:'dagger',tilt:.06});
-s.ship(X0+357,Y0+262,22,-1,{style:'fighter'});
-savePng(new URL('../art/space.png',import.meta.url).pathname,s.canvas(),1);
+s.nebula(['#2a2a9a','#7a2a9a'],.24,23,100*K,.44);
+s.stars(WIDE?3600:1050,5,WIDE?56:24);
+s.galaxy({x:X(196),y:Y(365),R:340*K,tilt:.78,rot:-.55,k:1.3,twist:2.6,seed:6,arm:'#5aa0ff',edge:'#a040e0'});
+s.neptune({x:Math.round(X(63)),y:Math.round(Y(552)),R:Math.round(47*K)});
+s.ship(X(326),Y(580),92*K,-1,{style:'dagger',tilt:.06});
+s.ship(X(357),Y(262),22*K,-1,{style:'fighter'});
+savePng(new URL(`../art/space${WIDE?'-wide':''}.png`,import.meta.url).pathname,s.canvas(),1);

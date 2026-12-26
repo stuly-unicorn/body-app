@@ -12,7 +12,7 @@ import { REGIONS, semesterName } from '../data/brain.js';
 import { badge, block, EDGE } from '../art/blocks.js';
 import { W, H } from '../art/tissue.js';
 import { drawSport, loadLungs, lungs } from './pictures.js';
-import { blit, cycle, fit, show } from './stage.js';
+import { blit, column, cycle, fit, show, tablet } from './stage.js';
 
 const GLOW = 30, TEXEL = 4; // TEXEL: screen points for one pixel of the stone
 const WITH = { jiujitsu: 'a class', running: 'a run', swimming: 'a swim', cycling: 'a ride' };
@@ -88,7 +88,7 @@ export function goalsScreen({ $, el, store, count, day, whenClosed, loadGut, loa
     const [name, line] = GOALS[shown][i], canvas = el('canvas', { className: 'goal-art' }), rock = el('canvas', { className: 'rock' }), more = status(g, area);
     const text = line ?? REGIONS[i].lit, cells = g.state === 'next' && g.of > 0;
     canvas.setAttribute('role', 'img'); canvas.setAttribute('aria-label', text); rock.setAttribute('aria-hidden', 'true');
-    fit(canvas, art.w, art.h, Math.min(innerWidth, 560) - 40 - 2 * TEXEL * EDGE, Math.max(170, Math.min(270, innerHeight * 0.36)));
+    fit(canvas, art.w, art.h, column() - 40 - 2 * TEXEL * EDGE, Math.max(170, Math.min(tablet() ? 420 : 270, innerHeight * 0.36)));
     const bar = el('div', { className: 'goal-bar' }, ...(cells ? Array.from({ length: g.of }, (_, k) => el('i', { className: k < g.done ? 'on' : '' })) : [])); bar.setAttribute('aria-hidden', 'true');
     const box = el('li', { className: `goal ${g.state}` }, rock, el('div', { className: 'window' }, canvas,
       el('div', { className: 'goal-name' }, el('h3', { textContent: name }), el('b', { textContent: g.state === 'reached' ? 'Reached' : g.state === 'next' ? 'Next' : '' })),

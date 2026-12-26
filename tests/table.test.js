@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { drawTableSports, drawTableLungs, drawTableBrain, drawTableGut, drawTableLiver, W, H } from '../art/table.js';
 import { drawRoom, POINT } from '../art/hologram.js';
 import { newStar, paintStar } from '../js/shooting-stars.js';
@@ -34,4 +35,19 @@ test('shooting stars start near an edge, fly down, and stay clear of Neptune', (
     for (let t = 0.05; t < s.life; t += 0.1) paintStar({ fillRect: (x, y) => dots.push([x, y]) }, w, h, s, t);
     assert.ok(dots.length > 20 && dots.every(([x, y]) => Math.hypot(x - (w / 2 - 133), y - (h - 76)) >= 48));
   }
+});
+
+test('on an iPad there is no field of light: only space beside and behind the body', () => {
+  for (const [width, height] of [[744, 1133], [820, 1180], [1180, 820], [1376, 1032]]) {
+    const table = height - 210, c = drawRoom({ width, height, table, sill: table - 78, feet: table - 10, stand: 120, pads: [[width / 2, height - 110]], head: 90, field: false, big: 1.5 });
+    const alpha = (x, y) => c.rgba[(Math.round(y / POINT) * c.w + Math.round(x / POINT)) * 4 + 3];
+    assert.equal(c.w, Math.ceil(width / POINT));
+    for (let x = 24; x < width - 24; x += 3) for (const y of [20, 70, 300, table - 110]) assert.equal(alpha(x, y), 0, `something hangs in front of space at ${x}, ${y}`);
+    assert.equal(alpha(width / 2, height - 20), 255, 'the table is solid');
+  }
+});
+test('the layout and the pictures switch to the iPad size at the same moment', () => {
+  const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8'), js = readFileSync(new URL('../js/stage.js', import.meta.url), 'utf8');
+  const [, w, h] = css.match(/@media \(min-width: (\d+)px\) and \(min-height: (\d+)px\)/); assert.ok(js.includes(`innerWidth >= ${w} && innerHeight >= ${h}`));
+  assert.ok(js.includes(`tablet() ? ${css.match(/:root \{ --column: (\d+)px; --edge/)[1]} : 560`));
 });

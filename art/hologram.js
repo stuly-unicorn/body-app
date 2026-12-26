@@ -10,9 +10,9 @@ const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], bayer = (x
 const pick = (colors, v, x, y) => colors[Math.max(0, Math.min(colors.length - 1, Math.floor(v * (colors.length - 1) + bayer(x, y))))];
 
 // All sizes in points. table: where the table starts. sill: the bottom of the window. feet: the middle of the ring.
-// pads: [x, y] of each pad. head: how far down the text beside the head reaches.
+// field: whether the field of light is there, only on phones. big: how much larger the pads are on an iPad. pads: [x, y] of each pad. head: how far down the text beside the head reaches.
 // Returns { w, h, rgba }, with alpha 0 to 255.
-export function drawRoom({ width, height, table, sill, feet, stand, pads, head }) {
+export function drawRoom({ width, height, table, sill, feet, stand, pads, head, field = true, big = 1 }) {
   const w = Math.ceil(width / POINT), h = Math.ceil(height / POINT), rgb = new Int32Array(w * h), alpha = new Float32Array(w * h), p = (v) => v / POINT, mid = (w - 1) / 2;
   const add = (x, y, color, a) => {
     x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= w || y >= h || a <= 0) return;
@@ -24,7 +24,7 @@ export function drawRoom({ width, height, table, sill, feet, stand, pads, head }
 
   // Darker behind the small text beside the head, so it stays easy to read.
   const from = p(head) - 48, to = p(head) + 2;
-  for (let y = Math.max(0, Math.floor(from)); y < to; y++) for (let x = 0; x < w; x++) add(x, y, NIGHT, 0.5 * Math.min(1, (y - from) / 7, (to - y) / 9) * Math.max(0, Math.min(1, (Math.abs(x - mid) - 38) / 14)));
+  if (field) for (let y = Math.max(0, Math.floor(from)); y < to; y++) for (let x = 0; x < w; x++) add(x, y, NIGHT, 0.5 * Math.min(1, (y - from) / 7, (to - y) / 9) * Math.max(0, Math.min(1, (Math.abs(x - mid) - 38) / 14)));
 
   // The window: a post on each side, clamps, and a sill with small lights. Below it lies the floor.
   const bar = (x0, y0, bw, bh, upright) => { for (let y = y0; y < y0 + bh; y++) for (let x = x0; x < x0 + bw; x++) add(x, y, pick(FRAME, 1 - Math.abs((upright ? (x - x0) / bw : (y - y0) / bh) - 0.28) * 1.25 + (noise(x >> 1, y >> 3, 3) - 0.5) * 0.12, x, y), 1); };
@@ -37,8 +37,8 @@ export function drawRoom({ width, height, table, sill, feet, stand, pads, head }
   for (let x = Math.round(mid) % 26; x < w; x += 26) { add(x, ledge - 1, LIGHT, 0.9); add(x + 1, ledge - 1, LIGHT, 0.5); }
 
   // The field of light, with fine lines like an old screen.
-  for (let y = 0; y < deck - 3; y++) for (let x = L; x <= R; x++) soft(x, y, (0.14 * Math.abs((x - mid) / half) ** 7 + 0.12 * (y / deck) ** 12) * (y % 3 === 2 ? 1.5 : 1));
-  for (const [x, s] of [[L, 1], [R, -1]]) {
+  if (field) for (let y = 0; y < deck - 3; y++) for (let x = L; x <= R; x++) soft(x, y, (0.14 * Math.abs((x - mid) / half) ** 7 + 0.12 * (y / deck) ** 12) * (y % 3 === 2 ? 1.5 : 1));
+  if (field) for (const [x, s] of [[L, 1], [R, -1]]) {
     for (let y = 0; y < deck - 4; y++) if (y % 12 < 10) { add(x, y, LIGHT, 0.85); add(x + s, y, LIGHT, 0.25); }
     const a = Math.round(p(head)) + 14, b = deck - 20;
     for (let k = 0; k < 11; k++) for (const [y, d] of [[a, 1], [b, -1]]) { add(x + s * (6 + k), y, BRIGHT, 0.8); if (k) add(x + s * 6, y + d * k, BRIGHT, 0.8); }
@@ -56,10 +56,10 @@ export function drawRoom({ width, height, table, sill, feet, stand, pads, head }
 
   // The pads, with light rising from them.
   for (const [px, py] of pads) {
-    const X = p(px), Y = p(py), tall = Math.min(40, Y - deck);
-    for (let y = -Math.floor(tall); y < 0; y++) { const r = 15 - y * 0.2; for (let x = -Math.floor(r); x <= r; x++) soft(X + x, Y + y, 0.05 + 0.28 * ((y + tall) / tall) ** 2); }
-    for (let y = -4; y <= 4; y++) for (let x = -19; x <= 19; x++) { const d = Math.hypot(x / 19, y / 4); if (d < 1) add(X + x, Y + y, d < 0.5 ? BRIGHT : PAD, 0.9); }
-    ring(X, Y, 19, 4, 1); ring(X, Y, 22, 5.4, 0.4);
+    const X = p(px), Y = p(py), tall = Math.min(40 * big, Y - deck);
+    for (let y = -Math.floor(tall); y < 0; y++) { const r = 15 * big - y * 0.2; for (let x = -Math.floor(r); x <= r; x++) soft(X + x, Y + y, 0.05 + 0.28 * ((y + tall) / tall) ** 2); }
+    const rx = 19 * big, ry = 4 * big; for (let y = -Math.floor(ry); y <= ry; y++) for (let x = -Math.floor(rx); x <= rx; x++) { const d = Math.hypot(x / rx, y / ry); if (d < 1) add(X + x, Y + y, d < 0.5 ? BRIGHT : PAD, 0.9); }
+    ring(X, Y, rx, ry, 1); ring(X, Y, 22 * big, 5.4 * big, 0.4);
   }
   const rgba = new Uint8ClampedArray(w * h * 4);
   for (let i = 0; i < rgb.length; i++) rgba.set([rgb[i] >> 16, (rgb[i] >> 8) & 255, rgb[i] & 255, Math.round(alpha[i] * 255)], i * 4);
