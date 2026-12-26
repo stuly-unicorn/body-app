@@ -63,6 +63,13 @@ test('miles and kilometers convert both ways without drifting', () => {
   assert.equal(S.toKm(1, 'mi'), 1.609);
 });
 
+test('a session that is opened and saved again keeps its exact distance', () => {
+  for (const unit of ['km', 'mi']) {
+    for (const km of [0.004, 1.5, 3.333, 5, 10, 42.195, 100]) assert.equal(S.typedKm(S.fromKm(km, unit), unit, km), km, `${km} in ${unit}`);
+    assert.equal(S.typedKm(7, unit, 5), S.toKm(7, unit)); assert.equal(S.typedKm(7, unit), S.toKm(7, unit));
+  }
+});
+
 test('belt and unit remember the latest choice', () => {
   assert.deepEqual(S.choices([], 'mi'), { belt: 'white', stripes: 0, unit: 'mi' });
   const e = S.setUnit(S.setBelt(S.setBelt([], 'white', 4, '2026-12-21', 0), 'blue', 0, '2027-02-15', 0), 'km', '2026-12-21', 0);

@@ -125,6 +125,12 @@ test('when the phone is full, a change is refused and the old progress stays', (
   assert.throws(() => s.save(everything())); assert.deepEqual([s.events, s.real, openStore().events], [before, before, before]); assert.equal(p.data.get(REAL), raw);
 });
 
+test('something the next start could not read is refused, and what was there stays', () => {
+  const before = everything(), raw = stored(Saved.VERSION, before), p = phone({ [REAL]: raw }), s = openStore();
+  for (const bad of [null, [{}], [...before, before.find((e) => e.id === 's1')], [...before, { type: 'level', part: 'arms.left', level: 'red', date: D, at: T }]]) assert.throws(() => s.save(bad));
+  assert.equal(p.data.get(REAL), raw); assert.deepEqual([s.events, s.real, openStore().events], [before, before, before]);
+});
+
 test('test mode never touches real progress, also when the phone is full or the test copy is damaged', () => {
   const real = everything(), raw = stored(Saved.VERSION, real), p = phone({ [REAL]: raw }), s = openStore();
   s.startTest(); s.setWeek(9); s.save([]); assert.equal(p.data.get(REAL), raw); assert.deepEqual([openStore().testing, openStore().week, openStore().events], [true, 9, []]);

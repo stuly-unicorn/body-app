@@ -540,7 +540,7 @@ const number = (id) => ($(id).value.trim() === '' ? null : Number($(id).value));
 function pickedCardio() {
   const sport = $('log-form').querySelector('input[name=sport]:checked')?.value;
   if (!sport) return null;
-  const minutes = number('log-minutes'), heartRate = number('log-heart'), typed = sport === 'jiujitsu' ? null : number('log-distance'), distance = typed === null ? undefined : Sports.toKm(typed, choices().unit);
+  const minutes = number('log-minutes'), heartRate = number('log-heart'), typed = sport === 'jiujitsu' ? null : number('log-distance'), distance = typed === null ? undefined : Sports.typedKm(typed, choices().unit, editing?.distance);
   return { sport, minutes, heartRate: heartRate ?? undefined, distance, kind: $('log-form').querySelector('input[name=kind]:checked')?.value, problem: minutes === null ? 'Enter the minutes' : !Log.goodMinutes(minutes) ? 'Check the minutes' : heartRate !== null && !Log.goodHeartRate(heartRate) ? 'Check the heart rate' : distance !== undefined && !Log.goodDistance(distance) ? 'Check the distance' : null };
 }
 function countPicked() {

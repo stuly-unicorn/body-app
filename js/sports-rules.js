@@ -62,3 +62,5 @@ export const jumpSport = (events, id, level, date, at = Date.now()) => [...event
 const MILE = 1.609344;
 export const toKm = (n, unit) => Math.round((unit === 'mi' ? n * MILE : n) * 1000) / 1000;
 export const fromKm = (km, unit) => Math.round((unit === 'mi' ? km / MILE : km) * 100) / 100;
+// What was typed, in kilometers. A distance that still reads as it was shown keeps its exact value, `was`, so editing something else never shifts it.
+export const typedKm = (typed, unit, was) => (was !== undefined && fromKm(was, unit) === typed ? was : toKm(typed, unit));

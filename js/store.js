@@ -38,8 +38,9 @@ export function openStore() {
     // Keeps the upgraded list, so the upgrade happens only once. The original stays under its own name.
     keepUpgrade() { localStorage.setItem(REAL, JSON.stringify({ version: VERSION, events: this.real })); this.split = false; },
 
-    // Throws if the phone refuses to save, so the caller can say so.
+    // Throws if the phone refuses to save, so the caller can say so. Also refuses what the next start could not read.
     save(events) {
+      if (!valid(events, PARTS)) throw new Error('This could not be opened again later');
       if (this.testing) localStorage.setItem(TEST, JSON.stringify({ version: VERSION, events, week: this.week }));
       else {
         if (only !== null) { if (!rescue(REAL, only)) throw new Error('There is no room to keep the damaged progress'); only = null; }
