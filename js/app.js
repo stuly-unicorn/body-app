@@ -738,7 +738,8 @@ function countPicked() {
   $('log-hint').textContent = date ? 'Both sides are picked together.' : `Pick a day from ${day(Log.WEEK_ONE)} until today.`;
   $('log-save').disabled = !date || Boolean(cardio?.problem) || (!n && !cardio);
   const what = [...(cardio ? [cardio.sport === 'other' ? 'cardio' : sportName(cardio.sport).toLowerCase()] : []), ...(n ? [count(n, 'section')] : [])];
-  $('log-save').textContent = !date ? 'Pick a day' : cardio?.problem ?? (!what.length ? 'Pick what you did' : editing ? 'Save changes' : `Log ${listed(what)}`);
+  const label = !date ? 'Pick a day' : cardio?.problem ?? (!what.length ? 'Pick what you did' : editing ? 'Save changes' : `Log ${listed(what)}`);
+  if ($('log-save').textContent !== label) $('log-save').textContent = label; // leaving a field also ends up here, in the middle of the tap on this button. A new text would swallow the tap
 }
 $('log-form').addEventListener('change', (e) => {
   if (e.target.name === 'sport') { // one sport at a time, and tapping it again takes it off
@@ -850,35 +851,37 @@ async function reveal(results, thisWeek = true, cardio = null, sport = null, mor
 // ---- settings ------------------------------------------------------------------------
 
 function openSettings() { renderSettings(); $('settings').showModal(); $('settings').querySelector('.scroll').scrollTop = 0; }
+// The lists are built once and then only marked. Rebuilding them when a number field is left would swallow the tap that left it.
 function renderSettings() {
   const now = progress();
   const row = (part, label) => el('div', { className: 'level-row' }, el('span', { className: label ? 'side-name' : '', textContent: label ?? '' }), ...Body.LEVELS.map((l) => {
-    const input = el('input', { type: 'radio', name: `level-${part}`, value: l.id, checked: Body.levelOf(now[part]) === l.id, ariaLabel: `${partName(part)}: ${l.name}` });
+    const input = el('input', { type: 'radio', name: `level-${part}`, value: l.id, ariaLabel: `${partName(part)}: ${l.name}` });
     input.style.setProperty('--c', css(stepColors(l.start)[3]));
     input.onchange = async () => {
-      if (Body.isReinjury(store.events, part, l.id) && !(await ask(injuryQuestion(part, now[part])))) return renderSettings();
+      if (Body.isReinjury(store.events, part, l.id) && !(await ask(injuryQuestion(part, progress()[part])))) return renderSettings();
       change(Body.setLevel(store.events, part, l.id, store.today()));
       $('levels').querySelector(`input[name="level-${part}"]:checked`)?.focus({ preventScroll: true });
     };
     return el('label', {}, input);
   }));
-  $('levels').replaceChildren(...SECTIONS.map((s) => {
+  if (!$('levels').children.length) $('levels').replaceChildren(...SECTIONS.map((s) => {
     if (s.paired) return el('fieldset', { className: 'level-group' }, el('legend', { textContent: s.name }), ...SIDES.map((side) => row(`${s.id}.${side}`, side === 'left' ? 'Left' : 'Right')));
     const only = row(s.id); only.firstChild.textContent = s.name;
     return el('div', { className: 'level-group', role: 'group', ariaLabel: s.name }, only);
   }));
+  for (const x of $('levels').querySelectorAll('input')) x.checked = Body.levelOf(now[x.name.slice('level-'.length)]) === x.value;
   const all = Log.sessions(store.events);
   $('last-session').textContent = all.length ? `${count(all.length, 'session')} logged. Latest: ${day(all[0].date)}, ${describe(all[0])}.` : 'Nothing logged yet.';
   const l = lungsNow();
   $('set-target').value = l.target; $('set-easy').value = l.zones.easy; $('set-hard').value = l.zones.hard;
   $('set-target-note').hidden = l.target === l.goal || week() < 1;
   $('set-target-note').textContent = `The higher target starts on Monday. This week it is still ${l.goal}.`;
-  const mine = choices(), pick = (box, name, list, now, save) => $(box).replaceChildren(...list.map(([value, label, color]) => {
-    const input = el('input', { type: 'radio', name, value, checked: String(value) === String(now), ariaLabel: label }); input.onchange = () => change(save(value));
+  const mine = choices(), pick = (box, name, list, now, save) => { if (!$(box).children.length) $(box).replaceChildren(...list.map(([value, label, color]) => {
+    const input = el('input', { type: 'radio', name, value, ariaLabel: label }); input.onchange = () => change(save(value));
     const chip = el('label', {}, input); if (color) { const s = el('i', { className: 'swatch' }); s.style.setProperty('--c', color); chip.append(s); } chip.append(el('span', { textContent: label })); return chip;
-  }));
-  pick('set-belt', 'belt', BELT_NAMES.map(([id, name]) => [id, name, css(BELTS[id][2])]), mine.belt, (v) => Sports.setBelt(store.events, v, v === mine.belt ? mine.stripes : 0, store.today()));
-  pick('set-stripes', 'stripes', [0, 1, 2, 3, 4].map((n) => [n, String(n)]), mine.stripes, (v) => Sports.setBelt(store.events, mine.belt, v, store.today()));
+  })); for (const x of $(box).querySelectorAll('input')) x.checked = x.value === String(now); };
+  pick('set-belt', 'belt', BELT_NAMES.map(([id, name]) => [id, name, css(BELTS[id][2])]), mine.belt, (v) => Sports.setBelt(store.events, v, v === choices().belt ? choices().stripes : 0, store.today()));
+  pick('set-stripes', 'stripes', [0, 1, 2, 3, 4].map((n) => [n, String(n)]), mine.stripes, (v) => Sports.setBelt(store.events, choices().belt, v, store.today()));
   pick('set-unit', 'unit', [['km', 'Kilometers'], ['mi', 'Miles']], mine.unit, (v) => Sports.setUnit(store.events, v, store.today()));
   pick('set-pictures', 'pictures', [['detailed', 'Detailed'], ['original', 'Original']], detailed() ? 'detailed' : 'original', () => null);
   for (const input of $('set-pictures').querySelectorAll('input')) input.onchange = () => { chooseDetailed(input.value === 'detailed'); loadArt(); render(); };
