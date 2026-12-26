@@ -71,8 +71,9 @@ function stepText(section, step) {
 
 const progress = () => Body.replay(store.events);
 const week = () => Log.weekOf(store.today());
+const noRoom = () => { ask({ title: 'Not saved', text: 'This device would not store the change. Free up some space, then try again.', yes: 'OK' }); return false; };
 function change(events) {
-  try { store.save(events); } catch { ask({ title: 'Not saved', text: 'This device would not store the change. Free up some space, then try again.', yes: 'OK' }); return false; }
+  try { store.save(events); } catch { return noRoom(); }
   render();
   return true;
 }
@@ -920,7 +921,7 @@ $('backup-file').onchange = async (e) => {
 // Five taps on the version number bring up test mode.
 let taps = 0;
 $('version').onclick = () => { taps += 1; if (taps >= 5) { $('test-section').hidden = false; $('test-section').scrollIntoView({ block: 'center' }); } };
-$('test-start').onclick = () => { store.startTest(); $('settings').close(); render(); };
+$('test-start').onclick = () => { try { store.startTest(); } catch { return noRoom(); } $('settings').close(); render(); };
 $('test-stop').onclick = () => { store.stopTest(); render(); };
 $('week-back').onclick = () => { store.setWeek(store.week - 1); render(); };
 $('week-on').onclick = () => { store.setWeek(store.week + 1); render(); };

@@ -79,7 +79,8 @@ export function readBackup(text, knownParts) {
   try { data = JSON.parse(text); } catch { throw new Error('That file is not a backup from this app.'); }
   if (data?.format !== FORMAT || !Array.isArray(data.events)) throw new Error('That file is not a backup from this app.');
   if (!Number.isInteger(data.version) || data.version < 1 || data.version > VERSION) throw new Error('That backup was made by a newer version of the app.');
-  const events = upgrade(data.events, data.version);
+  let events = null;
+  try { events = upgrade(data.events, data.version); } catch { /* handled below */ }
   if (!valid(events, knownParts)) throw new Error('That backup is damaged, so nothing was changed.');
-  return { savedAt: data.savedAt, events };
+  return { savedAt: typeof data.savedAt === 'string' && Number.isFinite(Date.parse(data.savedAt)) ? data.savedAt : undefined, events };
 }
