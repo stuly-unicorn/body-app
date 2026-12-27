@@ -3,7 +3,7 @@ import { W, H, TAU, clamp, glow } from './gut-kit.js';
 import { mix } from './pixel.js';
 import { lerp } from './tissue.js';
 import { N } from './gut-towers.js';
-import { citizen } from './gut-street.js';
+import { citizen } from './gut-microbe.js';
 
 // Which microbe belongs to which food. A point without a tag brings a rod.
 export const kindOf = (tag) => ({ fermented: 1, fiber: 4, new: 2 })[tag] ?? 0;

@@ -201,6 +201,12 @@ textarea::placeholder { color: var(--dim); opacity: 1; }
 #gut .wide-art, #lungs .wide-art { margin-bottom: 12px; }
 .wide-art #gut-art, .wide-art #lungs-art { margin-top: 0; margin-bottom: 0; }
 .lens { position: absolute; top: 4px; left: var(--edge); min-height: 44px; padding: 4px 12px; background: rgb(17 36 51 / 0.88); }
+.ring { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border: 3px solid #ffffff; border-radius: 50%; box-shadow: 0 0 0 2px #0a1420, inset 0 0 0 2px #0a1420; pointer-events: none; }
+.parts { display: flex; gap: 8px; margin: 0 calc(0px - var(--edge)) 10px; padding: 3px var(--edge); overflow-x: auto; scrollbar-width: none; }
+.parts[hidden] { display: none; }
+.parts button { flex: none; min-height: 44px; padding: 0 12px; font-size: 14px; }
+#gut-part { margin-bottom: 14px; scroll-margin-bottom: 8px; }
+.parts [aria-pressed=true] { background: var(--bone); color: var(--ink-on-bone); }
 .wide { width: 100%; margin-top: 10px; }
 .points { display: flex; align-items: center; gap: 12px; min-height: 44px; }
 .points p { flex: 1; font: 15px/1.2 var(--pixel); }

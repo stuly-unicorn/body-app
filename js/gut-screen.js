@@ -1,21 +1,22 @@
 // The screens of the gut: the gut itself, the microscope, the points of every week, and what happens when a step is earned.
 import * as Log from './log.js';
 import * as Gut from './gut-rules.js';
-import { STEP_TEXT, TAG_NAMES, gutColor } from '../data/gut.js';
+import { STEP_TEXT, TAG_NAMES, MICRO, PARTS, gutColor } from '../data/gut.js';
 import { changes } from '../art/titanium.js';
 import { drawTableGut } from '../art/table.js';
 import { glowing } from '../art/scan.js';
 import { blit, show, fitWide, fitPart, loop, cycle, playUpgrade, calm } from './stage.js';
 
 const GUT_PART = [10, 0, 320, 360], GLOW = 30; // GUT_PART: from one side of the large intestine to the other
-let gutArt = null; // the large pictures, loaded once the app is running
-export const loadGut = () => (gutArt ??= Promise.all([import('../art/gut.js'), import('../art/gut-street.js'), import('../art/gut-guests.js')]).then(([whole, street, guests]) => ({ whole, street, ...guests })).catch((e) => { gutArt = null; throw e; }));
+let pictures = null, gutArt = null; // the large pictures, loaded once the app is running
+export const loadGut = () => (gutArt ??= Promise.all([import('../art/gut.js'), import('../art/gut-villi.js'), import('../art/gut-brush.js'), import('../art/gut-guests.js')]).then(([whole, lining, cell, guests]) => (pictures = { whole, lining, cell, ...guests })).catch((e) => { gutArt = null; throw e; }));
+const VIEWS = [null, 'lining', 'cell'], LENS = ['Microscope', 'One cell', 'Zoom out'], SPOT = [[158, 252], [212, 200]]; // the views from far to near, the button in each of them, and where the next one opens
 const visitors = (art, points) => points.map((p) => art.kindOf(p.tag));
 export const gutName = (step) => (!step ? 'Sick and inflamed' : step <= Gut.HEAL ? `Healing ${step} of ${Gut.HEAL}` : `City ${step - Gut.HEAL} of ${Gut.TOP - Gut.HEAL}`);
 
 // app: the tools of js/app.js that the screens need.
 export function gutScreen({ $, el, store, change, ask, whenClosed, count, day, range, longDay }) {
-  let stopGut = () => {}, stopReveal = () => {}, close = false, falling = false, gutDay = null; // close: looking through the microscope. gutDay: a day picked by hand, otherwise today
+  let stopGut = () => {}, stopReveal = () => {}, near = 0, part = null, zooming = false, falling = false, gutDay = null; // near: 0 the whole gut, 1 its lining, 2 one cell. part: what was tapped in the list. gutDay: a day picked by hand, otherwise today
   const week = () => Log.weekOf(store.today()), gutNow = () => Gut.gut(store.events, store.today());
   blit($('gut-logo'), drawTableGut());
   function renderGutButton() {
@@ -30,27 +31,43 @@ export function gutScreen({ $, el, store, change, ask, whenClosed, count, day, r
       return cell;
     }))));
   }
-  $('open-gut').onclick = () => { close = false; gutDay = null; $('gut').showModal(); $('gut').querySelector('.scroll').scrollTop = 0; renderGut(); };
-  whenClosed('gut', () => { stopGut(); stopGut = () => {}; });
+  $('open-gut').onclick = () => { near = 0; part = null; gutDay = null; $('gut').showModal(); $('gut').querySelector('.scroll').scrollTop = 0; renderGut(); };
+  whenClosed('gut', () => { stopGut(); stopGut = () => {}; zooming = false; });
   const gutDate = () => (gutDay && gutDay <= store.today() ? gutDay : store.today());
   // The last point can be tagged or taken back on the day it was entered.
   const freshPoint = () => { const p = Gut.lastPoint(store.events); return p && (p.date === store.today() || Log.localDate(new Date(p.at)) === Log.localDate()) ? p : null; };
 
   async function gutPicture() {
     const canvas = $('gut-art'), art = await loadGut();
-    if (!$('gut').open || falling) return;
+    if (!$('gut').open || falling || zooming) return;
     const g = gutNow(), kinds = visitors(art, g.points);
     stopGut(); fitPart(canvas, art.whole, GUT_PART);
-    canvas.setAttribute('aria-label', close ? `The gut through a microscope at step ${g.step}` : `The gut at step ${g.step}: ${g.step ? STEP_TEXT[g.step - 1] : gutName(0)}`);
-    stopGut = cycle(canvas, 24, (t) => (close ? art.street.draw(g.step, { t, guests: kinds }) : art.drawGuests(art.whole.draw(g.step, { t }), kinds, t)), 9, GLOW);
+    canvas.setAttribute('aria-label', near ? `${near === 1 ? 'The lining of the small intestine' : 'One cell of the lining'} at step ${g.step}. ${microText(g.step)}` : `The gut at step ${g.step}: ${g.step ? STEP_TEXT[g.step - 1] : gutName(0)}`);
+    stopGut = cycle(canvas, near ? 72 : 24, (t) => view(art, near, g.step, kinds, t), near ? 12 : 9, near ? 0 : GLOW); parts(art, g.step);
+  }
+  const view = (art, n, step, kinds, t) => (n ? art[VIEWS[n]].draw(step, { t, guests: kinds }) : art.drawGuests(art.whole.draw(step, { t }), kinds, t));
+  const microText = (step) => MICRO[VIEWS[near]].findLast(([from]) => step >= from)[1];
+  function works(step) { // how well the lining does its job, counted in the picture
+    if (!pictures) return '';
+    return near === 1 ? `Here the lining catches ${pictures.lining.caught(step)} of ${pictures.lining.MEAL} pieces of food.` : `${count(pictures.cell.DOORS(step), 'door')} and ${count(pictures.cell.PUMPS(step), 'sodium pump')} at work.`;
+  }
+  // The names under the microscope. Tapping one puts a ring around it and says what it does.
+  function parts(art, step) {
+    const box = $('gut-parts'), list = near ? PARTS[VIEWS[near]] : [], mine = list.find(([id]) => id === part), ring = $('gut-ring');
+    if (box.dataset.view !== String(near)) { box.dataset.view = near; box.scrollLeft = 0; box.replaceChildren(...list.map(([id, name]) => { const b = el('button', { type: 'button', className: 'mid', textContent: name }); b.dataset.part = id; b.onclick = () => { part = part === id ? null : id; loadGut().then((a) => { parts(a, gutNow().step); $('gut-part').scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }); }); }; return b; })); }
+    for (const b of box.children) b.setAttribute('aria-pressed', b.dataset.part === part);
+    box.hidden = !near; $('gut-part').hidden = !near; $('gut-part').textContent = mine ? mine[2] : near ? microText(step) : '';
+    ring.hidden = !mine; if (!mine) return;
+    const [x, y] = art[VIEWS[near]].parts(step)[part], a = $('gut-art').getBoundingClientRect(), b = $('gut-art').parentNode.getBoundingClientRect();
+    ring.style.left = `${a.left - b.left + (x / art.whole.W) * a.width}px`; ring.style.top = `${a.top - b.top + (y / art.whole.H) * a.height}px`;
   }
   function renderGut() {
     const g = gutNow(), w = week(), date = gutDate(), its = Log.weekOf(date), mine = Gut.pointsIn(store.events, its).length, left = Gut.GOAL - mine, now = its === w, last = freshPoint();
     gutPicture();
-    $('gut-lens').textContent = close ? 'Zoom out' : 'Microscope';
+    $('gut-lens').textContent = LENS[near];
     $('gut-step').textContent = gutName(g.step);
     gutBar($('gut-bar'), g.step);
-    $('gut-text').textContent = g.step ? STEP_TEXT[g.step - 1] : 'Three points in a week start the healing.';
+    $('gut-text').textContent = near ? works(g.step) : g.step ? STEP_TEXT[g.step - 1] : 'Three points in a week start the healing.';
     $('gut-note').textContent = w < 1 ? `Week 1 starts ${day(Log.WEEK_ONE)}.`
       : g.step >= Gut.TOP ? 'The city is finished. New points still bring in new microbes.'
       : g.reached ? 'This week\'s step is done. More points bring more microbes, and the next step opens on Monday.'
@@ -88,7 +105,7 @@ export function gutScreen({ $, el, store, change, ask, whenClosed, count, day, r
   };
   // The new microbe comes down the throat and lands in the stomach.
   function arrive(art, step, visible) {
-    if (!visible || close || calm() || !$('gut').open) return Promise.resolve();
+    if (!visible || near || calm() || !$('gut').open) return Promise.resolve();
     $('gut').querySelector('.scroll').scrollTo({ top: 0, behavior: 'smooth' });
     const kinds = visitors(art, gutNow().points); stopGut();
     return new Promise((done) => {
@@ -109,13 +126,13 @@ export function gutScreen({ $, el, store, change, ask, whenClosed, count, day, r
     await new Promise((resolve) => { next.onclick = resolve; box.oncancel = resolve; });
     stopReveal(); if (box.open) box.close();
   }
-  // The microscope: the lens opens over the gut, and closes the same way.
+  // The microscope: from the whole gut to its lining, then to one cell, and from there back out.
   $('gut-lens').onclick = async () => {
-    land();
-    const art = await loadGut(), g = gutNow(), kinds = visitors(art, g.points), whole = glowing(art.drawGuests(art.whole.draw(g.step, { t: 0 }), kinds, 0), GLOW), street = glowing(art.street.draw(g.step, { t: 0, guests: kinds }), GLOW), into = !close;
-    close = into; stopGut(); $('gut-lens').textContent = into ? 'Zoom out' : 'Microscope';
-    if (calm()) return renderGut();
-    stopGut = loop((_, sec) => { const p = Math.min(1, sec / 1.1); blit($('gut-art'), art.street.zoom(whole, street, into ? p : 1 - p)); if (p < 1) return true; renderGut(); return false; }, 24);
+    if (zooming) return; land(); zooming = true;
+    const art = await loadGut(), g = gutNow(), kinds = visitors(art, g.points), from = near, to = (near + 1) % 3, out = to === 0, shown = (n) => glowing(view(art, n, g.step, kinds, 0), n ? 0 : GLOW), a = shown(from), b = shown(to);
+    near = to; part = null; stopGut(); renderGut(); parts(art, g.step);
+    const end = () => { zooming = false; gutPicture(); }; if (calm()) return end();
+    stopGut = loop((_, sec) => { if (!$('gut').open) { zooming = false; return false; } const p = Math.min(1, sec / 1.1); blit($('gut-art'), out ? art.lining.zoom(b, a, 1 - p, SPOT[0]) : art.lining.zoom(a, b, p, SPOT[from])); if (p < 1) return true; end(); return false; }, 24);
   };
 
   $('open-points').onclick = () => { renderPoints(); $('points').showModal(); $('point-weeks').scrollTop = 0; };

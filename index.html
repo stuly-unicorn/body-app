@@ -172,7 +172,9 @@
 <dialog id="gut" class="sheet" aria-labelledby="gut-title">
   <header class="sheet-top"><h2 tabindex="-1" autofocus id="gut-title">Gut</h2><button type="button" class="plain" data-close>Close</button></header>
   <div class="scroll">
-    <div class="wide-art"><canvas id="gut-art" class="closeup" role="img"></canvas><button type="button" id="gut-lens" class="mid lens">Microscope</button></div>
+    <div class="wide-art"><canvas id="gut-art" class="closeup" role="img"></canvas><i id="gut-ring" class="ring" aria-hidden="true" hidden></i><button type="button" id="gut-lens" class="mid lens">Microscope</button></div>
+    <div id="gut-parts" class="parts" role="group" aria-label="What you can see" hidden></div>
+    <p id="gut-part" class="dim" aria-live="polite" hidden></p>
     <p id="gut-step" class="step"></p>
     <div id="gut-bar" class="bars" aria-hidden="true"></div>
     <p id="gut-text"></p>
