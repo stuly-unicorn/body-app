@@ -1,0 +1,85 @@
+// 16 more ankle moves for the close-up page. t goes from 0 (start) to 1 (end). arms and feet: [their left, their right]. Heat is an estimate from anatomy.
+import { V } from './geometry.js';
+import { MOVING, DOWN, mid, lie, chair, floor, REST, both, easy } from './poses.js';
+const D_SIT = { pelvis: [0, 51, 0], hips: [2, 0, 0], chest: [4, 0, 0], head: [10, 0, 0] }, D_deg = Math.PI / 180, D_wave = (t, k = 1) => Math.sin(t * k * 2 * Math.PI);
+// a foot at the end of a shin: sh = where the shin points, fw = where the toes point at a right angle. point: toes away from the knee. roll: + sole turns out, - sole turns in. out: toes turn out
+const D_foot = (sh, fw, side, point, roll = 0, out = 0) => {
+  const cs = (a) => [Math.cos(a * D_deg), Math.sin(a * D_deg)], mix = (a, b, [c, s]) => V.unit(V.add(a.map((v) => v * c), b, s)), s = V.unit(sh), f = V.unit(V.add(fw, s, -V.dot(fw, s)));
+  let dir = mix(f, s, cs(point)), up = mix(s.map((v) => -v), f, cs(point)); const x = V.unit(V.cross(up, dir)).map((v) => v * side); dir = mix(dir, x, cs(out)); const x2 = V.unit(V.cross(up, dir)).map((v) => v * side); up = mix(up, x2, cs(-roll)); return { dir, up };
+};
+// sitting with the right foot in the air
+const D_air = (point, roll, out) => ({ ...D_SIT, arms: REST(), feet: [{ at: [10, 8, 40] }, { th: [-0.06, 0.12, 1], sh: [-0.02, -0.42, 1], front: [0, 1, 0.4], ...D_foot([-0.02, -0.42, 1], [0, 1, 0.42], -1, point, roll, out) }] });
+// a foot on the floor (y: height of what it stands on) whose heel lifts by a degrees; the ball of the foot stays where it is
+const D_ball = (x, z, a, out = 0, y = 0) => { const d = [Math.sin(out * D_deg), 0, Math.cos(out * D_deg)], c = Math.cos(a * D_deg), s = Math.sin(a * D_deg), dir = [d[0] * c, -s, d[2] * c], up = [d[0] * s, c, d[2] * s]; return { at: V.add(V.add([x + 12 * d[0], y + 1, z + 12 * d[2]], dir, -12), up, 7), dir, up }; };
+// the foot is one stiff bone, so while a heel is up this bends the toes back until they lie flat
+const D_toes = (B, sides = 'LR') => { const go = B.go; B.go = (bone, q) => { const k = q[0] < 0 ? 'R' : 'L'; if (bone !== 'foot' || q[2] <= 11 || !sides.includes(k)) return go(bone, q); const a = Math.asin(Math.max(0, Math.min(1, -B['foot' + k].R[2][1]))), y = q[1] - 1, z = q[2] - 11; return go(bone, [q[0], 1 + y * Math.cos(a) + z * Math.sin(a), 11 + z * Math.cos(a) - y * Math.sin(a)]); }; return []; };
+// smooth way through moments [time, value]; it rests at every top and bottom
+const D_keys = (u, K) => { let i = 0; while (i < K.length - 2 && u > K[i + 1][0]) i++; const sl = (j) => (K[j + 1][1] - K[j][1]) / (K[j + 1][0] - K[j][0]), tan = (j) => j === 0 || j === K.length - 1 || sl(j - 1) * sl(j) <= 0 ? 0 : 2 * sl(j - 1) * sl(j) / (sl(j - 1) + sl(j)), [a, b] = [K[i], K[i + 1]], d = b[0] - a[0], x = Math.max(0, Math.min(1, (u - a[0]) / d)), x2 = x * x, x3 = x2 * x; return (2 * x3 - 3 * x2 + 1) * a[1] + (x3 - 2 * x2 + x) * d * tan(i) + (3 * x2 - 2 * x3) * b[1] + (x3 - x2) * d * tan(i + 1); };
+const D_onRail = (s, y = 0) => ({ hand: [15 * s, 97 + y, 35], pole: [s, -0.6, -0.5], curl: 0.6, wrist: [0, -0.15, 1], thumb: [-s, 0, 0] }), D_rail = { box: [[-34, 0, 37], [34, 92, 45]] };
+const D_hold = (x, z) => ({ hand: [x, 104, z], pole: [0.5, -1, -0.4], curl: 0.7, thumb: [0, 1, 0] });
+// a foot standing on its heel, with the front lifted by a degrees
+const D_heel = (x, z, a, y = 0) => { const c = Math.cos(a * D_deg), s = Math.sin(a * D_deg), dir = [0, s, c], up = [0, c, -s]; return { at: V.add(V.add([x, y + 1, z - 5.4], dir, 5.4), up, 7), dir, up }; };
+// one leg of a walk on the spot: [height, z]
+const D_step = (t, s, len, lift) => { const p = (t + (s < 0 ? 0.5 : 0)) % 1; if (p < 0.6) return [0, len * (1 - 2 * p / 0.6)]; const k = (p - 0.6) / 0.4; return [lift * Math.sin(Math.PI * k), len * (2 * easy(k) - 1)]; };
+const D_swing = (t, s, a) => ({ u: [0.22 * s, -1, -a * s * Math.cos(t * 2 * Math.PI)], f: [0.02 * s, -0.8, 0.5 - a * s * Math.cos(t * 2 * Math.PI)] });
+// the foot is one stiff bone: this lifts its arch and curls its toes
+const D_arch = (B, side, arch, curl) => { const go = B.go; B.go = (bone, q) => { if (bone !== 'foot' || (q[0] < 0 ? 'R' : 'L') !== side) return go(bone, q); let [x, y, z] = q; const h = z > -5 && z < 19 ? arch * Math.sin(Math.PI * Math.min(1, (z + 5) / 21)) : 0; if (z > 11) { const a = -curl * D_deg, u = y - 1, v = z - 11; y = 1 + u * Math.cos(a) + v * Math.sin(a); z = 11 + v * Math.cos(a) - u * Math.sin(a); } return go(bone, [x, y + h, z - (z > 0 ? arch * 0.5 * Math.min(1, z / 11) : 0)]); }; return []; };
+const D_bell = (B, s) => { const a = lie(B, s, [0, 0, -9]), b = lie(B, s, [0, 0, 9]); return [{ rope: [a, V.mix(a, b, 0.5), b], r: 1.2 }, { rope: [a, V.mix(a, b, 0.14), V.mix(a, b, 0.28)], r: 4.4 }, { rope: [V.mix(a, b, 0.72), V.mix(a, b, 0.86), b], r: 4.4 }]; };
+const D_slow = (t) => t < 0.24 ? easy(t / 0.24) : t < 0.34 ? 1 : t < 0.88 ? 1 - easy((t - 0.34) / 0.54) : 0;
+// props() gets no time, so pose() leaves it here
+const D_time = { v: 0 };
+// the skipping rope: a loop from hand to hand that goes round once per jump and is under the feet at the highest point (time 0.5)
+const D_skip = ([l, r]) => { const a = (D_time.v - 0.5) * 2 * Math.PI, at = (u) => { const k = Math.sin(Math.PI * u) ** 0.6, m = V.mix(l, r, u), w = 1 + 0.25 * Math.sin(Math.PI * u); return [m[0] * w, m[1] - 93 * k * Math.cos(a), m[2] - 93 * k * Math.sin(a)]; }; return [0, 1, 2, 3, 4, 5].map((i) => ({ rope: [-0.12, 0.25, 0.5, 0.75, 1.12].map((j) => at(Math.max(0, Math.min(1, (i + j) / 6)))), r: 0.6 })); };
+Object.assign(MOVING, {
+  // front
+  'Toe raises': { kind: 'T', go: 1.3, hold: 0.7, yaw: -66, pitch: 8, mid: [0, 86, 6], half: 96,
+    pose: (t) => ({ pelvis: [0, 86, -1], hips: [-4, 0, 0], chest: [-4, 0, 0], head: [2, 0, 0], arms: [DOWN.L, DOWN.R], feet: both((s) => ({ ...D_heel(9 * s, 24, 30 * t), pole: [0.05 * s, 0, 1] })) }),
+    props: () => [{ box: [[-40, 0, -23], [40, 176, -16]] }, floor(-44, -23, 44, 70)], heat: { shin: 1, foot: 0.5, outer: 0.35 }, labels: [['Shin', 'lifts the toes', 'shinR', 0], ['Foot', 'helps to lift', 'footR', 0]] },
+  'Banded toe pulls': { kind: 'T', near: true, go: 1.4, hold: 0.7, yaw: -58, pitch: 18, mid: [0, 26, 74], half: 56,
+    pose: (t) => { const sh = [-0.02, -0.04, 1]; return { pelvis: [0, 12, 0], hips: [-12, 0, 0], chest: [-14, 0, 0], head: [6, 0, 0], arms: both((s) => ({ hand: [24 * s, 8, -32], pole: [0.4 * s, 0.2, -1], wrist: [0.4 * s, -0.15, -1], thumb: [-s, 0, 0], curl: 0.05 })), feet: [{ at: [11, 8, 44], pole: [0.1, 1, 0] }, { th: sh, front: [0, 1, 0], ...D_foot(sh, [0, 1, 0], -1, 34 - 44 * t, 0, 0) }] }; },
+    props: (B) => { const f = (x) => B.go('foot', [x, 6.4, 8]), p = [-10, 16, 128]; return [{ rope: [f(-5.4), f(-9), f(-13)], r: 1.4 }, { rope: [f(-5.4), V.mix(f(-5.4), p, 0.5), p], r: 0.9 }, { rope: [f(-13), V.mix(f(-13), p, 0.5), p], r: 0.9 }, { box: [[-13, 0, 128], [-7, 60, 134]] }, floor(-44, -44, 44, 138)]; }, heat: { shinR: 1, footR: 0.55, outerR: 0.3 }, labels: [['Shin', 'pulls the toes up', 'shinR', 0], ['Foot', 'helps to lift', 'footR', 0]] },
+  'Heel walks': { kind: 'T', loop: 1.9, yaw: -62, pitch: 8, mid: [0, 88, 2], half: 98,
+    pose: (t) => ({ pelvis: [0, 88 + 0.6 * Math.cos(t * 4 * Math.PI), 0], hips: [4, 0, 0], chest: [2, 0, 0], head: [2, 0, 0], arms: both((s) => D_swing(t, s, 0.25)), feet: both((s) => { const [y, z] = D_step(t, s, 11, 5); return { ...D_heel(8 * s, z, 28, y), pole: [0.05 * s, 0, 1] }; }) }),
+    props: () => [floor(-40, -50, 40, 60)], heat: { shin: 1, foot: 0.55, outer: 0.4 }, labels: [['Shin', 'keeps the toes up', 'shinR', 0], ['Foot', 'helps to lift', 'footR', 0]] },
+  // back
+  'Bent-knee calf stretch': { kind: 'S', hold: 2.6, yaw: -72, pitch: 6, mid: [0, 84, 0], half: 92,
+    pose: (t) => ({ pelvis: [0, 87 - 15 * t, -20 + 11 * t], hips: [5 + 3 * t, 0, 0], chest: [5 + 3 * t, 0, 0], head: [2, 0, 0], arms: both((s) => ({ hand: [17 * s, 122 - 10 * t, 38], pole: [s, -0.8, -0.2], wrist: [0, 1, 0.1], thumb: [-s, 0, 0], curl: 0.05 })), feet: [{ at: [9, 8, 9], pole: [0, 0, 1], dir: [0, 0, 1] }, { at: [-9, 8, -24], pole: [0, 0, 1], dir: [0, 0, 1] }] }),
+    props: () => [{ box: [[-24, 0, 41], [44, 166, 47]] }, floor(-44, -54, 44, 47)], heat: { calvesR: 1, outerR: 0.45, soleR: 0.35 }, labels: [['Calf', 'deep part stretches', 'calvesR', 2], ['Outer shin', 'stretches a little', 'outerR', 0]] },
+  'Isometric heel press': { kind: 'T', near: true, go: 1.2, hold: 3, rest: 1, yaw: -66, pitch: 10, mid: [0, 36, 32], half: 50,
+    pose: () => ({ ...D_SIT, arms: REST(), feet: [{ at: [10, 8, 38], pole: [0, 0.2, 1] }, { ...D_ball(-10, 36, 9), pole: [0, 0.2, 1] }] }),
+    props: (B) => [...D_toes(B, 'R'), chair, floor(-44, -34, 44, 78)], heat: { calvesR: 0.75, footR: 0.4, soleR: 0.4 }, labels: [['Calf', 'presses down', 'calvesR', 2], ['Foot', 'pushes down', 'footR', 0]] },
+  'Bent-knee calf raises': { kind: 'T', near: true, go: 1.6, hold: 0.7, yaw: -66, pitch: 8, mid: [0, 54, 8], half: 66,
+    pose: (t) => { const f = both((s) => ({ ...D_ball(9 * s, 0, 34 * t), pole: [0.05 * s, 0, 1] })), d = f[0].at; return { pelvis: [0, 69 + d[1], d[2] - 8], hips: [14, 0, 0], chest: [10, 0, 0], head: [4, 0, 0], arms: both((s) => D_onRail(s)), feet: f }; },
+    props: (B) => [...D_toes(B), D_rail, floor(-44, -44, 44, 62)], heat: { calves: 1, outer: 0.5, quads: 0.45 }, labels: [['Calf', 'deep part lifts you', 'calvesR', 2], ['Outer shin', 'steadies the ankle', 'outerR', 0], ['Front thigh', 'keeps the knees bent', 'quadsR', 1]] },
+  'Heel-toe rocks': { kind: 'M', near: true, loop: 3.6, yaw: -66, pitch: 8, mid: [0, 56, 8], half: 66,
+    pose: (t) => { const w = Math.sin(t * 2 * Math.PI), f = both((s) => ({ ...(w > 0 ? D_ball(9 * s, 0, 32 * w) : D_heel(9 * s, 0, -24 * w)), pole: [0.05 * s, 0, 1] })); return { pelvis: [0, w > 0 ? 81 + f[0].at[1] : 89 + w, w > 0 ? f[0].at[2] : 7 * w], hips: [w > 0 ? 2 : 2 - 14 * w, 0, 0], chest: [w > 0 ? 2 : 2 - 14 * w, 0, 0], head: [2, 0, 0], arms: both((s) => D_onRail(s)), feet: f }; },
+    props: (B) => [...D_toes(B), D_rail, floor(-44, -44, 44, 62)], heat: { calves: 0.75, shin: 0.7, foot: 0.45 }, labels: [['Calf', 'lifts the heels', 'calvesR', 2], ['Shin', 'lifts the toes', 'shinR', 0]] },
+  'Slow heel drops': { kind: 'T', near: true, loop: 5.6, yaw: -68, pitch: 8, mid: [0, 62, 10], half: 72,
+    pose: (t) => { const f = both((s) => ({ ...D_ball(9 * s, 0, 34 * D_slow(t), 0, 15), pole: [0.05 * s, 0, 1] })), d = f[0].at; return { pelvis: [0, 81.6 + d[1], d[2]], hips: [2, 0, 0], chest: [2, 0, 0], head: [2, 0, 0], arms: both((s) => D_onRail(s, 15)), feet: f }; },
+    props: (B) => [...D_toes(B), { box: [[-28, 0, 7], [28, 15, 36]] }, { box: [[-34, 0, 37], [34, 107, 45]] }, floor(-44, -40, 44, 62)], heat: { calves: 1, outer: 0.5, foot: 0.45 }, labels: [['Calf', 'lowers you slowly', 'calvesR', 2], ['Outer shin', 'steadies the ankle', 'outerR', 0]] },
+  'Weighted calf raises': { kind: 'T', loop: 5.2, yaw: -64, pitch: 8, mid: [0, 88, 6], half: 98,
+    pose: (t) => { const f = both((s) => ({ ...D_ball(9 * s, 0, 36 * D_slow(t)), pole: [0.05 * s, 0, 1] })), d = f[0].at; return { pelvis: [0, 82 + d[1], d[2]], hips: [2, 0, 0], chest: [2, 0, 0], head: [2, 0, 0], arms: both((s) => ({ u: [0.24 * s, -1, 0], f: [0.12 * s, -1, 0.05], front: [0, 0, 1], curl: 0.95 })), feet: f }; },
+    props: (B) => [...D_toes(B), ...D_bell(B, 1), ...D_bell(B, -1), floor(-44, -40, 44, 62)], heat: { calves: 1, foot: 0.5, outer: 0.55 }, labels: [['Calf', 'lifts the weight', 'calvesR', 2], ['Outer shin', 'steadies the ankle', 'outerR', 0]] },
+  'Easy rope skips': { kind: 'T', loop: 0.95, yaw: -44, pitch: 6, mid: [0, 92, 4], half: 104,
+    pose: (t) => { D_time.v = t; const j = Math.max(0, Math.sin((t - 0.25) * 2 * Math.PI)), f = both((s) => { const q = D_ball(7 * s, 0, 16 + 16 * j); return { ...q, at: V.add(q.at, [0, 8 * j, 0]), pole: [0.05 * s, 0, 1] }; }), d = f[0].at; return { pelvis: [0, 78.5 + d[1] + 1.5 * j, d[2] - 2], hips: [6, 0, 0], chest: [5, 0, 0], head: [2, 0, 0], arms: both((s) => ({ hand: [38 * s, 96, 14], pole: [0.5 * s, -0.4, -1], wrist: [0.8 * s, 0, 0.6], thumb: [0, 0, 1], curl: 0.95 })), feet: f }; },
+    props: (B) => { const h = both((s) => lie(B, s)); return [...D_toes(B), ...D_skip(h), floor(-52, -44, 52, 56)]; }, heat: { calves: 0.95, foot: 0.6, outer: 0.5, shin: 0.4 }, labels: [['Calf', 'springs you up', 'calvesR', 2], ['Foot', 'lands softly', 'footR', 0]] },
+  // inner side
+  'Sole-to-sole press': { kind: 'T', near: true, go: 1.2, hold: 2.4, rest: 0.9, yaw: -24, pitch: 30, mid: [0, 24, 26], half: 50,
+    pose: (t) => ({ pelvis: [0, 12, 0], hips: [-8, 0, 0], chest: [-6, 0, 0], head: [16, 0, 0], arms: both((s) => ({ hand: [24 * s, 8, -28], pole: [0.4 * s, 0.2, -1], wrist: [0.4 * s, -0.15, -1], thumb: [-s, 0, 0], curl: 0.05 })), feet: both((s) => ({ at: [(9.4 - 0.9 * t) * s, 9, 46], pole: [s, 0.55, 0.1], dir: [-0.06 * s, 0.1, 1], up: [s, 0.35, 0] })) }),
+    props: () => [floor(-58, -44, 58, 78)], heat: { calves: 0.7, foot: 0.55, sole: 0.6, shin: 0.4 }, labels: [['Calf', 'inner part presses', 'calvesL', 0], ['Foot', 'inner edges press', 'footL', 0]] },
+  'Towel scrunches': { kind: 'T', near: true, loop: 2.6, yaw: -58, pitch: 22, mid: [-2, 24, 38], half: 42,
+    pose: (t) => (D_time.v = (1 - Math.cos(t * 2 * Math.PI)) / 2, { ...D_SIT, arms: REST(), feet: [{ at: [12, 8, 34], pole: [0, 0.2, 1] }, { at: [-10, 8.8, 38], pole: [0, 0.2, 1], dir: [0, 0, 1] }] }),
+    props: (B) => { const k = D_time.v; return [...D_arch(B, 'R', 2.6 * k, 52 * k), chair, { box: [[-20, 0, 26], [0, 0.8, 82 - 12 * k]] }, ...[0, 1, 2].map((i) => ({ rope: [[-19.5, 0.8, 58 + i * 3.4 - 3 * k], [-10, 0.8 + 1.4 * k, 58.6 + i * 3.4 - 3 * k], [-0.5, 0.8, 58 + i * 3.4 - 3 * k]], r: 0.3 + 1.2 * k })), floor(-44, -34, 44, 90)]; }, heat: { soleR: 0.9, footR: 0.75, calvesR: 0.35 }, labels: [['Foot', 'toes pull the towel', 'footR', 0], ['Sole', 'lifts the arch', 'soleR', 0]] },
+  'Banded inward turns': { kind: 'T', near: true, go: 1.5, hold: 0.7, yaw: -30, pitch: 28, mid: [10, 20, 60], half: 50,
+    pose: (t) => { const sh = [0.1, -0.04, 1]; return { pelvis: [0, 12, 0], hips: [-12, 0, 0], chest: [-14, 0, 0], head: [6, 0, 0], arms: both((s) => ({ hand: [24 * s, 8, -32], pole: [0.4 * s, 0.2, -1], wrist: [0.4 * s, -0.15, -1], thumb: [-s, 0, 0], curl: 0.05 })), feet: [{ th: sh, front: [0, 1, 0], ...D_foot(sh, [0, 1, 0], 1, 16 + 6 * t, 10 - 42 * t, 14 - 42 * t) }, { th: [-0.5, -0.04, 0.86], front: [0, 1, 0], dir: [0, 1, 0.3], up: [0, 0.3, -1] }] }; },
+    props: (B) => { const f = (x, y) => B.go('foot', [x, y, 9]), p = [58, 14, 88]; return [{ rope: [f(5, 6), f(9, 6.6), f(13.4, 5)], r: 1.3 }, { rope: [f(5, -0.6), f(9, -1), f(13.4, 0)], r: 1.3 }, { rope: [f(5, 6), f(4, 2.6), f(5, -0.6)], r: 1.3 }, { rope: [f(13.4, 5), V.mix(f(13.4, 5), p, 0.5), p], r: 0.9 }, { rope: [f(13.4, 0), V.mix(f(13.4, 0), p, 0.5), p], r: 0.9 }, { box: [[58, 0, 85], [64, 54, 91]] }, floor(-60, -44, 70, 112)]; }, heat: { calvesL: 0.85, shinL: 0.6, footL: 0.4, soleL: 0.4 }, labels: [['Calf', 'deep part turns it in', 'calvesL', 2], ['Shin', 'helps to turn', 'shinL', 0]] },
+  'Ball-squeeze heel raises': { kind: 'T', near: true, go: 1.6, hold: 0.7, yaw: 150, pitch: 10, mid: [0, 54, 2], half: 66,
+    pose: (t) => { const f = both((s) => ({ ...D_ball(7.6 * s, 0, 34 * t), pole: [0.03 * s, 0, 1] })), d = f[0].at; return { pelvis: [0, 81.8 + d[1], d[2]], hips: [2, 0, 0], chest: [2, 0, 0], head: [2, 0, 0], arms: both((s) => D_onRail(s)), feet: f }; },
+    props: (B) => { const q = V.mix(B.footL.o, B.footR.o, 0.5); return [...D_toes(B), { rope: [V.add(q, [-4.4, 1, 0]), V.add(q, [0, 1, 0]), V.add(q, [4.4, 1, 0])], r: 4.2 }, D_rail, floor(-44, -40, 44, 62)]; }, heat: { calves: 1, sole: 0.5, foot: 0.4, thighIn: 0.4 }, labels: [['Calf', 'lifts the heels', 'calvesR', 2], ['Sole', 'keeps the arch up', 'soleL', 0]] },
+  'Arch lifts': { kind: 'T', near: true, go: 1.2, hold: 2, rest: 0.8, yaw: -58, pitch: 16, mid: [3, 24, 2], half: 36,
+    pose: (t) => (D_time.v = t, { pelvis: [0, 89, 0], hips: [2, 0, 0], chest: [2, 0, 0], head: [6, 0, 0], arms: [DOWN.L, DOWN.R], feet: [{ at: [9, 8, 12], pole: [0, 0, 1], dir: [0, 0, 1] }, { at: [-9, 8, -20], pole: [0, 0, 1], dir: [-0.1, 0, 1] }] }),
+    props: (B) => [...D_arch(B, 'L', 2.6 * D_time.v, 0), floor(-36, -46, 36, 52)], heat: { soleL: 1, footL: 0.75, calvesL: 0.5 }, labels: [['Sole', 'pulls the arch up', 'soleL', 0], ['Foot', 'shortens', 'footL', 0], ['Calf', 'deep part helps', 'calvesL', 2]] },
+  'Toe walking': { kind: 'T', loop: 1.8, yaw: -62, pitch: 8, mid: [0, 92, 4], half: 100,
+    pose: (t) => ({ pelvis: [0, 94.5 + 0.6 * Math.cos(t * 4 * Math.PI), 2], hips: [2, 0, 0], chest: [2, 0, 0], head: [2, 0, 0], arms: both((s) => D_swing(t, s, 0.25)), feet: both((s) => { const [y, z] = D_step(t, s, 11, 5); return { ...D_ball(7 * s, z, 38, 0, y), pole: [0.05 * s, 0, 1] }; }) }),
+    props: (B) => [...D_toes(B), floor(-40, -50, 40, 60)], heat: { calves: 1, outer: 0.65, sole: 0.5, foot: 0.4 }, labels: [['Calf', 'holds you up high', 'calvesR', 2], ['Outer shin', 'stops the tipping', 'outerR', 0]] },
+});

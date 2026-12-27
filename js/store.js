@@ -4,7 +4,7 @@ import { localDate, weekStart, weekOf } from './log.js';
 import { setLevel } from './body-rules.js';
 import { VERSION, upgrade, valid } from './saved.js';
 
-const REAL = 'body-app.progress', TEST = 'body-app.test', BACKED_UP = 'body-app.last-backup', SEEN = 'body-app.lungs-seen';
+const REAL = 'body-app.progress', TEST = 'body-app.test', BACKED_UP = 'body-app.last-backup', SEEN = 'body-app.lungs-seen', KIDNEYS = 'body-app.kidneys-seen';
 
 function read(key) {
   const raw = localStorage.getItem(key);
@@ -56,6 +56,10 @@ export function openStore() {
     // The lung level shown last time, so a slip can be seen happening. Test mode forgets it.
     lungsSeen() { return this.testing ? this.testSeen ?? null : localStorage.getItem(SEEN) === null ? null : Number(localStorage.getItem(SEEN)); },
     noteLungsSeen(level) { if (this.testing) this.testSeen = level; else try { localStorage.setItem(SEEN, level); } catch { /* only a nicety */ } },
+
+    // The same for the kidneys, so a level earned overnight can be shown.
+    kidneysSeen() { return this.testing ? this.testKidneys ?? null : localStorage.getItem(KIDNEYS) === null ? null : Number(localStorage.getItem(KIDNEYS)); },
+    noteKidneysSeen(level) { if (this.testing) this.testKidneys = level; else try { localStorage.setItem(KIDNEYS, level); } catch { /* only a nicety */ } },
 
     lastBackup: () => localStorage.getItem(BACKED_UP),
     noteBackup() { try { localStorage.setItem(BACKED_UP, localDate()); } catch { /* the file is safe, only its date is not shown */ } },

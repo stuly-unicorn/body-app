@@ -1,5 +1,5 @@
 // The room around the body: a window frame and a floor, the ring the body stands on, and the table
-// with its six pads. It is see-through where the window is: the view behind it is art/space.png, made by tools/make-space.js.
+// with its seven pads. It is see-through where the window is: the view behind it is art/space.png, made by tools/make-space.js.
 // One pixel here is 1.5 points on the phone. Nothing in it moves, so it is drawn once for every screen size.
 import { hex, ramp, mix, noise } from './pixel.js';
 

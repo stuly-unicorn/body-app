@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { FW, FH } from '../art/fine/kit.js';
 import { stepColors } from '../art/body.js';
 
-const { ART, NODE_TEST_CONTEXT, ...env } = process.env, all = readdirSync(new URL('../art/fine/', import.meta.url)).filter((f) => f.endsWith('.js') && !['kit.js', 'lungs.js'].includes(f)).map((f) => f.slice(0, -3));
+const { ART, NODE_TEST_CONTEXT, ...env } = process.env, all = readdirSync(new URL('../art/fine/', import.meta.url)).filter((f) => f.endsWith('.js') && !['kit.js', 'lungs.js', 'kidneys.js'].includes(f)).map((f) => f.slice(0, -3));
 // Without ART, every section is checked in a process of its own, a few side by side. The checks are the same either way.
 if (!ART) await test('every detailed picture', { concurrency: Math.max(1, availableParallelism() >> 1) }, (t) => Promise.all(all.map((id) => t.test(id, () => new Promise((resolve, reject) => {
   execFile(process.execPath, ['--test-reporter=tap', fileURLToPath(import.meta.url)], { env: { ...env, ART: id }, maxBuffer: 1e8 }, (err, out) => (err || !/^# pass [1-9]/m.test(out) ? reject(new Error(out.slice(-3000))) : resolve()));

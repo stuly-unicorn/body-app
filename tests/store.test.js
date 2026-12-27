@@ -8,6 +8,7 @@ import * as Lungs from '../js/lungs-rules.js';
 import * as Brain from '../js/brain-rules.js';
 import * as Sports from '../js/sports-rules.js';
 import * as Liver from '../js/liver-rules.js';
+import * as Kidneys from '../js/kidneys-rules.js';
 import * as Heart from '../js/heart-rules.js';
 import * as Saved from '../js/saved.js';
 import { openStore } from '../js/store.js';
@@ -40,11 +41,12 @@ function everything() {
   e = Brain.rateSleep(e, 'good', D, next()); e = Brain.jumpBrain(e, 9, D, next());
   e = Sports.setBelt(e, BELT_NAMES[1][0], 2, D, next()); e = Sports.setUnit(e, 'mi', D, next()); e = Sports.jumpSport(e, 'running', 5, D, next());
   e = Liver.setLimit(e, 52, D, next()); e = Liver.setGrams(e, 14, D, next()); e = Liver.addDrink(e, 1.5, D, next(), 'd1');
+  e = Kidneys.addSodium(e, 2300, D, next(), 'k1'); e = Kidneys.jumpKidneys(e, 4, D, next());
   e = Heart.addFat(e, ['saturated', 'processed'], D, next(), 'h1'); e = Heart.jumpHeart(e, 20, D, next());
   return [...e, { type: 'course', id: 'c1', semester: 1, spot: 0, name: 'Invented', kind: 'percent', date: D, at: next() }, { type: 'result', id: 'r1', course: 'c1', part: 'branches', name: 'Midterm', grade: { kind: 'percent', value: 80 }, date: D, at: next() }];
 }
 // Where everything stands, as the screens show it.
-const standing = (e, today = '2027-02-10') => ({ body: Body.replay(e), gut: Gut.gut(e, today), lungs: Lungs.lungs(e, today), brain: Brain.brain(e, today), sports: Sports.allSports(e, today), liver: Liver.liver(e, today), heart: Heart.heart(e, today), choices: Sports.choices(e) });
+const standing = (e, today = '2027-02-10') => ({ body: Body.replay(e), gut: Gut.gut(e, today), lungs: Lungs.lungs(e, today), brain: Brain.brain(e, today), sports: Sports.allSports(e, today), liver: Liver.liver(e, today), kidneys: Kidneys.kidneys(e, today), heart: Heart.heart(e, today), choices: Sports.choices(e) });
 
 test('every kind of entry is covered by these tests', async () => {
   const { readFileSync } = await import('node:fs'), known = [...readFileSync(new URL('../js/saved.js', import.meta.url), 'utf8').matchAll(/e\.type === '(\w+)' &&/g)].map((m) => m[1]);

@@ -5,7 +5,6 @@ import * as Body from './body-rules.js';
 import * as Lungs from './lungs-rules.js';
 import { makeBackup, readBackup } from './saved.js';
 import * as Sports from './sports-rules.js';
-import { MOVES } from '../data/moves.js';
 import { SPORTS, BELT_NAMES, sportById, sportName, stageName } from '../data/sports.js';
 import { STAGES, stageOf, LEVEL_TEXT } from '../data/lungs.js';
 import * as Gut from './gut-rules.js';
@@ -21,8 +20,10 @@ import { brain, compareBrain } from './brain-rules.js';
 import { goalsScreen } from './goals-screen.js';
 import { checkinScreen } from './checkin-screen.js';
 import { gutScreen, loadGut, gutName } from './gut-screen.js';
+import { movesScreen, movesHint } from './moves-screen.js';
 import { sportsScreen } from './sports-screen.js';
 import { liverScreen, loadLiver } from './liver-screen.js';
+import { kidneysScreen, loadKidneys } from './kidneys-screen.js';
 import { heartScreen, loadHeart } from './heart-screen.js';
 import { drawNerves, wave } from '../art/nerves.js';
 import { blit, show, fit, fitPart, tablet, column, unfitPart, loop, idle, cycle, playUpgrade, scanIn, twinkle, calm } from './stage.js';
@@ -300,7 +301,7 @@ function render() {
   }));
   renderBody();
   if ($('section').open) renderSection();
-  renderLungsButton(); sportsArea.renderButton(); gutArea.renderButton(); brainArea.renderButton(); brainArea.resume(); liverArea.renderButton(); liverArea.resume(); heartArea.renderButton(); heartArea.resume();
+  renderLungsButton(); sportsArea.renderButton(); gutArea.renderButton(); brainArea.renderButton(); brainArea.resume(); liverArea.renderButton(); liverArea.resume(); kidneysArea.renderButton(); kidneysArea.resume(); heartArea.renderButton(); heartArea.resume();
   for (const id of ['gut', 'brain', 'lungs']) goalsArea.button($(`${id}-goals`), id);
   goalsArea.resume();
   resumeLungs(); sportsArea.resume(); gutArea.resume();
@@ -374,20 +375,11 @@ function renderSection() {
   };
   $('jump').hidden = !store.testing;
   $('jump-range').value = p?.step ?? 0; $('jump-value').textContent = p?.step ?? 0;
-  $('section-moves').replaceChildren('Moves', el('small', { textContent: `${movesOf(section.id)} to try` })); $('section-moves').onclick = () => openMoves(section);
+  $('section-moves').replaceChildren('Moves', el('small', { textContent: movesHint(section.id) })); $('section-moves').onclick = () => openMoves(part);
   const log = $('section-log');
   log.textContent = !p ? 'Set a level' : w < 1 ? `Starts ${day(Log.WEEK_ONE)}` : 'Log a session';
   log.disabled = Boolean(p) && w < 1;
   log.onclick = () => { $('section').close(); if (p) openLog(partsOf(section)); else openSettings(); };
-}
-// ---- suggested moves of a section ---------------------------------------------------------
-
-const movesOf = (id) => MOVES[id].strengthen.length + MOVES[id].stretch.length;
-function openMoves(section) {
-  const group = (title, list) => [el('h3', { className: 'part-title', textContent: title }), el('ul', { className: 'moves' }, ...list.map(([name, reaches, how, much]) => el('li', {}, el('h4', { textContent: name }), el('p', { className: 'dim', textContent: reaches }), el('p', { textContent: how }), el('p', { className: 'much', textContent: much }))))];
-  $('moves-part').textContent = section.name;
-  $('moves-list').replaceChildren(...group('Strengthen the small muscles', MOVES[section.id].strengthen), ...group('Stretch', MOVES[section.id].stretch));
-  $('moves').showModal(); $('moves').querySelector('.scroll').scrollTop = 0;
 }
 const injuryQuestion = (part, p) => ({
   title: `Restart the ${partName(part).toLowerCase()}?`,
@@ -467,6 +459,7 @@ const sportsArea = sportsScreen({ $, el, store, change, whenClosed, count, day, 
 
 // ---- gut ------------------------------------------------------------------------------
 
+const { openMoves } = movesScreen({ $, el, progress, whenClosed });
 const gutArea = gutScreen({ $, el, store, change, ask, whenClosed, count, day, range, longDay });
 
 // ---- brain ----------------------------------------------------------------------------
@@ -476,6 +469,10 @@ const brainArea = brainScreens({ $, el, store, change, whenClosed, count, day, r
 // ---- liver ----------------------------------------------------------------------------
 
 const liverArea = liverScreen({ $, el, store, change, ask, whenClosed, count, day, longDay });
+
+// ---- kidneys --------------------------------------------------------------------------
+
+const kidneysArea = kidneysScreen({ $, el, store, change, ask, whenClosed, day, longDay });
 
 // ---- heart ----------------------------------------------------------------------------
 
@@ -735,8 +732,8 @@ $('backup-file').onchange = async (e) => {
   if (!file) return;
   let data;
   try { data = readBackup(await file.text(), PARTS); } catch (err) { return ask({ title: 'Could not restore', text: err.message, yes: 'OK' }); }
-  const n = data.events.filter((x) => x.type === 'session').length, points = data.events.filter((x) => x.type === 'point').length, nights = data.events.filter((x) => x.type === 'sleep').length, drinks = data.events.filter((x) => x.type === 'drink').length, meals = data.events.filter((x) => x.type === 'fat').length, when = data.savedAt ? ` from ${day(Log.localDate(new Date(data.savedAt)))}` : '';
-  if (await ask({ title: 'Replace your progress?', text: `This backup${when} has ${listed([count(n, 'session'), ...(points ? [count(points, 'gut point')] : []), ...(nights ? [count(nights, 'sleep rating')] : []), ...(drinks ? [count(drinks, 'drink')] : []), ...(meals ? [count(meals, 'meal')] : [])])}. It replaces everything on this device.`, yes: 'Replace', no: 'Cancel' })) change(data.events);
+  const n = data.events.filter((x) => x.type === 'session').length, points = data.events.filter((x) => x.type === 'point').length, nights = data.events.filter((x) => x.type === 'sleep').length, drinks = data.events.filter((x) => x.type === 'drink').length, sodium = data.events.filter((x) => x.type === 'sodium').length, meals = data.events.filter((x) => x.type === 'fat').length, when = data.savedAt ? ` from ${day(Log.localDate(new Date(data.savedAt)))}` : '';
+  if (await ask({ title: 'Replace your progress?', text: `This backup${when} has ${listed([count(n, 'session'), ...(points ? [count(points, 'gut point')] : []), ...(nights ? [count(nights, 'sleep rating')] : []), ...(drinks ? [count(drinks, 'drink')] : []), ...(sodium ? [`${sodium} sodium ${sodium === 1 ? 'entry' : 'entries'}`] : []), ...(meals ? [count(meals, 'meal')] : [])])}. It replaces everything on this device.`, yes: 'Replace', no: 'Cancel' })) change(data.events);
 };
 
 // Five taps on the version number bring up test mode.
@@ -787,6 +784,7 @@ setTimeout(loadArt, 1000); // the section pictures come in quietly. One that is 
 loadGut().catch((e) => console.error('Could not load the gut pictures', e));
 loadBrain().catch((e) => console.error('Could not load the brain pictures', e));
 loadLiver().catch((e) => console.error('Could not load the liver pictures', e));
+loadKidneys().catch((e) => console.error('Could not load the kidney pictures', e));
 loadHeart().catch((e) => console.error('Could not load the heart pictures', e));
 if (store.split) { // said once, right after the update that split the sections
   let kept = true; try { store.keepUpgrade(); } catch { kept = false; }
