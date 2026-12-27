@@ -32,6 +32,7 @@ In Settings, tap the version number five times. Test mode works on a copy of you
 | `js/log.js` | Weeks and the list of sessions, shared by every area |
 | `js/body-rules.js` | Healing, titanium, levels and reinjuries |
 | `js/gut-rules.js`, `js/gut-screen.js` | The gut: points, the microscope, and the list of points |
+| `js/micro.js` | The names under the microscope views that can be tapped |
 | `js/lungs-rules.js` | Weekly cardio target, lung levels, freezing, and what grows after level 24 |
 | `js/sports-rules.js`, `js/sports-screen.js` | Sport levels, dust, the slow slip, extra parts, and what grows after level 24 |
 | `js/liver-rules.js`, `js/liver-screen.js` | The liver: drinks against a yearly limit |

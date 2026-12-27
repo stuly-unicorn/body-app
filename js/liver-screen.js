@@ -1,21 +1,24 @@
 // The screens of the liver: the liver itself, one cell under the microscope, the yearly limit, the drink calculator and the list of drinks.
 import * as Liver from './liver-rules.js';
 import * as Log from './log.js';
-import { LIVER_STAGES, CELL_STAGES, POURS, STANDARD_NAMES } from '../data/liver.js';
+import { LIVER_STAGES, CELL_STAGES, LOBULE, LOBULE_PARTS, POURS, STANDARD_NAMES } from '../data/liver.js';
 import { drawTableLiver } from '../art/table.js';
 import { glowing } from '../art/scan.js';
 import { blit, calm, cycle, fit, fitWide, loop, show } from './stage.js';
+import { microNames } from './micro.js';
 
 const GLOW = 30, SPENT = '#39222e', CLEAN = 14; // CLEAN: days without a drink until the blood runs completely clear again
 let art = null; // the large pictures, loaded once the app is running
-export const loadLiver = () => (art ??= Promise.all([import('../art/liver.js'), import('../art/liver-cell.js')]).then(([whole, cell]) => ({ whole, cell })).catch((e) => { art = null; throw e; }));
+export const loadLiver = () => (art ??= Promise.all([import('../art/liver.js'), import('../art/liver-cell.js'), import('../art/liver-lobule.js'), import('../art/micro-kit.js')]).then(([whole, cell, lobule, { lens }]) => ({ whole, cell, lobule, lens })).catch((e) => { art = null; throw e; }));
 
 // app: the tools of js/app.js that the screens need.
 export function liverScreen({ $, el, store, change, ask, whenClosed, count, day, longDay }) {
-  let size = 1, picked = null, busy = false, stop = () => {}, finish = () => {}, logo = null, cell = null, zooming = false; // cell: the one under the microscope, or null for the whole liver. picked: a day chosen by hand, otherwise today
+  let size = 1, picked = null, busy = false, stop = () => {}, finish = () => {}, logo = null, cell = null, near = 0, zooming = false; // near: 0 the whole liver, 1 a section of a lobule, 2 one cell. cell: the one that was tapped, looked at when near is 2. picked: a day chosen by hand, otherwise today
   const now = () => Liver.liver(store.events, store.today()), date = () => (picked && picked <= store.today() ? picked : store.today());
   const clearOf = (l) => (l.last ? Math.min(1, l.dry / CLEAN) : 1), grams = () => Liver.gramsOf(store.events, Liver.usualGrams(navigator.language));
   const latest = () => { const d = Liver.lastDrink(store.events); return d && (d.date === store.today() || Log.localDate(new Date(d.at)) === Log.localDate()) ? d : null; }; // can be taken back on the day it was entered
+
+  const names = microNames({ $, el, id: 'liver' }), lobule = (l) => LOBULE.findLast(([from]) => l.part >= from);
 
   // ---- the button on the table ------------------------------------------------
   function renderButton() {
@@ -24,7 +27,7 @@ export function liverScreen({ $, el, store, change, ask, whenClosed, count, day,
     b.style.setProperty('--part', `${l.limit ? (l.left / l.limit) * 100 : 0}%`);
     b.setAttribute('aria-label', l.limit ? `Liver: ${l.left} of ${count(l.limit, 'drink')} left in ${l.year}` : 'Liver: no limit set');
   }
-  $('open-liver').onclick = () => { size = 1; picked = null; cell = null; $('liver').showModal(); $('liver').querySelector('.scroll').scrollTop = 0; render(); };
+  $('open-liver').onclick = () => { size = 1; picked = null; cell = null; near = 0; names.clear(); $('liver').showModal(); $('liver').querySelector('.scroll').scrollTop = 0; render(); };
   whenClosed('liver', () => { stop(); stop = () => {}; zooming = false; });
 
   // ---- the liver --------------------------------------------------------------------
@@ -33,33 +36,32 @@ export function liverScreen({ $, el, store, change, ask, whenClosed, count, day,
     if (!$('liver').open || busy || zooming) return;
     const l = now(), clear = clearOf(l);
     stop(); fitWide(canvas, art.whole, 430);
-    canvas.setAttribute('aria-label', cell === null ? `The liver: ${LIVER_STAGES[l.stage].name}. ${LIVER_STAGES[l.stage].text}` : `One liver cell under the microscope: ${cellNow(art, l).name}`);
-    const state = cell === null ? null : art.whole.cellState(cell, l.part);
-    stop = cycle(canvas, 30, state ? (t) => art.cell.draw(state, { t, clear }) : (t) => art.whole.draw(l.part, { t, clear }), 9, GLOW);
+    canvas.setAttribute('aria-label', near === 1 ? `A section of a liver lobule: ${lobule(l).slice(1).join('. ')}` : near === 0 ? `The liver: ${LIVER_STAGES[l.stage].name}. ${LIVER_STAGES[l.stage].text}` : `One liver cell under the microscope: ${cellNow(art, l).name}`);
+    const state = near === 2 ? art.whole.cellState(cell, l.part) : null;
+    stop = near === 1 ? cycle(canvas, 72, (t) => art.lobule.draw(l.part, { t, clear }), 12, 0) : cycle(canvas, 30, state ? (t) => art.cell.draw(state, { t, clear }) : (t) => art.whole.draw(l.part, { t, clear }), 9, GLOW);
     words(art, l);
   }
   const cellNow = (art, l) => CELL_STAGES[Liver.cellStageAt(art.whole.cellState(cell, l.part).v)];
   // What the picture shows, in words: the whole liver or one cell.
   function words(art, l) {
-    const set = Boolean(l.limit), c = cell === null || !art ? null : cellNow(art, l);
-    $('liver-lens').textContent = cell === null ? 'Microscope' : 'Zoom out';
+    const set = Boolean(l.limit), c = near === 1 ? { name: lobule(l)[1], text: '', see: '' } : near === 2 && art ? cellNow(art, l) : null;
+    $('liver-lens').textContent = ['Microscope', 'One cell', 'Zoom out'][near]; $('liver-text').hidden = near === 1;
+    if (art || !near) names.show(near === 1 ? { key: 'lobule', list: LOBULE_PARTS, at: art.lobule.parts(), text: lobule(l)[2], W: art.whole.W, H: art.whole.H } : null);
     $('liver-stage').textContent = c ? c.name : set ? LIVER_STAGES[l.stage].name : 'Healthy and new';
     $('liver-text').textContent = c ? c.text : set ? LIVER_STAGES[l.stage].text : 'Choose how many drinks you allow yourself in a year. Every drink then darkens a small part of the liver, and every January 1 a new one starts.';
-    $('liver-note').textContent = c ? c.see : set ? [dry(l), pace(l), l.next !== l.limit ? `From ${l.year + 1} the limit is ${l.next}.` : '', l.drinks ? '' : 'Tap any cell to see it up close.'].filter(Boolean).join(' ') : '';
+    $('liver-note').textContent = c ? c.see : set ? [dry(l), pace(l), l.next !== l.limit ? `From ${l.year + 1} the limit is ${l.next}.` : '', l.drinks ? '' : 'Tap the liver to look closer.'].filter(Boolean).join(' ') : '';
   }
-  // Looking into one cell: a lens opens where the liver was tapped. The way back is the same in reverse.
+  // The microscope: from the whole liver to a section of a lobule, then to one cell, and from there back out. The lens opens where the liver was tapped.
   async function look(seed) {
     if (zooming) return; finish(); zooming = true;
-    const art = await loadLiver(), l = now(), clear = clearOf(l), into = cell === null, state = art.whole.cellState(into ? seed ?? art.whole.FIRST_CELL : cell, l.part);
-    cell = into ? state.seed : null; words(art, l);
-    const done = () => { zooming = false; picture(); };
-    if (calm()) return done();
-    stop(); const whole = glowing(art.whole.draw(l.part, { t: 0, clear }), GLOW), close = glowing(art.cell.draw(state, { t: 0, clear }), GLOW);
-    stop = loop((_, sec) => { if (!$('liver').open) { zooming = false; return false; } const p = Math.min(1, sec / 1.1); blit($('liver-art'), art.cell.zoom(whole, close, into ? p : 1 - p, [state.x, state.y])); if (p < 1) return true; done(); return false; }, 24);
+    const art = await loadLiver(), l = now(), clear = clearOf(l), from = near, to = (near + 1) % 3; if (from === 0) cell = seed ?? art.whole.FIRST_CELL;
+    const state = art.whole.cellState(cell, l.part), shown = (n) => (n === 1 ? art.lobule.draw(l.part, { clear }) : glowing(n ? art.cell.draw(state, { t: 0, clear }) : art.whole.draw(l.part, { t: 0, clear }), GLOW)), a = shown(from), b = shown(to), spot = from === 1 ? art.lobule.CELL_SPOT : [state.x, state.y];
+    near = to; names.clear(); stop(); words(art, l); const done = () => { zooming = false; picture(); }; if (calm()) return done();
+    stop = loop((_, sec) => { if (!$('liver').open) { zooming = false; return false; } const p = Math.min(1, sec / 1.1); blit($('liver-art'), to ? art.lens(a, b, p, spot) : art.lens(b, a, 1 - p, spot)); if (p < 1) return true; done(); return false; }, 24);
   }
   $('liver-lens').onclick = () => look();
   $('liver-art').addEventListener('click', async (e) => {
-    if (cell !== null) return look();
+    if (near) return look();
     const { whole } = await loadLiver(), box = $('liver-art').getBoundingClientRect(), seed = whole.cellAt(now().part, ((e.clientX - box.left) / box.width) * whole.W, ((e.clientY - box.top) / box.height) * whole.H);
     if (seed !== null) look(seed);
   });
@@ -87,7 +89,7 @@ export function liverScreen({ $, el, store, change, ask, whenClosed, count, day,
   }
   function render(before) {
     const l = now(), d = date(), last = latest(), set = Boolean(l.limit);
-    if (cell === null) words(null, l); picture();
+    if (!near) words(null, l); picture();
     $('liver-bar').hidden = $('liver-left').hidden = !set;
     if (set) { budget(l, before); $('liver-left').textContent = l.over ? `${l.over} over the limit of ${l.limit}` : `${l.left} of ${l.limit} left in ${l.year}`; }
     const field = $('liver-date'); field.min = Log.WEEK_ONE; field.max = store.today(); field.value = d;
@@ -121,8 +123,8 @@ export function liverScreen({ $, el, store, change, ask, whenClosed, count, day,
   };
   // The drink comes up the vein, and the cells it reaches light up once and then settle darker. One slow, soft glow, never a flash.
   async function pourIn(from, to, clear) {
-    const art = await loadLiver(), seed = cell; // the cell being looked at, if any
-    if (seed !== null) words(art, now());
+    const art = await loadLiver(), seed = near === 2 ? cell : null, close = near === 1; // the cell being looked at, if any
+    if (near) words(art, now());
     if (calm() || !$('liver').open || zooming) return;
     $('liver').querySelector('.scroll').scrollTo({ top: 0, behavior: 'smooth' }); stop();
     await new Promise((done) => {
@@ -132,6 +134,7 @@ export function liverScreen({ $, el, store, change, ask, whenClosed, count, day,
         const t = (sec / 3.3) % 1, up = sec / 1.5, turn = Math.min(1, Math.max(0, (sec - 0.9) / 1.4)), k = Math.min(1, Math.max(0, (sec - 0.9) / 0.5)) * Math.min(1, Math.max(0, (3.6 - sec) / 1.3)), part = from + (to - from) * (Math.round(turn * 6) / 6);
         const slug = up < 1 ? up : null;
         if (seed !== null) { const a = art.whole.cellState(seed, from).v, b = art.whole.cellState(seed, to).v; show($('liver-art'), art.cell.draw(art.whole.cellState(seed, part), { t, clear, slug, hit: k * 0.4 * Math.min(1, (b - a) * 9) }), GLOW); }
+        else if (close) show($('liver-art'), art.lobule.draw(part, { t: (sec / 6) % 1, clear }), 0);
         else show($('liver-art'), art.whole.draw(part, { t, clear, slug, hit: { from, to, k: k * 0.45 } }), GLOW);
         if (sec < 3.6) return true;
         end(); return false;
