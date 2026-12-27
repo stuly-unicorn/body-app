@@ -1,4 +1,5 @@
-// The suggested moves of every body section. To add one, copy a line and change the words.
+// The suggested moves of the body sections that have one list for everyone. To add one, copy a line and change the words.
+// The shoulders, hips, hamstrings, knees and ankles have moves for every recovery level, in data/recovery.js.
 //
 //   strengthen  moves for the small muscles that keep this part steady
 //   stretch     stretches
@@ -11,13 +12,6 @@ export const MOVES = {
     stretch: [
       ['Side neck stretch', 'Side of the neck and top of the shoulder', 'Tilt one ear toward your shoulder. Rest your hand on your head for a little weight, without pulling.', '30 seconds, 2 times each side'],
       ['Armpit look', 'Back of the neck, down to the shoulder blade', 'Turn your head halfway to one side, then look down toward your armpit. Let your hand rest on the back of your head.', '30 seconds, 2 times each side'],
-    ],
-  },
-  shoulders: {
-    strengthen: [['Rotator cuff turns', 'Rotator cuff', 'Hold a band or cable with your elbow bent and tucked at your side, then turn your forearm outward. Once that is easy, do it with your elbow raised to shoulder height.', '3 sets of 8 each side']],
-    stretch: [
-      ['Doorway shoulder stretch', 'Front of the shoulder and chest', 'Rest your forearm on a door frame, elbow at shoulder height. Step forward and turn away until the front of your shoulder stretches.', '30 seconds, 3 times each side'],
-      ['Cross-body stretch', 'Back of the shoulder', 'Relax your shoulders. Pull one arm across your chest, holding it by the upper arm.', '30 seconds, 3 times each side'],
     ],
   },
   upperBack: {
@@ -69,13 +63,6 @@ export const MOVES = {
       ['Knee to chest', 'Lower back and buttocks', 'Lie on your back and pull one knee toward your chest. Keep your lower back on the floor.', '30 seconds, 3 times each side'],
     ],
   },
-  hips: {
-    strengthen: [['Clamshells', 'Small muscles on the side of the hip', 'Lie on your side, knees bent, feet together. Lift your top knee without rolling back, hold for 5 seconds, then lower slowly.', '10 to 15 each side']],
-    stretch: [
-      ['Pigeon pose', 'Outside of the hip and deep glutes', 'From hands and knees, bring one knee forward and turn that shin across. Slide the other leg straight back. If your knee hurts, do the figure four under Glutes.', '30 seconds, 2 times each side'],
-      ['Half-kneeling hip stretch', 'Front of the hip', 'Kneel on one knee, other foot in front. Tuck your tailbone, squeeze that glute and shift forward a little.', '30 seconds, 3 times each side'],
-    ],
-  },
   glutes: {
     strengthen: [['Side-lying leg raises', 'Side glute, which keeps the pelvis level', 'Lie on your side, bottom leg bent, top leg straight. Raise the top leg, hold for 5 seconds, then lower slowly. Do not turn it.', '8 times each side']],
     stretch: [
@@ -90,32 +77,11 @@ export const MOVES = {
       ['Couch stretch', 'Front of the thigh and hip', 'Kneel with your back foot up on a couch and a cushion under that knee. Put your other foot in front and slowly raise your chest.', '30 seconds, 2 times each side'],
     ],
   },
-  hamstrings: {
-    strengthen: [['Single-leg deadlift', 'Hamstrings and the small muscles that balance you', 'Stand on one leg with a soft knee and a hand near a wall. Hinge at the hip with a flat back while the other leg swings back. Start without a weight.', '3 sets of 8 each side']],
-    stretch: [
-      ['Lying towel stretch', 'Back of the thigh', 'Lie on your back with a towel around one thigh. Straighten that leg and pull it gently toward you.', '30 seconds, 3 times each side'],
-      ['Seated one-leg reach', 'Back of the thigh and knee', 'Sit with one leg straight and the other bent. Lean forward from your hips with a long back.', '30 seconds, 3 times each side'],
-    ],
-  },
-  knees: {
-    strengthen: [['Banded knee straightening', 'Inner thigh muscle that guides the kneecap', 'Loop a band around something solid in front of you and behind your knee. Start with that knee slightly bent, then press it straight and squeeze.', '3 sets of 10 each side']],
-    stretch: [
-      ['Heel slides', 'Bending range of the knee', 'Lie on your back and slide one heel toward your buttock as far as is comfortable. Slide it back out.', '10 slow times each side'],
-      ['Crossed-leg side stretch', 'Outside of the thigh, down to the knee', 'Stand beside a wall and cross the leg closest to it behind the other one. Lean that hip toward the wall.', '30 seconds, 3 times each side'],
-    ],
-  },
   calves: {
     strengthen: [['Bent-knee calf raises', 'Deep calf muscle', 'Hold on to a wall and keep both knees slightly bent. Raise your heels, then lower them slowly.', '2 sets of 10']],
     stretch: [
       ['Wall calf stretch', 'Big calf muscle', 'Face a wall with one leg back, knee straight and heel down. Press your hips toward the wall.', '30 seconds, 3 times each side'],
       ['Bent-knee calf stretch', 'Deep calf muscle and Achilles tendon', 'Stand the same way, but bend the back knee. Keep both heels on the floor.', '30 seconds, 3 times each side'],
-    ],
-  },
-  ankles: {
-    strengthen: [['Banded ankle turns', 'Small muscles that stop the ankle from rolling', 'Sit with your legs straight and a band around both feet. Turn one foot outward against it. Then cross your feet and turn it inward.', '3 sets of 10 each way, each side']],
-    stretch: [
-      ['Toe pull stretch', 'Sole of the foot', 'Rest one ankle on the other knee. Pull your toes back toward your shin until the sole stretches.', '10 seconds, 10 times each side'],
-      ['Seated towel stretch', 'Back of the ankle and calf', 'Sit with one leg straight and a towel around the ball of that foot. Pull the towel toward you.', '30 seconds, 3 times each side'],
     ],
   },
 };

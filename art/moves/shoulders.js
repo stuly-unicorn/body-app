@@ -1,0 +1,36 @@
+// The 10 shoulder moves. t goes from 0 (start) to 1 (end). arms: [their left, their right].
+// heat: how hard a part works or stretches, 0 to 1. These are estimates from anatomy, not measurements.
+import { V } from './geometry.js';
+import { MOVING, DOWN, HIP, mid, swing, lie, post, pulley } from './poses.js';
+Object.assign(MOVING, {
+  'Doorway shoulder stretch': { hold: 2.6, yaw: 38, pitch: 6, mid: [6, 90, 14], half: 101,
+    pose: (t) => ({ pin: ['foreL', [18, 111, -1], [48, 141, -4], [1, 0, 1]], pelvis: [0, 89 - t * 2, 0], hips: [2, -10 * t, 0], chest: [0, -16 * t, 0], head: [0, -20 * t, 0], arms: [{ u: swing([1, 0, 0.45], [0.9, 0, -0.5], t), f: [0, 1, 0.06], thumb: [0, 0, 1], wrist: [0, 1, 0], curl: 0.05 }, DOWN.R], feet: [{ at: mid([8, 8, -14], [14, 8, 34], Math.min(1, t * 1.3)) }, { at: [2, 8, -34 + 12 * (1 - t)], dir: [-0.2, 0, 1] }] }),
+    props: () => [{ box: [[42, 0, -14], [56, 186, -7]] }], heat: { chestL: 0.95, deltFrontL: 0.9, bicepsL: 0.5 }, labels: [['Chest', 'stretches', 'chestL', 0], ['Front shoulder', 'stretches', 'deltFrontL', 2]] },
+  'Cross-body stretch': { hold: 2.6, yaw: 62, pitch: 6, mid: [0, 118, 0], half: 64,
+    pose: (t) => ({ arms: [{ u: swing([0.1, -1, 0.1], [-0.6, -0.1, 0.8], t), f: swing([0, -1, 0.3], [-0.98, 0.04, 0.2], t), thumb: swing([0, 0, 1], [0, 1, 0], t), girdle: [-2 * t, 0, 3 * t] }, t < 0.02 ? DOWN.R : { u: swing([-0.14, -1, 0], [-0.1, -0.72, 0.7], t), f: swing([-0.05, -1, 0.16], [0.62, 0.62, 0.42], t), curl: 0.5 }] }),
+    heat: { deltRearL: 0.95, cuffL: 0.8, teresL: 0.6, trapMidL: 0.45 }, labels: [['Rear shoulder', 'stretches', 'deltRearL', 1], ['Rotator cuff', 'stretches', 'cuffL', 3]] },
+  'Sleeper stretch': { hold: 2.6, yaw: 24, pitch: 22, mid: [-14, 24, 10], half: 92,
+    pose: (t) => ({ pelvis: [-20, 16, 0], hips: [0, 0, -90], chest: [0, 0, -84], head: [0, 0, -90], arms: [{ u: [0.06, -0.04, 1], f: swing([0, 1, 0], [-0.86, 0.42, 0.05], t), thumb: [1, 0, 0] }, (B, go) => ({ hand: V.add(go(B.wristL, [18, 88, -1]), [2, 5, 0]), pole: [0.3, 1, 0.5], curl: 0.7 })], feet: [{ at: [-86, 8, 6], pole: [0, 0, 1], dir: [-0.5, 0, 1], up: [0, 1, 0] }, { at: [-84, 24, 12], pole: [0, 0, 1], dir: [-0.5, 0, 1], up: [0, 1, 0] }] }),
+    props: () => [{ box: [[42, 0, -12], [66, 7, 16]] }, { box: [[-112, -3, -34], [78, 0, 52]] }], heat: { cuffL: 0.95, deltRearL: 0.9, deltSideL: 0.75, teresL: 0.6 }, labels: [['Back of shoulder', 'stretches', 'deltRearL', 2]] },
+  'Towel behind-back stretch': { hold: 2.6, yaw: 168, pitch: 4, mid: [0, 128, 0], half: 72,
+    pose: (t) => ({ head: [6, 0, 0], arms: [{ hand: [3 - t * 2, 110 + 14 * t, -17], pole: [1, -0.5, -0.5], thumb: [0, 1, -0.2], girdle: [0, 0, 1], curl: 0.9 }, { hand: [-6, 146 + 12 * t, -17], pole: [-0.6, 1, 0.1], thumb: [0.4, 0, -1], curl: 0.9 }] }),
+    props: (B) => { const a = lie(B, -1, [-1, 2, 0]), b = lie(B, 1, [-1, 2, 0]); return [{ rope: [a, V.mix(a, b, 0.5), b], r: 1.4 }, { rope: [b, V.add(b, [0, -10, 0]), V.add(b, [1, -22, 0])], r: 1.4 }]; }, heat: { deltFrontL: 0.9, deltSideL: 0.75, cuffL: 0.8, tricepsR: 0.45 }, labels: [['Top of shoulder', 'stretches', 'deltSideL', 0], ['Rotator cuff', 'stretches', 'cuffL', 2]] },
+  'Pendulum swings': { go: 1.1, hold: 0, rest: 0, yaw: -62, pitch: 6, mid: [0, 72, 22], half: 88,
+    pose: (t) => ({ pelvis: [0, 86, -14], hips: [38, 0, 0], chest: [66, 0, 0], head: [48, 0, 0], arms: [{ hand: [16, 82, 62], pole: [1, -0.4, 0.1], wrist: [0, -0.15, 1], thumb: [-1, 0, 0.2], curl: 0.05 }, { u: [-0.05, -1, 0.5 - t], f: [-0.02, -1, 0.56 - t * 1.05], front: [0, 0, 1], girdle: [0, 0, 2] }], feet: [{ at: [10, 8, 6] }, { at: [-10, 8, -24] }] }),
+    props: () => [{ box: [[-26, 74, 50], [44, 78, 92]] }, { box: [[34, 0, 84], [38, 74, 88]] }, { box: [[-20, 0, 84], [-16, 74, 88]] }], heat: { deltSideR: 0.45, deltFrontR: 0.45, deltRearR: 0.45, cuffR: 0.5 }, labels: [['Shoulder joint', 'loosens', 'deltSideR', 0]] },
+  'Wall slides': { yaw: -128, pitch: 6, mid: [0, 106, 8], half: 86,
+    pose: (t) => ({ pin: ['handL', [18, 78, 0], [0, 0, 44], [0, 0, 1]], hips: [2, 0, 0], arms: [1, -1].map((s) => ({ u: swing([0.25 * s, -0.55, 0.85], [0.35 * s, 0.75, 0.62], t), f: [0.04 * s, 1, 0.05], thumb: [s * 0.3, 0, -1], girdle: [0, 1.5 * t, 1.5], curl: 0.05 })), feet: [{ at: [9, 8, 12] }, { at: [-9, 8, -18] }] }),
+    props: () => [{ box: [[-52, 0, 46], [52, 196, 52]] }], heat: { serratus: 0.9, trapLow: 0.85, cuff: 0.55, deltFront: 0.5, trapMid: 0.4 }, labels: [['Lower trapezius', 'guides the blades', 'trapLowR', 0], ['Serratus', 'holds the blades', 'serratusR', 2]] },
+  'Lying stick raises': { yaw: -58, pitch: 18, mid: [0, 26, -10], half: 96,
+    pose: (t) => { const a = 0.1 + t * 1.38, arm = (s) => ({ u: [0.14 * s, Math.cos(a), -Math.sin(a)], f: [0.02 * s, Math.cos(a), -Math.sin(a)], front: [0, -Math.sin(a), -Math.cos(a)], thumb: [-s, 0, 0], curl: 0.95 }); return { pelvis: [0, 12, 10], hips: [-90, 0, 0], chest: [-90, 0, 0], head: [-86, 0, 0], arms: [arm(1), arm(-1)], feet: [{ at: [11, 8, 58], pole: [0, 1, 0] }, { at: [-11, 8, 58], pole: [0, 1, 0] }] }; },
+    props: (B) => { const l = lie(B, 1, [-2, 0, 0]), r = lie(B, -1, [2, 0, 0]), d = V.unit(V.sub(l, r)); return [{ rope: [V.add(r, d, -20), V.mix(l, r, 0.5), V.add(l, d, 20)], r: 1.2 }, { box: [[-44, -2, -100], [44, 0, 84]] }]; }, heat: { lats: 0.75, deltFront: 0.6, chest: 0.45, triceps: 0.45, cuff: 0.5, deltSide: 0.4 }, labels: [['Side back muscle', 'stretches', 'latsR', 3], ['Front shoulder', 'lifts', 'deltFrontR', 0]] },
+  'Slow arm circles': { loop: 5.5, yaw: -58, pitch: 6, mid: [0, 122, 0], half: 86,
+    pose: (t) => { const a = t * 2 * Math.PI, back = Math.max(0, -Math.sin(a)), d = [-0.2 - 0.75 * back, -Math.cos(a), Math.sin(a)]; return { arms: [DOWN.L, { u: d, f: d, front: [-0.25 * back, Math.sin(a), Math.cos(a)], curl: 0.15 }] }; },
+    heat: { deltSideR: 0.75, deltFrontR: 0.65, deltRearR: 0.6, cuffR: 0.6, trapUpR: 0.4 }, labels: [['Shoulder joint', 'moves all the way round', 'deltSideR', 2]] },
+  'Cable external rotation': { hold: 0.5, yaw: 150, pitch: 14, mid: [2, 112, 0], half: 72,
+    pose: (t) => ({ arms: [{ u: [0.06, -1, 0.02], f: swing([-0.8, 0.02, 0.75], [0.86, 0.02, 0.55], t), curl: 0.95 }, HIP.R] }),
+    props: (B) => [post(-66, 16), pulley(-62, 112, 16), { rope: [[-58, 112, 16], V.mix([-58, 112, 16], lie(B, 1), 0.5), lie(B, 1)], r: 0.5 }], heat: { cuffL: 1, deltRearL: 0.6, trapMidL: 0.4 }, labels: [['Rotator cuff', 'turns the arm out', 'cuffL', 0], ['Rear shoulder', 'helps', 'deltRearL', 2]] },
+  'Face pull': { hold: 0.6, yaw: 142, pitch: 12, mid: [0, 116, 14], half: 80,
+    pose: (t) => ({ hips: [-2 * t, 0, 0], chest: [-3 * t, 0, 0], head: [0, 0, 0], arms: [1, -1].map((s) => ({ u: swing([0.12 * s, 0.12, 1], [0.95 * s, 0.02, 0.02], t), f: swing([-0.12 * s, 0.22, 1], [-0.12 * s, 0.75, 0.66], t), thumb: [0, 1, -0.6], girdle: [-2.5 * t, 0, 3 - 5 * t], curl: 0.95 })), feet: [{ at: [10, 8, 10] }, { at: [-10, 8, -16] }] }),
+    props: (B) => [post(0, 104), pulley(0, 166, 98), ...[1, -1].map((s) => ({ rope: [[0, 166, 93], V.mix([0, 166, 93], lie(B, s), 0.5), lie(B, s)], r: 0.6 }))], heat: { deltRear: 0.95, trapMid: 0.95, cuff: 0.85, trapLow: 0.6, teres: 0.5 }, labels: [['Rear shoulder', 'pulls elbows back', 'deltRearL', 2], ['Mid trapezius', 'squeezes blades', 'trapMidR', 3]] },
+});

@@ -71,8 +71,19 @@
   <header class="sheet-top"><h2 tabindex="-1" autofocus id="moves-title">Moves</h2><button type="button" class="plain" data-close>Close</button></header>
   <p id="moves-part" class="dim"></p>
   <div class="scroll">
+    <div id="joint-box">
+      <canvas id="joint" role="img"></canvas>
+      <div id="joint-sides" class="picks" role="radiogroup" aria-label="Which side hurts?"></div>
+      <p id="joint-who"></p>
+    </div>
+    <div id="moves-how">
+      <h3 class="part-title" id="moves-ask">How is it now?</h3>
+      <div id="moves-levels" class="picks" role="radiogroup" aria-labelledby="moves-ask"></div>
+      <p id="moves-level" class="dim"></p>
+      <div id="moves-goal"></div>
+    </div>
     <div id="moves-list"></div>
-    <p class="dim">Go slowly. A stretch should pull, not hurt. With a new or bad injury, ask a doctor or physio which of these are safe for you.</p>
+    <p class="dim">Go slowly. A stretch should pull, not hurt. This is general advice, not a diagnosis. See a doctor if you cannot put weight on it, if it looks out of place, gives way or goes numb, or if it is not better after a few weeks. The colors in the diagrams are estimates.</p>
   </div>
 </dialog>
 
