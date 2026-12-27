@@ -6,7 +6,10 @@ import * as Lungs from './lungs-rules.js';
 import { makeBackup, readBackup } from './saved.js';
 import * as Sports from './sports-rules.js';
 import { SPORTS, BELT_NAMES, sportById, sportName, stageName } from '../data/sports.js';
-import { STAGES, stageOf, LEVEL_TEXT } from '../data/lungs.js';
+import { STAGES, stageOf, LEVEL_TEXT, MICRO, PARTS as LUNG_PARTS } from '../data/lungs.js';
+import { microNames } from './micro.js';
+import { Canvas } from '../art/pixel.js';
+import { glowing } from '../art/scan.js';
 import * as Gut from './gut-rules.js';
 import { openStore } from './store.js';
 import { loadArt, loadOne, loadLungs, hasArt, detailed, chooseDetailed, picture, lungs as lungPicture, sportChange } from './pictures.js';
@@ -402,10 +405,38 @@ function renderLungsButton() {
   b.style.setProperty('--part', `${Math.min(100, (l.minutes / l.goal) * 100)}%`);
   b.setAttribute('aria-label', `Lungs: level ${l.level} of ${Lungs.TOP}, ${l.minutes} of ${l.goal} minutes this week`);
 }
-$('open-lungs').onclick = async () => { await loadLungs(); if ($('lungs').open) return; seenLevel = store.lungsSeen(); $('lungs').showModal(); $('lungs').querySelector('.scroll').scrollTop = 0; renderLungs(); };
-whenClosed('lungs', () => stopLungs());
+$('open-lungs').onclick = async () => { await loadLungs(); if ($('lungs').open) return; seenLevel = store.lungsSeen(); lungsNear = 0; lungNames.clear(); $('lungs').showModal(); $('lungs').querySelector('.scroll').scrollTop = 0; renderLungs(); };
+whenClosed('lungs', () => { stopLungs(); lungsZoom = false; });
 const resumeLungs = () => { if ($('lungs').open && !document.querySelector('#log[open], #reveal[open]')) renderLungs(); };
 whenClosed('log', () => { resumeLungs(); sportsArea.resume(); });
+
+// The microscope: from the lungs to a bronchus with its alveoli, then to one alveolus, and from there back out.
+let lungsNear = 0, lungsZoom = false, lungArt = null; // lungsNear: 0 the lungs, 1 the airways, 2 one alveolus
+const LUNG_VIEWS = [null, 'airways', 'alveolus'], lungNames = microNames({ $, el, id: 'lungs' });
+const loadLungArt = () => (lungArt ??= Promise.all([import('../art/airways.js'), import('../art/alveolus.js'), import('../art/micro-kit.js')]).then(([airways, alveolus, { lens }]) => ({ airways, alveolus, lens })).catch((e) => { lungArt = null; throw e; }));
+function lungWords(art, level) {
+  const id = LUNG_VIEWS[lungsNear], text = id && MICRO[id].findLast(([from]) => level >= from)[1];
+  $('lungs-lens').textContent = ['Microscope', 'One alveolus', 'Zoom out'][lungsNear];
+  $('lungs-text').textContent = !id ? LEVEL_TEXT[level] : lungsNear === 1 ? `Here ${art.airways.blood(level)}% of the capillaries carry blood.` : `Here ${art.alveolus.crossing(level)} bits of oxygen cross with each breath.`;
+  if (id) $('lungs-art').setAttribute('aria-label', `${lungsNear === 1 ? 'A bronchus and its alveoli' : 'One alveolus'} at level ${level}. ${text}`);
+  lungNames.show(id ? { key: id, list: LUNG_PARTS[id], at: art[id].parts(), text, W: art.airways.W, H: art.airways.H } : null);
+}
+async function lungMicro(level) {
+  const art = await loadLungArt(), id = LUNG_VIEWS[lungsNear]; if (!$('lungs').open || !id || lungsZoom) return;
+  stopLungs(); fitPart($('lungs-art'), art.airways, [0, 0, art.airways.W, art.airways.H]); lungWords(art, level);
+  stopLungs = cycle($('lungs-art'), 72, (t) => art[id].draw(level, { t }), 14, 0);
+}
+$('lungs-lens').onclick = async () => {
+  if (lungsZoom) return; lungsZoom = true;
+  const art = await loadLungArt(), l = lungsNow(), { W, H } = art.airways, from = lungsNear, to = (from + 1) % 3, pic = lungPicture(l.air, l.extra), canvas = $('lungs-art');
+  const whole = () => { // the lungs, cut to the same frame as the microscope views, so nothing jumps
+    const all = glowing(pic.draw(l.level, { t: 0 })), [left, top, right] = l.level < TANKS && pic.fine ? LUNGS_PART : [0, 0, all.w], k = (right - left) / W, out = new Canvas(W, H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) out.data[y * W + x] = all.data[Math.min(all.h - 1, Math.floor(top + y * k)) * all.w + Math.min(all.w - 1, Math.floor(left + x * k))]; return out;
+  }, shown = (n) => (n ? art[LUNG_VIEWS[n]].draw(l.level) : whole()), a = shown(from), b = shown(to), spot = from === 1 ? art.airways.SAC_SPOT : [90, 150];
+  lungsNear = to; lungNames.clear(); stopLungs(); fitPart(canvas, art.airways, [0, 0, W, H]); lungWords(art, l.level);
+  const end = () => { lungsZoom = false; if ($('lungs').open) renderLungs(); }; if (calm()) return end();
+  stopLungs = loop((_, sec) => { if (!$('lungs').open) { lungsZoom = false; return false; } const p = Math.min(1, sec / 1.1); blit(canvas, to ? art.lens(a, b, p, spot) : art.lens(b, a, 1 - p, spot)); if (p < 1) return true; end(); return false; }, 24);
+};
 
 function lungBar(box, level, fresh) {
   const row = el('div', { className: 'stages' }, ...Array.from({ length: Lungs.TOP }, (_, i) => {
@@ -417,10 +448,11 @@ function lungBar(box, level, fresh) {
 }
 function renderLungs() {
   const l = lungsNow(), w = week(), canvas = $('lungs-art'), left = l.goal - l.minutes, pic = lungPicture(l.air, l.extra);
-  stopLungs();
-  if (pic.fine) fitPart(canvas, { W: pic.w, H: pic.h }, l.level < TANKS ? LUNGS_PART : [0, 0, pic.w, pic.h]); else { unfitPart(canvas); place(canvas, pic, 520); }
-  canvas.setAttribute('aria-label', `Lungs at level ${l.level}: ${stageOf(l.level).name}`);
-  if (seenLevel !== null && seenLevel > l.level && !calm()) { // they slipped since the last visit: show it, gently
+  if (!lungsZoom) stopLungs();
+  if (lungsZoom) ; else if (lungsNear) lungMicro(l.level);
+  else if (pic.fine) fitPart(canvas, { W: pic.w, H: pic.h }, l.level < TANKS ? LUNGS_PART : [0, 0, pic.w, pic.h]); else { unfitPart(canvas); place(canvas, pic, 520); }
+  if (!lungsNear) canvas.setAttribute('aria-label', `Lungs at level ${l.level}: ${stageOf(l.level).name}`);
+  if (lungsNear || lungsZoom) ; else if (seenLevel !== null && seenLevel > l.level && !calm()) { // they slipped since the last visit: show it, gently
     const from = seenLevel;
     stopLungs = loop((_, t) => { const p = Math.min(1, t / 2.4); show(canvas, pic.draw(from + (l.level - from) * p)); if (p === 1) { stopLungs = breathe(canvas, pic, l.level); return false; } }, 12);
   } else stopLungs = breathe(canvas, pic, l.level);
@@ -428,7 +460,7 @@ function renderLungs() {
 
   $('lungs-level').textContent = l.level ? `Level ${l.level}: ${stageOf(l.level).name}` : stageOf(0).name;
   lungBar($('lungs-bar'), l.level);
-  $('lungs-text').textContent = LEVEL_TEXT[l.level];
+  if (!lungsNear) $('lungs-text').textContent = LEVEL_TEXT[l.level];
   $('lungs-minutes').textContent = `${l.minutes} of ${l.goal} minutes this week`;
   $('lungs-meter').style.setProperty('--part', `${Math.min(100, (l.minutes / l.goal) * 100)}%`);
   $('lungs-meter').parentElement.classList.toggle('full', l.reached);

@@ -141,7 +141,9 @@
 <dialog id="lungs" class="sheet" aria-labelledby="lungs-title">
   <header class="sheet-top"><h2 tabindex="-1" autofocus id="lungs-title">Lungs</h2><button type="button" class="plain" data-close>Close</button></header>
   <div class="scroll">
-    <div class="wide-art"><canvas id="lungs-art" class="closeup" role="img"></canvas></div>
+    <div class="wide-art"><canvas id="lungs-art" class="closeup" role="img"></canvas><i id="lungs-ring" class="ring" aria-hidden="true" hidden></i><button type="button" id="lungs-lens" class="mid lens">Microscope</button></div>
+    <div id="lungs-parts" class="parts" role="group" aria-label="What you can see" hidden></div>
+    <p id="lungs-part" class="dim part" aria-live="polite" hidden></p>
     <p id="lungs-level" class="step"></p>
     <div id="lungs-bar" class="bars" aria-hidden="true"></div>
     <p id="lungs-text"></p>
