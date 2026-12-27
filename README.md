@@ -35,6 +35,7 @@ In Settings, tap the version number five times. Test mode works on a copy of you
 | `js/lungs-rules.js` | Weekly cardio target, lung levels, freezing, and what grows after level 24 |
 | `js/sports-rules.js`, `js/sports-screen.js` | Sport levels, dust, the slow slip, extra parts, and what grows after level 24 |
 | `js/liver-rules.js`, `js/liver-screen.js` | The liver: drinks against a yearly limit |
+| `js/kidneys-rules.js`, `js/kidneys-screen.js` | The kidneys: sodium against a daily limit |
 | `js/checkin-rules.js`, `js/checkin-screen.js` | The weekly check-in: one tap for each yes, saved as ordinary sessions and gut points |
 | `js/app.js` | The main screen, the body sections, lungs, logging and settings |
 | `js/store.js`, `js/saved.js` | Saving, test mode, backups, and upgrading older saved data |

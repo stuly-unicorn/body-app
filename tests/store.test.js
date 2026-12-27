@@ -8,6 +8,7 @@ import * as Lungs from '../js/lungs-rules.js';
 import * as Brain from '../js/brain-rules.js';
 import * as Sports from '../js/sports-rules.js';
 import * as Liver from '../js/liver-rules.js';
+import * as Kidneys from '../js/kidneys-rules.js';
 import * as Saved from '../js/saved.js';
 import { openStore } from '../js/store.js';
 import { PARTS } from '../data/sections.js';
@@ -39,10 +40,11 @@ function everything() {
   e = Brain.rateSleep(e, 'good', D, next()); e = Brain.jumpBrain(e, 9, D, next());
   e = Sports.setBelt(e, BELT_NAMES[1][0], 2, D, next()); e = Sports.setUnit(e, 'mi', D, next()); e = Sports.jumpSport(e, 'running', 5, D, next());
   e = Liver.setLimit(e, 52, D, next()); e = Liver.setGrams(e, 14, D, next()); e = Liver.addDrink(e, 1.5, D, next(), 'd1');
+  e = Kidneys.addSodium(e, 2300, D, next(), 'k1'); e = Kidneys.jumpKidneys(e, 4, D, next());
   return [...e, { type: 'course', id: 'c1', semester: 1, spot: 0, name: 'Invented', kind: 'percent', date: D, at: next() }, { type: 'result', id: 'r1', course: 'c1', part: 'branches', name: 'Midterm', grade: { kind: 'percent', value: 80 }, date: D, at: next() }];
 }
 // Where everything stands, as the screens show it.
-const standing = (e, today = '2027-02-10') => ({ body: Body.replay(e), gut: Gut.gut(e, today), lungs: Lungs.lungs(e, today), brain: Brain.brain(e, today), sports: Sports.allSports(e, today), liver: Liver.liver(e, today), choices: Sports.choices(e) });
+const standing = (e, today = '2027-02-10') => ({ body: Body.replay(e), gut: Gut.gut(e, today), lungs: Lungs.lungs(e, today), brain: Brain.brain(e, today), sports: Sports.allSports(e, today), liver: Liver.liver(e, today), kidneys: Kidneys.kidneys(e, today), choices: Sports.choices(e) });
 
 test('every kind of entry is covered by these tests', async () => {
   const { readFileSync } = await import('node:fs'), known = [...readFileSync(new URL('../js/saved.js', import.meta.url), 'utf8').matchAll(/e\.type === '(\w+)' &&/g)].map((m) => m[1]);
@@ -141,8 +143,8 @@ test('test mode never touches real progress, also when the phone is full or the 
 
 // ---- backup files ------------------------------------------------------------------------
 test('a damaged backup is refused with a sentence a person can read', () => {
-  const wrap = (events, more = {}) => JSON.stringify({ format: Saved.FORMAT, version: 8, events, ...more });
-  for (const bad of [...BROKEN, wrap([null]), wrap([{ type: 'level', part: 'arms.left', level: 'red', at: 1e300 }], { version: 1 }), wrap([], { version: 9 }), wrap([], { version: '8' }), Saved.makeBackup(everything()).slice(0, 900)])
+  const wrap = (events, more = {}) => JSON.stringify({ format: Saved.FORMAT, version: Saved.VERSION, events, ...more });
+  for (const bad of [...BROKEN, wrap([null]), wrap([{ type: 'level', part: 'arms.left', level: 'red', at: 1e300 }], { version: 1 }), wrap([], { version: Saved.VERSION + 1 }), wrap([], { version: '8' }), Saved.makeBackup(everything()).slice(0, 900)])
     assert.throws(() => Saved.readBackup(bad, PARTS), (e) => /^That (file|backup) /.test(e.message), bad.slice(0, 60));
   for (const savedAt of ['nonsense', 5e20, {}, undefined]) assert.equal(Saved.readBackup(wrap(everything(), { savedAt }), PARTS).savedAt, undefined, 'a date that cannot be shown is left out');
 });

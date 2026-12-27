@@ -1,4 +1,4 @@
-// The five pictures that hover over the table on the main screen: 52 x 48 pixels each, lit from the top left.
+// The six pictures that hover over the table on the main screen: 52 x 48 pixels each, lit from the top left.
 import { Canvas, Mask, hex, ramp, mix, noise, curve, blob, ellipse, limb, path, paint } from './pixel.js';
 
 export const W=52, H=48;
@@ -70,3 +70,21 @@ export function drawTableSports(){ const c=new Canvas(W,H), G=ramp('#3f2206','#7
   const D=ramp('#160d16','#33202e','#4d3344','#6b4a5c','#8e6a7c'); for(const [y0,y1,w] of [[38,40,10],[41,46,13]]) for(let y=y0;y<=y1;y++) for(let x=26-w;x<26+w;x++) c.set(x,y,x===26-w||x===25+w||y===46?D[0]:y===y0?D[4]:x<22?D[3]:x<32?D[2]:D[1]);
   for(let y=42;y<=44;y++) for(let x=18;x<34;x++) c.set(x,y,y===42?G[5]:y===44?G[2]:G[4]); for(const x of [20,21,23,24,26,28,29,31]) c.set(x,43,G[1]);
   for(const [x,y,r] of [[12,12,2]]) for(let k=-r;k<=r;k++){ c.set(x+k,y,0xffffff); c.set(x,y+k,0xffffff); } return c; }
+
+// Two kidneys with their pipes: scarred and gray at -1, healthy at 0, gold, crystal and blue at 1.
+export function drawTableKidneys(part = 0) { const c=new Canvas(W,H), bad=Math.min(1,Math.max(0,-part)), good=Math.min(1,Math.max(0,part)), to=(a,b,k)=>a.map((v,i)=>mix(v,b[Math.min(i,b.length-1)],k));
+  const SHELL=to(to(ramp('#3a0a14','#74202c','#a83c3c','#d2604e','#ec8c6a','#fabc96','#ffe8d4'),ramp('#30060a','#7c1a18','#b83a28','#dc5a34','#f4864e','#ffb880','#ffe8c0'),Math.min(1,bad*2)),ramp('#1c141c','#33272f','#4e4048','#6c5c62','#8c7a7c','#aa9a98','#ccc0ba'),Math.max(0,bad*2-1));
+  const CONE=to(to(ramp('#4a0a18','#8c2030','#c04048','#ea8078'),ramp('#0a3a5c','#1a86b0','#4ad0ee','#d8fcff'),Math.min(1,Math.max(0,good*3-1))),ramp('#1c141c','#40343c','#5c4e54','#82727a'),bad), WATER=to(to(ramp('#8a5c10','#e2b43c','#fff0a8'),ramp('#127ea6','#3cd4f4','#e0fcff'),Math.min(1,good*3.4)),ramp('#2c1c0a','#5e4218','#8e6c34'),bad), GOLD=ramp('#6a4410','#d89a2c','#ffd860','#fff6c8');
+  const RED=ramp('#5a1020','#c23a3a','#f58a70').map((v)=>mix(v,hex('#5a4a52'),bad*.6)), BLUE=ramp('#123a5c','#2d6fae','#72b2f2').map((v)=>mix(v,hex('#5a4a52'),bad*.6));
+  paint(c,tube([[24,0],[24,47]],1.9),BLUE,{round:2}); paint(c,tube([[28,0],[28,47]],1.9),RED,{round:2});
+  for(const s of [-1,1]) { const X=(x)=>26+s*(26-x), low=s>0?0:2, P2=(p)=>p.map(([x,y])=>[X(x),y+low]);
+    paint(c,tube(P2([[18,17],[24,16]]),1.4),RED,{round:1}); paint(c,tube(P2([[18,21],[24,20]]),1.4),BLUE,{round:1});
+    const m=B(P2([[9,4],[15,4.5],[19,9],[19,14],[16,18],[15,20],[16.5,22.5],[20,27],[19.5,33],[15,37],[9,37],[4,32],[1.5,24],[1.5,15],[4.5,7.5]])); paint(c,m,SHELL,{round:7,bias:.02});
+    const inner=m.shrink(3); inner.each((x,y)=>dark(c,x,y,SHELL[1],.35));
+    const hub=[X(14.5),20.5+low]; for(const [x,y] of [[10.5,8.5],[6,14],[4.6,20.5],[6,27],[10.5,32.5],[15.5,31.5],[15,9]]) { const e=[X(x),y+low], dx=e[0]-hub[0], dy=e[1]-hub[1], l=Math.hypot(dx,dy), cone=B([[hub[0]+dx*.3,hub[1]+dy*.3],[e[0]-dy/l*2.6,e[1]+dx/l*2.6],[e[0]+dx/l,e[1]+dy/l],[e[0]+dy/l*2.6,e[1]-dx/l*2.6]]).and(m.shrink(2)); paint(c,cone,CONE,{round:3,bias:.05}); }
+    paint(c,tube(P2([[14,14],[14.5,20.5],[14,27]]),1.3,1.3),WATER,{round:2,bias:.1}); paint(c,tube(P2([[14.5,20.5],[19,23],[21.5,29],[21,38],[23,46]]),2.1,1.3),WATER,{round:2,bias:.06});
+    if(good>.02) m.shrink(1).minus(m.shrink(2)).each((x,y)=>{ if((x*3+y*2)%5===0) c.set(x,y,GOLD[2+(y<18)]); });
+    if(good>.68) { const ring=m.minus(m.shrink(2)); ring.each((x,y)=>{ if(s*(x-26)>13||y>33+low||y<7+low) c.set(x,y,ramp('#4a5668','#8c9cb0','#ccd8e6','#ffffff')[y<14?3:y<22?2:y<31?1:0]); }); }
+    if(bad>.15) [[8,11],[12,26],[6,22],[9,31],[11,16],[5,17],[15,33],[13,9]].forEach(([x,y],i)=>{ if(bad*8>i) { const q=X(x); c.set(q,y+low,0xffffff); c.set(q+1,y+low,hex('#cfdcf0')); c.set(q,y+low+1,hex('#cfdcf0')); c.set(q+1,y+low+1,hex('#8494b4')); } });
+    shine(c,m,P2([[4,22],[4,15],[7,9]]),0xffffff,bad>.5?.15:.5); }
+  return c; }
