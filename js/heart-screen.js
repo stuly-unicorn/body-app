@@ -82,7 +82,7 @@ export function heartScreen({ $, el, store, change, ask, whenClosed, count, day,
     busy = true; if (!change(after)) { busy = false; return; }
     kinds.clear(); const to = now(); render(from.points);
     try { await settle(from.part, to.part); } finally { busy = false; }
-    picture();
+    if (store.events === after) picture(); else render(); // undone or changed while it was still growing
   };
   // The fat runs through the arteries of the heart, the lens opens, and the plaque grows. One slow, soft glow, never a flash.
   async function settle(from, to) {

@@ -93,12 +93,12 @@ export function kidneysScreen({ $, el, store, change, ask, whenClosed, day, long
 
   // From one level to another: an upgrade gets its own screen, damage creeps in slowly.
   async function move(from, to) {
-    busy = true; stop();
+    busy = true; stop(); zooming = false;
     try {
       const pic = await loadKidneys(); render(); if (near) lookUp(pic, to); store.noteKidneysSeen(to);
       if (to > from) await upgrade(pic, from, to); else await slip(pic, from, to);
     } finally { busy = false; }
-    if ($('kidneys').open) picture();
+    if ($('kidneys').open) { if (now().level === to) picture(); else render(); } // an entry can be removed meanwhile
   }
   function slip(pic, from, to) {
     const canvas = $('kidneys-art'), stages = []; bar($('kidneys-bar'), to, to || null);

@@ -85,13 +85,14 @@ export function gutScreen({ $, el, store, change, ask, whenClosed, count, day, r
   $('gut-add').onclick = async () => {
     if (falling) { land(); await new Promise((done) => setTimeout(done)); if (falling) return; }
     const before = store.events, date = gutDate(), after = Gut.addPoint(before, date), result = Gut.compareGut(before, after, store.today());
+    if (zooming) { stopGut(); zooming = false; } // the microscope was still moving
     falling = true;
     if (!change(after)) { falling = false; return; }
     try {
       const art = await loadGut();
       await arrive(art, result.from, Log.weekOf(date) === week());
       falling = false;
-      if (result.earned && $('gut').open) await revealGut(art, result);
+      if (result.earned && $('gut').open && gutNow().step >= result.to) await revealGut(art, result);
     } finally { falling = false; }
     gutPicture();
   };

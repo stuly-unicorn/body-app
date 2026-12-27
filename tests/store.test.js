@@ -164,6 +164,7 @@ test('a year of random taps always gives progress that opens again', () => {
         () => (all.length ? Log.editSession(e, of(all).id, { parts: [], ...cardio, date: some }) : e), () => (all.length ? Log.editSession(e, of(all).id, { parts: ['neck'], sport: null, date: some }) : e), () => (all.length ? Log.deleteSession(e, of(all).id) : e),
         () => Gut.addPoint(e, some, of([...Gut.TAGS, undefined]), at), () => Brain.rateSleep(e, of([...Brain.RATINGS, null]), some, at), () => Lungs.setTarget(e, 1 + r(1440), date, at), () => Lungs.setFreeze(e, Boolean(r(2)), date, at),
         () => Liver.setLimit(e, 1 + r(999), date, at), () => Liver.addDrink(e, (1 + r(99)) / 2, some, at), () => Sports.setBelt(e, of(BELT_NAMES)[0], r(5), date, at), () => Sports.setUnit(e, of(['km', 'mi']), date, at),
+        () => Heart.addFat(e, Object.keys(Heart.KINDS).filter((_, k) => k === i % 4 || r(2)), some, at), () => Heart.deleteFat(e, Heart.lastMeal(e)?.id), () => Kidneys.addSodium(e, 1 + r(4000), some, at), () => Kidneys.deleteSodium(e, Kidneys.lastEntry(e)?.id),
       ];
       e = of(taps)();
     }

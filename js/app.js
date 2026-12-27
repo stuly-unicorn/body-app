@@ -527,7 +527,7 @@ const checkinArea = checkinScreen({ $, el, store, change, range, async celebrate
 
 let editing = null; // the session being changed, or null while logging a new one
 function openLog(picked = [], session = null, sport = session?.sport) {
-  stopLungs(); sportsArea.stop();
+  stopLungs(); lungsZoom = false; sportsArea.stop();
   editing = session;
   const day = $('log-date');
   day.min = Log.WEEK_ONE; day.max = store.today(); day.value = session?.date ?? store.today();
