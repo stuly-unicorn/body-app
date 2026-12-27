@@ -4,6 +4,12 @@
 // Sanford Health (inner ankle tendon, MCL sprain), and AAOS OrthoInfo (Achilles, knee, hip and shoulder programs).
 // Where they name no exact move or amount, it is a general starting point.
 
+import { by } from './moves-by.js';
+import * as arms from './moves-arms.js';
+import * as trunk from './moves-trunk.js';
+import * as chestCore from './moves-chest-core.js';
+import * as legs from './moves-legs.js';
+
 // name: [kind, how to do it, how much]. kind: S stretch, M move, T strengthen
 export const HOW = {
   'Ankle pumps': ['M', 'Sit with your foot in the air. Point your toes away from you, then pull them back up. Stay where it does not hurt.', '20 slow times each side'],
@@ -143,7 +149,6 @@ export const HOW = {
 
 // Which side of a joint hurts. who: what it often is. avoid: what to leave out. Then the names of the moves for each level of js/body-rules.js.
 // A level with more to say is { goal, avoid, next, moves }. next: when you are ready for the level after it.
-const by = (red, orange, yellow, green) => Object.fromEntries(Object.entries({ red, orange, yellow, green }).map(([k, v]) => [k, typeof v === 'string' ? { moves: v.split(' + ') } : { ...v, moves: v.moves.split(' + ') }]));
 export const RECOVERY = {
   ankles: {
     anterior: { who: 'Stiffness or pinching in front when you squat, sore shin tendons, or a sprain that never bent fully again.', avoid: 'Do not force the knee over the toes while the front still pinches.', levels: by(
@@ -247,3 +252,4 @@ export const RECOVERY = {
       { goal: 'Make them strong while they are long, so they do not tear in a sprint.', avoid: 'Add weight and speed slowly, not both in the same week.', next: 'Stay here. Slow lowering is what keeps them safe.',
       moves: 'Nordic lowers + Single-leg deadlift + One-leg bridge + Bridge walk-outs + Deadlift with a weight' }) } },
 };
+for (const more of [arms, trunk, chestCore, legs]) { Object.assign(HOW, more.HOW); Object.assign(RECOVERY, more.RECOVERY); }

@@ -28,14 +28,14 @@ const MUSCLES = [
   ['triceps', { w: 2.2, h: 2.1, n: [0, 0, -1], end: 0.15 }, 'scap 15 138 -4.4/hum 16.2 128 -4/hum 17 119 -3.6/fore 18 111.6 -3', 'hum 20 137 -3/hum 20.4 127 -3.6/hum 19.4 118 -3.6/fore 18.2 111.6 -3', 'hum 15.8 128 -1.6/hum 15.8 120 -2.2/fore 17 112 -2.6'],
   // forearm
   ['forearm', { w: 1.8, h: 1.7, n: [1, 0, 0.5], end: 0.12 }, 'hum 20 121 .2/hum 20.7 114 .8/fore 20.2 105 1.6/wrist 18.8 87 1.6', 'hum 20.4 117 -.4/fore 21 107.5 .3/fore 20.2 100 1/wrist 19.2 86 1.2'],
-  ['forearm', { w: 1.7, h: 1.5, n: [1, 0, -0.6], end: 0.12 }, 'hum 20.6 113.5 -1/fore 21 104.5 -1/wrist 19.8 94 -.6/hand 19.2 82 .8', 'hum 20.2 112.5 -2/fore 20.4 103.5 -2.7/wrist 19.6 94 -1.8/hand 19.2 82 -.6', 'hum 18.8 111 -3/fore 19 102 -3.7/wrist 18.6 93 -2.8/hand 18.8 82.6 -2.4'],
-  ['forearm', { w: 1.7, h: 1.5, n: [-1, 0, 0.3], end: 0.12 }, 'hum 15.6 113.6 0/fore 15.4 104.5 1.4/wrist 16.6 93 1.2/hand 17 82 1.2', 'hum 15.2 112.6 -1.2/fore 14.9 103.5 -.4/wrist 16.2 93 0/hand 16.8 82 0', 'hum 15.6 111.4 -2.4/fore 15.8 102.4 -2.6/wrist 16.8 93 -2/hand 17.2 83 -2.4'],
+  ['extensors', { w: 1.7, h: 1.5, n: [1, 0, -0.6], end: 0.12 }, 'hum 20.6 113.5 -1/fore 21 104.5 -1/wrist 19.8 94 -.6/hand 19.2 82 .8', 'hum 20.2 112.5 -2/fore 20.4 103.5 -2.7/wrist 19.6 94 -1.8/hand 19.2 82 -.6', 'hum 18.8 111 -3/fore 19 102 -3.7/wrist 18.6 93 -2.8/hand 18.8 82.6 -2.4'],
+  ['flexors', { w: 1.7, h: 1.5, n: [-1, 0, 0.3], end: 0.12 }, 'hum 15.6 113.6 0/fore 15.4 104.5 1.4/wrist 16.6 93 1.2/hand 17 82 1.2', 'hum 15.2 112.6 -1.2/fore 14.9 103.5 -.4/wrist 16.2 93 0/hand 16.8 82 0', 'hum 15.6 111.4 -2.4/fore 15.8 102.4 -2.6/wrist 16.8 93 -2/hand 17.2 83 -2.4'],
   ['teres', { w: 1.9, h: 1.6, n: [0.4, -0.2, -1], end: 0.3 }, 'scap 9.6 129.6 -10/scap 14 132.6 -7.4/hum 18 132 -2'],
   ['serratus', { w: 1.5, h: 1, n: [1, 0, 0.5], end: 0.15 }, 'thorax 11 131.6 8.4/thorax 14.4 132.4 4.6/thorax 14.6 134 -4', 'thorax 11.4 128.6 8.6/thorax 14.6 129.4 4.2/thorax 15 131.6 -4', 'thorax 11.6 125.6 8.4/thorax 14.8 126.4 4/thorax 15.2 129 -4', 'thorax 12.2 122.6 7.4/thorax 14.9 123.6 3.2/thorax 15.2 126.4 -4', 'thorax 12.8 119.8 6/thorax 14.8 121 2.2/thorax 15 124 -4.4'],
   ['lowerBack', { w: 2, h: 1.4, n: [0, 0, -1], end: 0.2 }, 'pelvis 1.8 94 -9/trunk 2.2 106 -8.8/thorax 2.6 120 -10'],
   // neck and face
   ['neck', { w: 1.5, h: 1.3, n: [0.7, 0, 0.7], end: 0.3 }, 'head 6 164 -3/thorax 4.4 152 2/thorax 1 143.4 6.8', 'head 6 164 -4/thorax 5.2 151.4 .2/thorax 5 145 5'],
-  ['neck', { w: 1.7, h: 1.5, n: [0.6, 0, -0.6], end: 0.5 }, 'head 4.6 164 -5.4/thorax 4.8 151 -4/thorax 7 145.6 -2.6', 'head 2.8 163.6 -6.4/thorax 3 152 -6/thorax 4 147 -6', 'head 4.4 162 -2.4/thorax 4.6 150.6 -1.6/thorax 7 145.4 1'],
+  ['neckBack', { w: 1.7, h: 1.5, n: [0.6, 0, -0.6], end: 0.5 }, 'head 4.6 164 -5.4/thorax 4.8 151 -4/thorax 7 145.6 -2.6', 'head 2.8 163.6 -6.4/thorax 3 152 -6/thorax 4 147 -6', 'head 4.4 162 -2.4/thorax 4.6 150.6 -1.6/thorax 7 145.4 1'],
   ['neck', { w: 1.2, h: 0.9, n: [0.2, 0, 1], end: 0.5 }, 'head 1.2 157.4 3/thorax 1.1 150.6 3.2/thorax .8 143.8 6', 'head 3 157.4 2/thorax 2.6 151 2.4/thorax 2 144.4 5'],
   ['jaw', { w: 1.7, h: 0.9, n: [1, 0, 0], end: 0.4 }, 'head 6 163.6 3.6/head 5.8 160 2/head 5.2 156.6 1.6'],
   ['jaw', { w: 3.4, h: 0.9, n: [1, 0.15, 0], end: 0.35 }, 'head 6.3 172.6 -2.6/head 6.6 168.6 -.2/head 6.3 164.6 2.6'],
@@ -72,7 +72,7 @@ const MUSCLES = [
 const TRUNK = [[90.7, 0, 0, -1, 1], [90.7, 3, 2, -1, 1], [91, 6, 4, -1, 1], [91.8, 9, 5.8, -1, 1], [93.2, 11.4, 7.2, -1.1, 1], [95, 13, 8.2, -1.2, 1], [95, 13, 8.2, -1.2], [100, 12.4, 7.8, -.6], [105, 11.6, 7.8, 0], [111, 11.6, 8.2, .6], [117, 12.8, 9, .4], [123, 13.6, 9.6, 0], [129, 13.6, 9.8, -.6], [135, 12.6, 9.4, -1.2], [140, 10.6, 8, -1.8], [144, 7.6, 5.8, -1.6], [148, 4, 4, -2], [152, 3.4, 3.6, -2.4], [158, 3.4, 3.6, -1.6]];
 
 // ---- the skull, carved out of simple shapes ----
-const SKULL = (() => {
+export const SKULL = (() => {
   const ell = (q, c, r) => { const a = [(q[0] - c[0]) / r[0], (q[1] - c[1]) / r[1], (q[2] - c[2]) / r[2]], k = Math.hypot(...a); return (k - 1) * Math.min(...r); };
   const cap = (q, a, b, r) => { const d = V.sub(b, a), t = Math.max(0, Math.min(1, V.dot(V.sub(q, a), d) / V.dot(d, d))); return V.len(V.sub(q, V.add(a, d, t))) - r; };
   const soft = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k / 4; }, cut = (a, b, k) => -soft(-a, b, k);
@@ -95,6 +95,7 @@ const SKULL = (() => {
 // ---- bones into place ---------------------------------------------------------------------
 // pose: { pelvis: [x,y,z], hips: [pitch,yaw,roll], chest: [...], head: [...], arms: [left,right], feet: [left,right] }
 //   arm: { u, f } directions of upper arm and forearm, or { hand, pole }; both may have thumb, wrist (hand direction), front, girdle: [x,y,z] shift of the shoulder blade
+//   hand: curl 0 (flat) to 1 (fist), or fingers: [index, middle, ring, little] with one curl each; spread 0 to 1; thumbIn 0 to 1 lays the thumb across the palm
 //   foot: { at, pole, dir, up }
 export function stand(pose) {
   const B = {}, put = (name, side, R, o) => { const a = AT[name]; B[name + side] = { R, o, a: [a[0] * (side || 1), a[1], a[2]] }; if (side) B[name + (side > 0 ? 'L' : 'R')] = B[name + side]; }, go = (b, q) => V.add(b.o, M.mul(b.R, V.sub(q, b.a)));
@@ -111,7 +112,7 @@ export function stand(pose) {
       let z = V.add(f, u, -V.dot(f, u)); if (V.len(z) < 0.2 || a.front) { const w = a.front ?? M.mul(Rt, V.dot(u, Rt[2]) > 0.6 ? [0, 1, 0] : [0, 0, 1]); z = V.add(w, u, -V.dot(w, u)); }
       const H = frame(V.add([0, 0, 0], u, -1), z); put('hum', side, H, s); const e = V.add(s, u, 30), F = frame([-f[0], -f[1], -f[2]], V.cross(H[0], [-f[0], -f[1], -f[2]])); put('fore', side, F, e);
       const thumb = a.thumb ? V.add(a.thumb, f, -V.dot(a.thumb, f)) : F[2]; put('wrist', side, frame([-f[0], -f[1], -f[2]], thumb), e);
-      const d = V.unit(a.wrist ?? f); put('hand', side, frame([-d[0], -d[1], -d[2]], a.thumb ?? thumb), V.add(e, f, 26)); B['curl' + side] = a.curl ?? 0.25;
+      const d = V.unit(a.wrist ?? f); put('hand', side, frame([-d[0], -d[1], -d[2]], a.thumb ?? thumb), V.add(e, f, 26)); B['curl' + side] = a.curl ?? 0.25; B['fingers' + side] = a.fingers ?? [1, 1, 1, 1].map(() => a.curl ?? 0.25); B['spread' + side] = a.spread ?? 0; B['thumb' + side] = a.thumbIn ?? 0;
     }
   };
   let root = pose.pelvis ?? [0, 91, 0]; build(root);
@@ -134,20 +135,21 @@ export function stand(pose) {
   return B;
 }
 
+const ALSO = { extensors: 'forearm', flexors: 'forearm', neckBack: 'neck' }; // the smaller groups join in when only the large one is named
 export function skin(mesh, B, heat, props = []) {
   mesh.start(); const middle = {};
   { const at = mesh.n; for (const [y, w, d, z, under] of TRUNK) { const bone = y > 150 ? 'head' : 'trunk'; for (let j = 0; j <= 28; j++) { const a = j / 28 * 2 * Math.PI, q = [w * Math.sin(a), y, z + d * Math.cos(a)]; mesh.corner(B.go(bone === 'head' ? 'thorax' : 'trunk', q), B.dir(y > 108 ? 'thorax' : 'pelvis', under ? V.unit([Math.sin(a) * w / 13, (y - 95) / 4.4 - 0.05, Math.cos(a) * w / 13]) : V.unit([Math.sin(a) / w, 0, Math.cos(a) / d]), 1), 200, 0, 0.12, under ? 0 : (y + Math.cos(a) * 3) * 0.55); } } mesh.grid(at, TRUNK.length, 29); }
-  for (const m of MUSCLES) { const h = heat[m.group + (m.side > 0 ? 'L' : 'R')] ?? heat[m.group] ?? 0.13 + 0.05 * (((m.id - 1) >> 1) * 7 % 5);
+  for (const m of MUSCLES) { const h = heat[m.group + (m.side > 0 ? 'L' : 'R')] ?? heat[m.group] ?? heat[ALSO[m.group] + (m.side > 0 ? 'L' : 'R')] ?? heat[ALSO[m.group]] ?? 0.13 + 0.05 * (((m.id - 1) >> 1) * 7 % 5);
     if (m.sheet) { const P = m.strands.map((s) => s.map(([b, ...q]) => B.go(b, q))), side = m.side > 0 ? 'L' : 'R', rest = 0.13 + 0.05 * (((m.id - 1) >> 1) * 7 % 5), heats = m.parts.map((g) => heat[g + side] ?? heat[g] ?? rest); m.face = B.dir(m.strands[0][0][0], m.n, m.side);
       const top = sheet(mesh, P, m, heats); for (const g of new Set(m.parts)) { const own = m.parts.map((x, k) => x === g ? k : -1).filter((k) => k >= 0), c = (own[0] + own[own.length - 1]) / 2 + 1; middle[g + side] = [top[9][Math.round(c / (P.length + 1) * 25)]]; } continue; }
     m.strands.forEach((s, k) => { const P = s.map(([b, ...q]) => B.go(b, q)), N = s.map(([b]) => B.dir(b, m.n, m.side)), before = mesh.n; tube(mesh, P, N, m.w, m.h, m.end ?? 0.45, m.id, k + 1, h, m.group === 'bone' ? 0 : 1.3, LONG, true, m.taper);
       const key = m.group + (m.side > 0 ? 'L' : 'R'), c = spline(P, 0.5); (middle[key] ??= []).push(V.add(c, V.unit(N[Math.floor(N.length / 2)]), m.h)); void before; }); }
   for (const side of [1, -1]) { // hands
-    const curl = B['curl' + side], q = (x, y, z) => B.go('hand', [x * side, y, z]), nn = B.dir('hand', [side, 0, 0], side), id = side > 0 ? 201 : 202;
-    tube(mesh, [q(18, 86, -1), q(18, 81, -1), q(18, 75.5, -1)], [nn, nn, nn], 3.6, 1.3, 0.75, id, 1, 0.12, 1.2, 8);
-    [[2, 8], [0, 9], [-1.9, 8.4], [-3.7, 6.6]].forEach(([z, l], k) => { const pts = [[0, 77]], a = [curl * 0.9, curl * 2.2, curl * 3]; for (const [i, part] of [0.45, 0.3, 0.25].entries()) { const [x, y] = pts[i]; pts.push([x - Math.sin(a[i]) * l * part, y - Math.cos(a[i]) * l * part]); } tube(mesh, pts.map(([x, y]) => q(18 + x, y, z)), pts.map(() => nn), 0.85, 0.8, 0.85, id, 2 + k, 0.12, 0, 9); });
-    [2, 0, -1.9, -3.4].forEach((z, k) => tube(mesh, [q(19, 86, z * 0.4), q(19.2, 81, z * 0.8), q(18.8, 76, z)], [nn, nn, nn], 0.45, 0.35, 0.8, id, 8 + k, 0.12, 0, 8));
-    tube(mesh, [q(17.6, 84.5, 1.6), q(16.6, 80, 4), q(16, 76, 4.8 - curl)], [nn, nn, nn], 1.1, 1, 0.75, id, 7, 0.12, 0, 8);
+    const curl = B['curl' + side], q = (x, y, z) => B.go('hand', [x * side, y, z]), nn = B.dir('hand', [side, 0, 0], side), id = side > 0 ? 201 : 202, F = B['fingers' + side], wide = B['spread' + side], ti = B['thumb' + side], warm = heat['hand' + (side > 0 ? 'L' : 'R')] ?? heat.hand ?? 0.12; middle['hand' + (side > 0 ? 'L' : 'R')] = [q(19, 81, 0)];
+    tube(mesh, [q(18, 86, -1), q(18, 81, -1), q(18, 75.5, -1)], [nn, nn, nn], 3.6, 1.3, 0.75, id, 1, warm, 1.2, 8);
+    [[2, 8], [0, 9], [-1.9, 8.4], [-3.7, 6.6]].forEach(([z, l], k) => { const pts = [[0, 77]], g = F[k], a = [g * 0.9, g * 2.2, g * 3], fan = wide * [0.34, 0.1, -0.14, -0.4][k]; for (const [i, part] of [0.45, 0.3, 0.25].entries()) { const [x, y] = pts[i]; pts.push([x - Math.sin(a[i]) * l * part, y - Math.cos(a[i]) * l * part]); } tube(mesh, pts.map(([x, y]) => q(18 + x, y, z + (77 - y) * fan)), pts.map(() => nn), 0.85, 0.8, 0.85, id, 2 + k, warm, 0, 9); });
+    [2, 0, -1.9, -3.4].forEach((z, k) => tube(mesh, [q(19, 86, z * 0.4), q(19.2, 81, z * 0.8), q(18.8, 76, z)], [nn, nn, nn], 0.45, 0.35, 0.8, id, 8 + k, warm, 0, 8));
+    tube(mesh, [q(17.6, 84.5, 1.6), q(16.6 - ti, 80, 4 + wide * 1.6 - ti * 1.4), q(16 - ti * 1.2, 76 + wide * 1.4, 4.8 - curl + wide * 3 - ti * 5)], [nn, nn, nn], 1.1, 1, 0.75, id, 7, warm, 0, 8);
   }
   { const at = mesh.n; SKULL.pos.forEach((q, i) => mesh.corner(B.go('head', [q[0], q[1] + 166, q[2]]), M.mul(B.head.R, SKULL.nor[i]), 203, 0, 0.1, q[1] < -5.6 && q[1] > -9.4 && q[2] > 5 ? q[0] * 0.8 + 0.3 : 0)); if (mesh.first) for (const t of SKULL.tri) mesh.new.push(at + t); }
   props.forEach((o, i) => { const id = 210 + i;

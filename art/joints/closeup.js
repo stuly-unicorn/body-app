@@ -6,8 +6,20 @@ import { ankle } from './ankle.js';
 import { knee } from './knee.js';
 import { hip } from './hip.js';
 import { shoulder } from './shoulder.js';
+import { elbow } from './elbow.js';
+import { hand } from './hand.js';
+import { arm } from './arm.js';
+import { neck } from './neck.js';
+import { upperBack } from './upper-back.js';
+import { lowerBack } from './lower-back.js';
+import { chest } from './chest.js';
+import { core } from './core.js';
+import { glute } from './glute.js';
+import { quad, hamstring } from './thigh.js';
+import { calf } from './calf.js';
 
-export const JOINTS = { ankles: ankle, knees: knee, hips: hip, shoulders: shoulder };
+export const JOINTS = { ankles: ankle, knees: knee, hips: hip, shoulders: shoulder, elbows: elbow, hands: hand, biceps: arm, neck: neck, upperBack: upperBack, lowerBack: lowerBack, chest: chest, core: core, glutes: glute, quads: quad, hamstrings: hamstring, calves: calf };
+for (const k in JOINTS) if (!JOINTS[k]) delete JOINTS[k]; // TODO remove when all are drawn
 export const WIDE = 390, HIGH = 440; // the size of the picture in points. Its labels are written at this size
 const PAPER = '#fffdec', INK = '#17171a', DOTS = '#b4b6c6', FONT = 'ui-monospace, "SF Mono", Menlo, monospace';
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
@@ -21,7 +33,7 @@ export const travel = (a, b, t) => { const e = t * t * (3 - 2 * t), m = (p, q) =
 // labels: 0 hidden to 1 fully there. mirror: the right side of the body.
 export function drawCloseup(canvas, id, side, cam, { color, labels = 1, mirror = false }) {
   const J = JOINTS[id], hot = J.views[side].hot, W = canvas.width, H = canvas.height, k = W / WIDE, h = H / k, ctx = canvas.getContext('2d'), c = { ...cam, tone: rgb(color) };
-  Ink.draw(build(J, Object.fromEntries(hot.map((x) => [x, 1]))), c, [0, 1], W, H);
+  Ink.draw(build(J, Object.fromEntries(hot.map((x) => [x, 1])), J.views[side].off), c, [0, 1], W, H);
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = PAPER; ctx.fillRect(0, 0, W, H); ctx.fillStyle = DOTS;
   const dot = Math.max(1, Math.round(k * 0.9)); for (let y = 10; y < h; y += 20) for (let x = 10; x < WIDE; x += 20) ctx.fillRect(Math.round(x * k), Math.round(y * k), dot, dot);
   if (mirror) ctx.setTransform(-1, 0, 0, 1, W, 0);
