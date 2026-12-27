@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { drawTableSports, drawTableLungs, drawTableBrain, drawTableGut, drawTableLiver, W, H } from '../art/table.js';
+import { drawTableSports, drawTableLungs, drawTableBrain, drawTableGut, drawTableLiver, drawTableKidneys, W, H } from '../art/table.js';
 import { drawRoom, POINT } from '../art/hologram.js';
 import { newStar, paintStar } from '../js/shooting-stars.js';
 
-test('the five table pictures are full, repeatable and different', () => {
-  const all = [drawTableSports, drawTableLungs, drawTableBrain, drawTableGut, drawTableLiver].map((draw) => { const a = draw(); assert.deepEqual(a.data, draw().data); return a; });
+test('the six table pictures are full, repeatable and different', () => {
+  const all = [drawTableSports, drawTableLungs, drawTableBrain, drawTableGut, drawTableLiver, drawTableKidneys].map((draw) => { const a = draw(); assert.deepEqual(a.data, draw().data); return a; });
   for (const c of all) { assert.deepEqual([c.w, c.h], [W, H]); const n = c.data.filter((v) => v >= 0).length; assert.ok(n > 700 && n < W * H * 0.8, `${n} pixels`); }
-  assert.equal(new Set(all.map((c) => c.data.join())).size, 5);
+  assert.equal(new Set(all.map((c) => c.data.join())).size, 6);
 });
 
 test('the liver on the table changes color all the way, but keeps its shape', () => {
@@ -17,9 +17,14 @@ test('the liver on the table changes color all the way, but keeps its shape', ()
   for (const c of looks) assert.deepEqual(c.data.map((v) => (v >= 0 ? 1 : 0)), looks[0].data.map((v) => (v >= 0 ? 1 : 0)));
 });
 
+test('the kidneys on the table show how they are doing, in the same shape', () => {
+  const looks = [-1, -0.6, -0.1, 0, 0.1, 0.5, 1].map((p) => drawTableKidneys(p)), shape = (c) => c.data.map((v) => (v >= 0 ? 1 : 0));
+  assert.equal(new Set(looks.map((c) => c.data.join())).size, looks.length); for (const c of looks) assert.deepEqual(shape(c), shape(looks[0]));
+});
+
 test('the room fills the screen, has a clear window and a pad under every picture', () => {
   for (const [width, height] of [[320, 568], [375, 667], [393, 852], [560, 1000]]) {
-    const pads = [0, 1, 2, 3, 4].map((i) => [(width * (i + 0.5)) / 5, height - 90]), table = height - 160, sizes = { width, height, table, sill: table - 78, feet: table - 4, stand: 80, pads }, c = drawRoom(sizes), bare = drawRoom({ ...sizes, pads: [] });
+    const pads = [0, 1, 2, 3, 4, 5].map((i) => [(width * (i + 0.5)) / 6, height - 90]), table = height - 160, sizes = { width, height, table, sill: table - 78, feet: table - 4, stand: 80, pads }, c = drawRoom(sizes), bare = drawRoom({ ...sizes, pads: [] });
     const at = (r, x, y) => r.rgba.slice((Math.round(y / POINT) * r.w + Math.round(x / POINT)) * 4).slice(0, 4).join();
     assert.ok(c.w * POINT >= width && c.h * POINT >= height && c.rgba.length === c.w * c.h * 4);
     for (const [x, y] of pads) assert.notEqual(at(c, x, y), at(bare, x, y));

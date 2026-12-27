@@ -44,6 +44,7 @@
     <button type="button" id="open-brain" class="area"><canvas id="brain-logo" aria-hidden="true"></canvas><span>Brain</span><i class="fill" aria-hidden="true"></i></button>
     <button type="button" id="open-gut" class="area"><canvas id="gut-logo" aria-hidden="true"></canvas><span>Gut</span><i class="fill" aria-hidden="true"></i></button>
     <button type="button" id="open-liver" class="area"><canvas id="liver-logo" aria-hidden="true"></canvas><span>Liver</span><i class="fill" aria-hidden="true"></i></button>
+    <button type="button" id="open-kidneys" class="area"><canvas id="kidneys-logo" aria-hidden="true"></canvas><span>Kidneys</span><i class="fill" aria-hidden="true"></i></button>
   </div>
   <div class="actions">
     <button type="button" id="open-checkin" class="mid" hidden>Check-in</button>
@@ -230,6 +231,38 @@
   </footer>
 </dialog>
 
+<dialog id="kidneys" class="sheet" aria-labelledby="kidneys-title">
+  <header class="sheet-top"><h2 tabindex="-1" autofocus id="kidneys-title">Kidneys</h2><button type="button" class="plain" data-close>Close</button></header>
+  <div class="scroll">
+    <div class="wide-art"><canvas id="kidneys-art" class="closeup" role="img"></canvas></div>
+    <p id="kidneys-level" class="step"></p>
+    <div id="kidneys-bar" class="bars" aria-hidden="true"></div>
+    <p id="kidneys-text"></p>
+    <div class="week-minutes"><p id="kidneys-today" class="step small"></p><div class="meter" aria-hidden="true"><i id="kidneys-meter"></i></div></div>
+    <p id="kidneys-note" class="dim"></p>
+    <button type="button" id="open-sodium" class="mid wide">See all entries</button>
+    <p class="dim gap">This is a score for your sodium. It is not a measurement of your real kidneys.</p>
+    <label id="kidneys-jump" class="jump" hidden>Jump to level <output id="kidneys-jump-value"></output><input type="range" id="kidneys-jump-range" aria-label="Jump to level" min="-12" max="24" step="1"></label>
+  </div>
+  <footer>
+    <div class="points"><span id="kidneys-pips" class="pips" aria-hidden="true"></span><p id="kidneys-row" aria-live="polite"></p><button type="button" id="kidneys-undo" class="plain">Undo</button></div>
+    <button type="button" id="kidneys-add" class="big"></button>
+  </footer>
+</dialog>
+
+<dialog id="salt" class="sheet" aria-labelledby="salt-title">
+  <header class="sheet-top"><h2 tabindex="-1" autofocus id="salt-title">Add sodium</h2><button type="button" class="plain" data-close>Cancel</button></header>
+  <form id="salt-form" class="scroll" novalidate>
+    <label class="number"><span>Sodium in mg</span><input type="number" id="salt-amount" inputmode="numeric" min="1" max="20000" step="1" enterkeyhint="done"></label>
+    <div id="salt-quick" class="quick" role="group" aria-label="Add a round amount"></div>
+    <p id="salt-sum" class="step small gap" aria-live="polite"></p>
+    <label class="day"><span>Day</span><input type="date" id="salt-date"></label>
+    <p class="dim gap">Add each food as you eat, or the whole day at once. The app adds it up.</p>
+    <p class="dim gap">If a label lists salt instead: 1 g of salt is about 400 mg of sodium.</p>
+  </form>
+  <footer><button type="submit" form="salt-form" id="salt-save" class="big">Add</button></footer>
+</dialog>
+
 <dialog id="limit" class="sheet" aria-labelledby="limit-title">
   <header class="sheet-top"><h2 tabindex="-1" autofocus id="limit-title">Your limit</h2><button type="button" class="plain" data-close>Cancel</button></header>
   <form id="limit-form" class="scroll" novalidate>
@@ -270,6 +303,11 @@
   <header class="sheet-top"><h2 tabindex="-1" autofocus id="goals-title">Achievements</h2><button type="button" class="plain" data-close>Close</button></header>
   <p id="goals-count" class="dim"></p>
   <div class="scroll"><ol id="goal-list" class="goal-list"></ol></div>
+</dialog>
+
+<dialog id="sodium" class="sheet" aria-labelledby="sodium-title">
+  <header class="sheet-top"><h2 tabindex="-1" autofocus id="sodium-title">Sodium</h2><button type="button" class="plain" data-close>Done</button></header>
+  <div class="scroll" id="sodium-days"></div>
 </dialog>
 
 <dialog id="points" class="sheet" aria-labelledby="points-title">

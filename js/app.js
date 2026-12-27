@@ -23,6 +23,7 @@ import { gutScreen, loadGut, gutName } from './gut-screen.js';
 import { movesScreen, movesHint } from './moves-screen.js';
 import { sportsScreen } from './sports-screen.js';
 import { liverScreen, loadLiver } from './liver-screen.js';
+import { kidneysScreen, loadKidneys } from './kidneys-screen.js';
 import { drawNerves, wave } from '../art/nerves.js';
 import { blit, show, fit, fitPart, tablet, column, unfitPart, loop, idle, cycle, playUpgrade, scanIn, twinkle, calm } from './stage.js';
 import * as firstBody from '../art/body.js';
@@ -299,7 +300,7 @@ function render() {
   }));
   renderBody();
   if ($('section').open) renderSection();
-  renderLungsButton(); sportsArea.renderButton(); gutArea.renderButton(); brainArea.renderButton(); brainArea.resume(); liverArea.renderButton(); liverArea.resume();
+  renderLungsButton(); sportsArea.renderButton(); gutArea.renderButton(); brainArea.renderButton(); brainArea.resume(); liverArea.renderButton(); liverArea.resume(); kidneysArea.renderButton(); kidneysArea.resume();
   for (const id of ['gut', 'brain', 'lungs']) goalsArea.button($(`${id}-goals`), id);
   goalsArea.resume();
   resumeLungs(); sportsArea.resume(); gutArea.resume();
@@ -467,6 +468,10 @@ const brainArea = brainScreens({ $, el, store, change, whenClosed, count, day, r
 // ---- liver ----------------------------------------------------------------------------
 
 const liverArea = liverScreen({ $, el, store, change, ask, whenClosed, count, day, longDay });
+
+// ---- kidneys --------------------------------------------------------------------------
+
+const kidneysArea = kidneysScreen({ $, el, store, change, ask, whenClosed, day, longDay });
 
 // ---- achievements ---------------------------------------------------------------------
 
@@ -722,8 +727,8 @@ $('backup-file').onchange = async (e) => {
   if (!file) return;
   let data;
   try { data = readBackup(await file.text(), PARTS); } catch (err) { return ask({ title: 'Could not restore', text: err.message, yes: 'OK' }); }
-  const n = data.events.filter((x) => x.type === 'session').length, points = data.events.filter((x) => x.type === 'point').length, nights = data.events.filter((x) => x.type === 'sleep').length, drinks = data.events.filter((x) => x.type === 'drink').length, when = data.savedAt ? ` from ${day(Log.localDate(new Date(data.savedAt)))}` : '';
-  if (await ask({ title: 'Replace your progress?', text: `This backup${when} has ${listed([count(n, 'session'), ...(points ? [count(points, 'gut point')] : []), ...(nights ? [count(nights, 'sleep rating')] : []), ...(drinks ? [count(drinks, 'drink')] : [])])}. It replaces everything on this device.`, yes: 'Replace', no: 'Cancel' })) change(data.events);
+  const n = data.events.filter((x) => x.type === 'session').length, points = data.events.filter((x) => x.type === 'point').length, nights = data.events.filter((x) => x.type === 'sleep').length, drinks = data.events.filter((x) => x.type === 'drink').length, sodium = data.events.filter((x) => x.type === 'sodium').length, when = data.savedAt ? ` from ${day(Log.localDate(new Date(data.savedAt)))}` : '';
+  if (await ask({ title: 'Replace your progress?', text: `This backup${when} has ${listed([count(n, 'session'), ...(points ? [count(points, 'gut point')] : []), ...(nights ? [count(nights, 'sleep rating')] : []), ...(drinks ? [count(drinks, 'drink')] : []), ...(sodium ? [`${sodium} sodium ${sodium === 1 ? 'entry' : 'entries'}`] : [])])}. It replaces everything on this device.`, yes: 'Replace', no: 'Cancel' })) change(data.events);
 };
 
 // Five taps on the version number bring up test mode.
@@ -774,6 +779,7 @@ setTimeout(loadArt, 1000); // the section pictures come in quietly. One that is 
 loadGut().catch((e) => console.error('Could not load the gut pictures', e));
 loadBrain().catch((e) => console.error('Could not load the brain pictures', e));
 loadLiver().catch((e) => console.error('Could not load the liver pictures', e));
+loadKidneys().catch((e) => console.error('Could not load the kidney pictures', e));
 if (store.split) { // said once, right after the update that split the sections
   let kept = true; try { store.keepUpgrade(); } catch { kept = false; }
   if (kept && !document.querySelector('dialog[open]')) ask({ title: 'Your body has 16 sections now', text: 'Biceps, elbows, quads, hamstrings, glutes and calves each have their own. They start at the level the old section had, with this week\'s sessions included. You can change them in Settings.', yes: 'OK' });
