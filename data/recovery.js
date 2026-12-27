@@ -1,4 +1,4 @@
-// The moves of the joints and the hamstrings, for every recovery level. Shown by js/moves-screen.js, drawn by art/moves/.
+// The moves of every body part, for each side and recovery level. The joints are here, the other parts in data/moves-*.js. Shown by js/moves-screen.js, drawn by art/moves/.
 //
 // General advice from hospital and orthopaedic guides, not a diagnosis: Mass General Brigham and HSS (ankle sprain), HSS (hamstring strain),
 // Sanford Health (inner ankle tendon, MCL sprain), and AAOS OrthoInfo (Achilles, knee, hip and shoulder programs).
@@ -242,14 +242,5 @@ export const RECOVERY = {
       'Armpit look + Thread the needle + Cat-cow',
       'Face-down Y raises + Face pull + Standing cable row') },
   },
-  hamstrings: { all: { levels: by(
-      { goal: 'Wake the muscle up gently, and keep everything around it working.', avoid: 'Do not stretch your hamstrings yet, and do not run.', next: 'You walk normally, and pressing your heel down does not hurt.',
-      moves: 'Heel digs + Pelvic tilts + Face-down glute squeezes + Thigh squeezes + Pillow squeezes' },
-      { goal: 'Build strength step by step, and learn to lower slowly.', avoid: 'Do not sprint or kick hard yet. Work should not hurt.', next: 'You can bend your knee against light pressure without pain.',
-      moves: 'Two-leg bridge + Standing leg curls + Hip hinges + Mini squats + Bird dogs' },
-      { goal: 'Get the full length back, with stretches that never hurt.', avoid: 'Do not bounce, and do not push into pain.', next: 'Both legs straighten equally far, and nothing pulls.',
-      moves: 'Lying towel stretch + Seated one-leg reach + Heel-on-step stretch + Lying leg straightening + Walking toe scoops' },
-      { goal: 'Make them strong while they are long, so they do not tear in a sprint.', avoid: 'Add weight and speed slowly, not both in the same week.', next: 'Stay here. Slow lowering is what keeps them safe.',
-      moves: 'Nordic lowers + Single-leg deadlift + One-leg bridge + Bridge walk-outs + Deadlift with a weight' }) } },
 };
 for (const more of [arms, trunk, chestCore, legs]) { Object.assign(HOW, more.HOW); Object.assign(RECOVERY, more.RECOVERY); }

@@ -19,7 +19,6 @@ import { quad, hamstring } from './thigh.js';
 import { calf } from './calf.js';
 
 export const JOINTS = { ankles: ankle, knees: knee, hips: hip, shoulders: shoulder, elbows: elbow, hands: hand, biceps: arm, neck: neck, upperBack: upperBack, lowerBack: lowerBack, chest: chest, core: core, glutes: glute, quads: quad, hamstrings: hamstring, calves: calf };
-for (const k in JOINTS) if (!JOINTS[k]) delete JOINTS[k]; // TODO remove when all are drawn
 export const WIDE = 390, HIGH = 440; // the size of the picture in points. Its labels are written at this size
 const PAPER = '#fffdec', INK = '#17171a', DOTS = '#b4b6c6', FONT = 'ui-monospace, "SF Mono", Menlo, monospace';
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);

@@ -1,5 +1,71 @@
 // Moves for the thighs, calves and glutes. t goes from 0 (start) to 1 (end). arms and feet: [their left, their right]. Heat is an estimate from anatomy.
-import { V, M } from './geometry.js';
-import { MOVING, DOWN, HIP, mid, swing, lie, post, pulley, chair, floor, REST, both, KNEEL } from './poses.js';
+import { V } from './geometry.js';
+import { MOVING, HIP, lie, chair, floor, REST, both, KNEEL, easy } from './poses.js';
+const L_KNEEL = { dir: [0, -0.12, -1], up: [0, -1, -0.1] }, L_deg = Math.PI / 180;
+const L_toesUp = (a) => ({ dir: [0, Math.cos(a), 0.1 - Math.sin(a)], up: [0, -Math.sin(a), -Math.cos(a)] }); // the foot of a shin that points forward and a up
+const L_ball = (x, z, a) => { const c = Math.cos(a * L_deg), s = Math.sin(a * L_deg), dir = [0, -s, c], up = [0, c, s]; return { at: V.add(V.add([x, 1, z + 12], dir, -12), up, 7), dir, up, pole: [0.004 * x, 0, 1] }; }; // heel up by a degrees, the ball of the foot stays
+const L_toes = (B, sides = 'LR') => { const go = B.go; B.go = (bone, q) => { const k = q[0] < 0 ? 'R' : 'L'; if (bone !== 'foot' || q[2] <= 11 || !sides.includes(k)) return go(bone, q); const a = Math.asin(Math.max(0, Math.min(1, -B['foot' + k].R[2][1]))), y = q[1] - 1, z = q[2] - 11; return go(bone, [q[0], 1 + y * Math.cos(a) + z * Math.sin(a), 11 + z * Math.cos(a) - y * Math.sin(a)]); }; return []; }; // the toes stay flat
+const L_rail = { box: [[-34, 0, 37], [34, 92, 45]] }, L_onRail = (s) => ({ hand: [15 * s, 97, 35], pole: [s, -0.6, -0.5], curl: 0.6, wrist: [0, -0.15, 1], thumb: [-s, 0, 0] });
+const L_lean = (z, lean = 1) => both((s) => ({ hand: [24 * s, 8, z], pole: [0.4 * s, 0.2, -1], wrist: [0.4 * s, -0.15, -1], thumb: [-s, 0, 0], curl: 0.05 })); // leaning back on the hands
+const L_FOURS = (B) => both((s) => ({ hand: [17 * s, 8, 50], pole: [0.3 * s, 0, -1], wrist: [0, -0.12, 1], thumb: [-s, 0, 0], curl: 0.05 }));
+const L_FLAT = { hips: [-90, 0, 0], chest: [-90, 0, 0], head: [-84, 0, 0] };
 Object.assign(MOVING, {
+  // ---- quads
+  'Short-arc knee lifts': { kind: 'T', go: 1.5, hold: 1.6, rest: 0.6, yaw: -58, pitch: 12, mid: [0, 34, 22], half: 82,
+    pose: (t) => { const b = 0.3, c = -0.4 + 0.7 * t; return { pelvis: [0, 12, 0], hips: [-12, 0, 0], chest: [-14, 0, 0], head: [6, 0, 0], arms: L_lean(-32), feet: [{ at: [12, 8, 42], pole: [0.1, 1, 0] }, { th: [0, Math.sin(b), Math.cos(b)], sh: [0, Math.sin(c), Math.cos(c)], front: [0, 1, -0.3], ...L_toesUp(c) }] }; },
+    props: () => [{ rope: [[-26, 8.4, 34], [-9, 8.4, 34], [6, 8.4, 34]], r: 8.4 }, floor(-44, -50, 44, 106)], heat: { quadsR: 0.95, shinR: 0.3 }, labels: [['', 'straightens the knee', 'quadsR']] },
+  'Seated knee straightening': { kind: 'T', go: 1.6, hold: 1, yaw: -62, pitch: 10, mid: [0, 62, 24], half: 78,
+    pose: (t) => { const g = 0.08 + 1.42 * t; return { pelvis: [0, 51, 0], hips: [2, 0, 0], chest: [2, 0, 0], head: [6, 0, 0], arms: REST(), feet: [{ at: [10, 8, 40] }, { th: [-0.04, 0.06, 1], sh: [0, -Math.cos(g), Math.sin(g)], front: [0, 1, 0.3], dir: [0, Math.sin(g), Math.cos(g)], up: [0, Math.cos(g), -Math.sin(g)] }] }; },
+    props: () => [chair, floor(-44, -34, 44, 100)], heat: { quadsR: 0.95, hipFrontR: 0.35, shinR: 0.3 }, labels: [['', 'straightens the knee', 'quadsR']] },
+  'Step-ups': { kind: 'T', go: 1.8, hold: 0.4, yaw: -64, pitch: 8, mid: [0, 92, 18], half: 100,
+    pose: (t) => { const up = easy(Math.min(1, t * 1.7)), on = easy(Math.max(0, t * 1.7 - 0.7)), k = easy(t); return { pelvis: [-3, 87 + 18 * k, 6 + 24 * k], hips: [16 - 14 * k, 0, 0], chest: [14 - 12 * k, 0, 0], head: [6 - 4 * k, 0, 0], arms: both((s) => ({ u: [0.2 * s, -1, 0.3 * s * (1 - 2 * k) * -1], f: [-0.02 * s, -0.7, 0.7] })), feet: [{ at: [9, 8 + 15 * up + 5 * Math.sin(Math.PI * up), -12 + 42 * on], pole: [0.05, 0, 1], dir: [0.05, -0.35 * Math.sin(Math.PI * up), 1] }, { at: [-9, 23, 30], pole: [-0.05, 0, 1], dir: [-0.05, 0, 1] }] }; },
+    props: () => [{ box: [[-28, 0, 16], [28, 15, 56]] }, floor(-44, -44, 44, 72)], heat: { quadsR: 1, glutesR: 0.8, calvesR: 0.4 }, labels: [['', 'pushes you up', 'quadsR'], ['', 'straighten the hip', 'glutesR']] },
+  'Kneeling lean-backs': { kind: 'T', go: 2.2, hold: 0.4, yaw: -72, pitch: 8, mid: [0, 58, -4], half: 88,
+    pose: (t) => { const d = 32 * t, a = d * L_deg; return { pelvis: [0, 7 + 42 * Math.cos(a), -42 * Math.sin(a)], hips: [-d, 0, 0], chest: [-d, 0, 0], head: [-d * 0.6, 0, 0], arms: both((s) => ({ u: [0.1 * s, -0.12, 1], f: [-0.02 * s, 0.02, 1], thumb: [0, 1, 0], curl: 0.1 })), feet: both((s) => ({ at: [9 * s, 7, -41], pole: [0, -1, 1], ...L_KNEEL })) }; },
+    props: () => [floor(-40, -74, 40, 66)], heat: { quads: 1, hipFront: 0.6, abs: 0.5 }, labels: [['', 'slow the fall', 'quadsR'], ['', 'keeps the hips long', 'hipFrontR'], ['', 'keep you straight', 'absR']] },
+  'Outer thigh rolling': { kind: 'M', go: 2, hold: 0.1, rest: 0.1, yaw: -12, pitch: 16, mid: [0, 36, 0], half: 98,
+    pose: (t) => ({ pelvis: [-3 + 10 * t, 31, 0], hips: [0, 0, -88], chest: [0, 0, -55], head: [0, 0, -46], arms: [{ hand: [58, 5, 25], pole: [0, -1, -0.5], wrist: [0, 0, 1], thumb: [-1, 0, 0], curl: 0.1 }, { u: [-0.6, 0.1, 0.9], f: [-0.5, -0.8, -0.1], curl: 0.2 }], feet: [{ th: [-1, -0.05, -0.05], sh: [-1, -0.2, -0.05], front: [0, 0, 1], dir: [-0.3, 0, 1], up: [1, 0.2, 0.2] }, { at: [2, 8, 34], pole: [-0.1, 1, 0.4], dir: [-0.1, 0, 1] }] }),
+    props: () => [{ rope: [[-24, 7.6, -22], [-24, 7.6, 0], [-24, 7.6, 20]], r: 7.6 }, floor(-104, -44, 90, 56)], heat: { quadsL: 0.8, hipSideL: 0.5 }, labels: [['', 'outer part gets rolled', 'quadsL'], ['', 'gets rolled a little', 'hipSideL']] },
+  // ---- hamstrings
+  'Sliding leg curls': { kind: 'T', go: 2.1, hold: 0.5, yaw: -66, pitch: 12, mid: [0, 32, 2], half: 96,
+    pose: (t) => ({ pin: ['thorax', [0, 143, -8], [0, 5, -50], [0, 1, 1]], hips: [-104 - 14 * t, 0, 0], chest: [-102 - 12 * t, 0, 0], head: [-86, 0, 0], arms: both((s) => ({ u: [0.3 * s, -0.12, 1], f: [0.05 * s, -0.03, 1], thumb: [s, 0, 0], curl: 0.05 })), feet: both((s) => ({ at: [10 * s, 9, 72 - 30 * t], pole: [0, 1, 0.1], dir: [0, 0.75, 0.8], up: [0, 0.8, -0.75] })) }),
+    props: (B) => { const z = B.go('foot', [9, 3, -5])[2]; return [{ box: [[-24, 0, z - 12], [24, 1.6, z + 14]] }, floor(-42, -88, 42, 96)]; }, heat: { hamstrings: 1, glutes: 0.75, calves: 0.45 }, labels: [['', 'pull the heels in', 'hamstringsR'], ['', 'keep the hips high', 'glutesR'], ['', 'helps', 'calvesR']] },
+  'Cross-body towel stretch': { kind: 'S', hold: 2.6, yaw: -40, pitch: 14, mid: [2, 46, -4], half: 90,
+    pose: (t) => { const a = 1.3, th = V.unit([0.42 * t, Math.sin(a), Math.cos(a)]), sh = V.unit([0.42 * t, Math.sin(a - 0.12), Math.cos(a - 0.12)]), q = V.add([-9, 12, 0], th, 27); return { pelvis: [0, 12, 0], ...L_FLAT, arms: both((s) => ({ hand: [q[0] + 8 * s, q[1] + 4, q[2] - 20], pole: [s, -0.6, 0], curl: 0.9, thumb: [0, 1, 0] })), feet: [{ th: [0.05, -0.05, 1], dir: [0, 1, 0.12], up: [0, 0.12, -1] }, { th, sh, front: [0, Math.cos(a), -Math.sin(a)] }] }; },
+    props: (B) => [...both((s) => ({ rope: [lie(B, s), B.go('femur', [-9 + 7 * s, 66, -4]), B.go('femur', [-9, 66, -9.4])], r: 1.5 })), floor(-42, -84, 42, 104)], heat: { hamstringsR: 1, hipSideR: 0.65, glutesR: 0.5 }, labels: [['', 'outer part stretches', 'hamstringsR'], ['', 'stretches a little', 'hipSideR']] },
+  'Wide-leg forward fold': { kind: 'S', hold: 2.6, yaw: -38, pitch: 10, mid: [0, 78, 8], half: 92,
+    pose: (t) => ({ pelvis: [0, 82.6 - 1.6 * t, -16 * t], hips: [2 + 62 * t, 0, 0], chest: [2 + 88 * t, 0, 0], head: [2 + 100 * t, 0, 0], arms: both((s) => ({ u: [0.12 * s, -1, 0.06], f: [-0.04 * s, -1, 0.12], thumb: [-0.3 * s, 0, 1], curl: 0.2 })), feet: both((s) => ({ at: [38 * s, 8, 0], pole: [0.3 * s, 0, 1], dir: [0.15 * s, 0, 1] })) }),
+    props: () => [floor(-62, -40, 62, 62)], heat: { hamstrings: 0.95, thighIn: 0.85, lowerBack: 0.4 }, labels: [['', 'stretch', 'hamstringsR'], ['', 'stretches', 'thighInL']] },
+  // ---- calves
+  'Calf foam rolling': { kind: 'M', go: 2, hold: 0.1, rest: 0.1, yaw: -60, pitch: 12, mid: [0, 34, 24], half: 84,
+    pose: (t) => ({ pelvis: [0, 19, -8 + 16 * t], hips: [-38, 0, 0], chest: [-34, 0, 0], head: [-6, 0, 0], arms: L_lean(-46), feet: [{ at: [12, 8, 46], pole: [0.1, 1, 0] }, { th: [0, 0.1, 1], sh: [0, -0.06, 1], front: [0, 1, 0], ...L_toesUp(-0.06) }] }),
+    props: () => [{ rope: [[-27, 7.8, 72], [-9, 7.8, 72], [9, 7.8, 72]], r: 7.8 }, floor(-44, -66, 44, 110)], heat: { calvesR: 0.85, hamstringsR: 0.3 }, labels: [['', 'gets rolled out', 'calvesR']] },
+  'Kneeling shin stretch': { kind: 'S', hold: 2.6, yaw: -66, pitch: 10, mid: [0, 46, -16], half: 66,
+    pose: (t) => ({ pelvis: [0, 40 - 18 * t, -22 - 13 * t], hips: [6 - 10 * t, 0, 0], chest: [6 - 8 * t, 0, 0], head: [4, 0, 0], arms: both((s) => (B, go) => ({ hand: V.add(go(B.pelvis, [9 * s, 91, 0]), [2 * s, 9.5 + 4 * (1 - t), 27 - 6 * (1 - t)]), pole: [s, 0, -0.6], wrist: [0, -0.2, 1], thumb: [-s, 0, 0], curl: 0.1 })), feet: both((s) => ({ at: [9 * s, 7, -38], pole: [0, -0.35 * (1 - t), 1], ...L_KNEEL })) }),
+    props: () => [floor(-36, -72, 36, 34)], heat: { shin: 1, foot: 0.7, quads: 0.5 }, labels: [['', 'stretches', 'shinR'], ['', 'stretches', 'footR'], ['', 'stretches a little', 'quadsR']] },
+  'Bent-knee one-leg raises': { kind: 'T', near: true, go: 1.7, hold: 0.6, yaw: -64, pitch: 8, mid: [-2, 54, 8], half: 66,
+    pose: (t) => { const f = L_ball(-9, 0, 32 * t), d = f.at; return { pelvis: [-6, 69 + d[1], d[2] - 8], hips: [14, 0, 0], chest: [10, 0, 0], head: [4, 0, 0], arms: both(L_onRail), feet: [{ th: [0.05, -1, 0.5], sh: [0, -0.35, -1] }, f] }; },
+    props: (B) => [...L_toes(B, 'R'), L_rail, floor(-44, -46, 44, 62)], heat: { calvesR: 1, outerR: 0.6, quadsR: 0.5 }, labels: [['', 'deep part lifts you', 'calvesR'], ['', 'steadies the ankle', 'outerR'], ['', 'keeps the knee bent', 'quadsR']] },
+  'Wall sit heel raises': { kind: 'T', go: 1.4, hold: 0.7, yaw: -62, pitch: 6, mid: [0, 86, 4], half: 96,
+    pose: (t) => ({ pelvis: [0, 62, 0], hips: [0, 0, 0], chest: [0, 0, 0], head: [2, 0, 0], arms: both((s) => ({ u: [0.16 * s, -1, 0.05], f: [0.02 * s, -1, 0.6], curl: 0.2 })), feet: both((s) => L_ball(11 * s, 28, 30 * t)) }),
+    props: (B) => [...L_toes(B), { box: [[-40, 0, -21], [40, 162, -15]] }, floor(-44, -21, 44, 66)], heat: { calves: 1, quads: 0.85, glutes: 0.4 }, labels: [['', 'deep part lifts the heels', 'calvesR'], ['', 'holds you up', 'quadsR']] },
+  // ---- glutes
+  'Donkey kicks': { kind: 'T', go: 1.6, hold: 0.7, yaw: -66, pitch: 12, mid: [0, 48, -2], half: 88,
+    pose: (t) => { const a = 1.5 * t, c = 1.45 * t; return { pelvis: [0, 49, 0], hips: [80, 0, 0], chest: [80, 0, 0], head: [72, 0, 0], arms: L_FOURS(), feet: [{ at: [9, 6, -41], pole: [0, -1, 0.3], ...KNEEL }, { th: [0, -Math.cos(a), -Math.sin(a)], sh: [0, Math.sin(c), -Math.cos(c)], front: [0, -Math.sin(a), Math.cos(a)], ...L_KNEEL }] }; },
+    props: () => [floor(-44, -74, 44, 84)], heat: { glutesR: 1, hamstringsR: 0.55, lowerBack: 0.4 }, labels: [['', 'push the foot up', 'glutesR'], ['', 'help', 'hamstringsR'], ['', 'keeps you level', 'lowerBackR']] },
+  'Fire hydrants': { kind: 'T', go: 1.6, hold: 0.7, yaw: 128, pitch: 14, mid: [4, 42, 6], half: 76,
+    pose: (t) => { const a = 1.12 * t; return { pelvis: [0, 48, 0], hips: [78, 0, 0], chest: [78, 0, 0], head: [68, 0, 0], arms: L_FOURS(), feet: [{ th: [Math.sin(a), -Math.cos(a), 0.05], sh: [0.05, -0.04, -1], front: [Math.cos(a) * 0.1, -0.1, 1], ...L_KNEEL }, { at: [-9, 6, -41], pole: [0, -1, 0.3], ...KNEEL }] }; },
+    props: () => [floor(-44, -66, 66, 84)], heat: { hipSideL: 1, glutesL: 0.75 }, labels: [['', 'lifts the knee out', 'hipSideL'], ['', 'help', 'glutesL']] },
+  'Seated figure four': { kind: 'S', hold: 2.6, yaw: -112, pitch: 14, mid: [-4, 66, 8], half: 72,
+    pose: (t) => ({ pelvis: [0, 51, 0], hips: [4 + 18 * t, 0, 0], chest: [6 + 34 * t, 0, 0], head: [8 + 24 * t, 0, 0], arms: [{ hand: [15, 72, 38], pole: [1, -0.4, -0.3], wrist: [-0.6, -0.5, 0.6], thumb: [-0.3, 0.6, 0.6], curl: 0.4 }, { hand: [-26, 68, 24], pole: [-1, 0, -0.5], wrist: [0, -0.5, 1], thumb: [1, 0.2, 0], curl: 0.35 }], feet: [{ at: [10, 8, 40], pole: [0, 0.3, 1] }, { at: [13, 65, 35], pole: [-1, -0.05, 0.4], dir: [0.15, -0.2, 1], up: [-1, 0.2, 0.1] }] }),
+    props: () => [chair, floor(-44, -34, 44, 72)], heat: { glutesR: 1, hipSideR: 0.75 }, labels: [['', 'stretch', 'glutesR'], ['', 'stretches', 'hipSideR']] },
+  'Seated nerve glides': { kind: 'M', go: 1.8, hold: 0.3, rest: 0.3, yaw: -64, pitch: 10, mid: [0, 64, 24], half: 78,
+    pose: (t) => { const g = 0.08 + 1.12 * t; return { pelvis: [0, 51, 0], hips: [-4 + 4 * t, 0, 0], chest: [24 - 8 * t, 0, 0], head: [58 - 72 * t, 0, 0], arms: REST(0.1), feet: [{ at: [10, 8, 40] }, { th: [-0.04, 0.06, 1], sh: [0, -Math.cos(g), Math.sin(g)], front: [0, 1, 0.3], dir: [0, Math.sin(g + 0.2 * t), Math.cos(g + 0.2 * t)], up: [0, Math.cos(g), -Math.sin(g)] }] }; },
+    props: () => [chair, floor(-44, -34, 44, 100)], heat: { hamstringsR: 0.55, glutesR: 0.4, calvesR: 0.35, quadsR: 0.35 }, labels: [['', 'nerve glides below it', 'hamstringsR']] },
+  'Seated glute twist': { kind: 'S', hold: 2.6, yaw: -30, pitch: 16, mid: [0, 40, 24], half: 72,
+    pose: (t) => ({ pelvis: [0, 12, 0], hips: [-2, 0, 0], chest: [0, -36 * t, 0], head: [0, -56 * t, 0], arms: [{ hand: [-6 + 3 * t, 47, 26], pole: [1, -0.5, 0.4], wrist: [-1, 0.2, 0.2], thumb: [0, 1, 0], curl: 0.4 }, { hand: [-26, 8, -22 - 6 * t], pole: [-0.6, 0.2, -1], wrist: [-0.6, -0.15, -0.7], thumb: [1, 0, -0.5], curl: 0.05 }], feet: [{ th: [0.03, -0.04, 1], front: [0, 1, 0], dir: [0, 1, 0.12], up: [0, 0.12, -1] }, { at: [23, 8, 35], pole: [-0.35 + 0.35 * t, 1, 0.1], dir: [0.25, 0, 1] }] }),
+    props: () => [floor(-52, -46, 46, 104)], heat: { glutesR: 1, hipSideR: 0.8, obliquesR: 0.4, lowerBack: 0.35 }, labels: [['', 'stretch', 'glutesR'], ['', 'stretches', 'hipSideR']] },
+  'Face-down leg lifts': { kind: 'T', go: 1.4, hold: 1.2, yaw: -62, pitch: 20, mid: [0, 16, 0], half: 98,
+    pose: (t) => ({ pelvis: [0, 13, 0], hips: [89, 0, 0], chest: [89, 0, 0], head: [90, 0, 0], arms: both((s) => ({ hand: [10 * s, s > 0 ? 2.5 : 5, 80], pole: [s, 0, -0.2], wrist: [-s, 0, 0.15], thumb: [0, 0, -1], curl: 0.05 })), feet: [{ at: [10, 7, -83], pole: [0.1, -1, 0], ...KNEEL }, { th: [0, -0.05 + 0.33 * t, -1], sh: [0, -0.08 + 0.36 * t, -1], front: [0, -1, 0], dir: [0, -0.2 + 0.3 * t, -1], up: [0, -1, -0.1] }] }),
+    props: () => [floor(-50, -108, 50, 100)], heat: { glutesR: 0.95, hamstringsR: 0.6, lowerBack: 0.45 }, labels: [['', 'lift the leg', 'glutesR'], ['', 'help', 'hamstringsR'], ['', 'keeps you steady', 'lowerBackR']] },
 });

@@ -23,7 +23,7 @@ import { brain, compareBrain } from './brain-rules.js';
 import { goalsScreen } from './goals-screen.js';
 import { checkinScreen } from './checkin-screen.js';
 import { gutScreen, loadGut, gutName } from './gut-screen.js';
-import { movesScreen, movesHint } from './moves-screen.js';
+import { movesScreen } from './moves-screen.js';
 import { sportsScreen } from './sports-screen.js';
 import { liverScreen, loadLiver } from './liver-screen.js';
 import { kidneysScreen, loadKidneys } from './kidneys-screen.js';
@@ -378,7 +378,7 @@ function renderSection() {
   };
   $('jump').hidden = !store.testing;
   $('jump-range').value = p?.step ?? 0; $('jump-value').textContent = p?.step ?? 0;
-  $('section-moves').replaceChildren('Moves', el('small', { textContent: movesHint(section.id) })); $('section-moves').onclick = () => openMoves(part);
+  $('section-moves').replaceChildren('Moves', el('small', { textContent: 'for your level' })); $('section-moves').onclick = () => openMoves(part);
   const log = $('section-log');
   log.textContent = !p ? 'Set a level' : w < 1 ? `Starts ${day(Log.WEEK_ONE)}` : 'Log a session';
   log.disabled = Boolean(p) && w < 1;
