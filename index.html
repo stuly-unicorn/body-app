@@ -44,6 +44,7 @@
     <button type="button" id="open-brain" class="area"><canvas id="brain-logo" aria-hidden="true"></canvas><span>Brain</span><i class="fill" aria-hidden="true"></i></button>
     <button type="button" id="open-gut" class="area"><canvas id="gut-logo" aria-hidden="true"></canvas><span>Gut</span><i class="fill" aria-hidden="true"></i></button>
     <button type="button" id="open-liver" class="area"><canvas id="liver-logo" aria-hidden="true"></canvas><span>Liver</span><i class="fill" aria-hidden="true"></i></button>
+    <button type="button" id="open-heart" class="area"><canvas id="heart-logo" aria-hidden="true"></canvas><span>Heart</span><i class="fill" aria-hidden="true"></i></button>
   </div>
   <div class="actions">
     <button type="button" id="open-checkin" class="mid" hidden>Check-in</button>
@@ -217,6 +218,31 @@
     </div>
     <button type="button" id="liver-add" class="big"></button>
   </footer>
+</dialog>
+
+<dialog id="heart" class="sheet" aria-labelledby="heart-title">
+  <header class="sheet-top"><h2 tabindex="-1" autofocus id="heart-title">Heart</h2><button type="button" class="plain" data-close>Close</button></header>
+  <div class="scroll">
+    <div class="wide-art"><canvas id="heart-art" class="closeup" role="img"></canvas><button type="button" id="heart-lens" class="mid lens">Look inside</button></div>
+    <p id="heart-stage" class="step"></p>
+    <div id="heart-bar" class="budget" aria-hidden="true"></div>
+    <p id="heart-left" class="step small"></p>
+    <p id="heart-text"></p>
+    <p id="heart-note" class="dim"></p>
+    <label class="day"><span>Day you ate it</span><input type="date" id="heart-date"></label>
+    <button type="button" id="open-meals" class="mid wide">See all entries</button>
+    <p class="dim gap">This is a score for what you eat, much faster than real life. It says nothing about your real arteries. Only a doctor can check those.</p>
+    <label id="heart-jump" class="jump" hidden>Jump to points <output id="heart-jump-value"></output><input type="range" id="heart-jump-range" aria-label="Jump to points" min="0" max="105" step="1"></label>
+  </div>
+  <footer>
+    <div id="heart-kinds" class="foods" role="group" aria-label="What was in it?"></div>
+    <div class="act"><button type="button" id="heart-add" class="big"></button><button type="button" id="heart-undo" class="plain">Undo</button></div>
+  </footer>
+</dialog>
+
+<dialog id="meals" class="sheet" aria-labelledby="meals-title">
+  <header class="sheet-top"><h2 tabindex="-1" autofocus id="meals-title">Fat and processed food</h2><button type="button" class="plain" data-close>Done</button></header>
+  <div class="scroll" id="meal-list"></div>
 </dialog>
 
 <dialog id="limit" class="sheet" aria-labelledby="limit-title">

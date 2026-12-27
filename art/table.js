@@ -1,4 +1,4 @@
-// The five pictures that hover over the table on the main screen: 52 x 48 pixels each, lit from the top left.
+// The six pictures that hover over the table on the main screen: 52 x 48 pixels each, lit from the top left.
 import { Canvas, Mask, hex, ramp, mix, noise, curve, blob, ellipse, limb, path, paint } from './pixel.js';
 
 export const W=52, H=48;
@@ -70,3 +70,15 @@ export function drawTableSports(){ const c=new Canvas(W,H), G=ramp('#3f2206','#7
   const D=ramp('#160d16','#33202e','#4d3344','#6b4a5c','#8e6a7c'); for(const [y0,y1,w] of [[38,40,10],[41,46,13]]) for(let y=y0;y<=y1;y++) for(let x=26-w;x<26+w;x++) c.set(x,y,x===26-w||x===25+w||y===46?D[0]:y===y0?D[4]:x<22?D[3]:x<32?D[2]:D[1]);
   for(let y=42;y<=44;y++) for(let x=18;x<34;x++) c.set(x,y,y===42?G[5]:y===44?G[2]:G[4]); for(const x of [20,21,23,24,26,28,29,31]) c.set(x,43,G[1]);
   for(const [x,y,r] of [[12,12,2]]) for(let k=-r;k<=r;k++){ c.set(x+k,y,0xffffff); c.set(x,y+k,0xffffff); } return c; }
+
+// The heart from the front. Plaque turns its arteries yellow, and at the end the tip goes dark.
+export function drawTableHeart(part = 0) { const c=new Canvas(W,H), bad=Math.min(1,Math.max(0,part)), R=ramp('#3a0812','#7a1a28','#a82a34','#cc4242','#e8685c','#fb9c84','#ffdccc').map((v)=>mix(v,hex('#6a5260'),bad*.35)), A=ramp('#3a1024','#742c40','#a04a56','#c87070','#eaa496'), O=ramp('#5a1020','#a82430','#dc4a40','#ff8a70','#ffd0bc'), V=ramp('#123064','#2d5cae','#5c8cde','#9cc4f8','#e0f0ff');
+  paint(c,tube([[12,0],[13,8],[14,20]],3),V,{round:3}); paint(c,tube([[14,30],[15,47]],2.6),V,{round:3}); paint(c,tube([[33,16],[43,13]],1.6),V,{round:2}); for(const y of [19,23]) paint(c,tube([[36,y],[45,y-1]],1.2),O,{round:2});
+  for(const [a,b,x] of [[20,18,.0],[25,25,.0],[30,32,.0]]) paint(c,tube([[a,7],[b,x]],1.4),O,{round:2}); paint(c,tube([[22,22],[19,12],[23,6],[30,6],[35,12],[36,20]],3.6,2.8),O,{round:4});
+  paint(c,B([[11,17],[17,16],[21,21],[19,29],[15,36],[10,33],[7,26],[8,20]]),A,{round:6});
+  const m=B([[18,24],[25,19],[34,18],[41,22],[44,30],[43,39],[38,45],[32,46],[22,42],[14,36],[13,30]]); paint(c,m,R,{round:12,bias:-.02}); m.shrink(1).each((x,y)=>{ const n=noise(x+y,y,9); if(n>.86) dark(c,x,y,R[6],.2); else if(n<.12) dark(c,x,y,R[1],.3); });
+  paint(c,tube([[28,24],[28,17],[33,12]],3.2,2.6),V,{round:4}); paint(c,B([[35,16],[40,16],[41,20],[37,22],[34,20]]),A,{round:3});
+  if(bad>.6) m.each((x,y)=>{ const k=Math.min(1,(bad-.6)*2.5)*Math.max(0,Math.min(1,(x+y-68)/10)); if(k) dark(c,x,y,hex('#2a1c2c'),k*.75); });
+  const line=(p,k,s=1)=>{ stroke(c,m,p.map(([x,y])=>[x+1,y]),(x,y)=>dark(c,x,y,R[0],.45)); let i=0; stroke(c,m,p,(x,y)=>{ const fat=noise(i++>>1,s,12)<bad*1.15; dark(c,x,y,fat?hex(i%3?'#f0c850':'#fff0b0'):O[3],k); if(fat&&bad>.3) dark(c,x-1,y,hex('#d8a838'),k*.8); }); };
+  line([[31,20],[33,27],[36,35],[38,43]],1,1); line([[23,22],[18,26],[15,32],[17,37]],1,2); line([[33,26],[38,29],[41,34]],.85,3); line([[35,32],[39,37]],.75,4); line([[33,28],[28,31],[25,35]],.7,5); line([[17,36],[24,40],[31,43]],.8,6);
+  shine(c,m,[[20,28],[23,24],[28,24]],0xffffff,.45*(1-bad*.8)); return c; }
