@@ -5,6 +5,7 @@
 //     level   0 to 24, fractions allowed: 3.4 means "level 4 is 40% done"
 //     t       0 to 1, one full breath, in and out. It repeats without a seam
 //     air     'calm', 'easy' or 'hard': the color of the breath, and how fast the heart beats
+//     lesson  only for the lessons: the fissures and the outer pleura stand out more.  burst  only for the lessons: 0 to 1, a pneumothorax. The left lung has shrunk toward its root, with air around it
 //   focus(level) -> { kind, points } where the change for a whole level happens, for the sparks
 import { depth } from '../pixel.js';
 import { goldSacs, drawEach } from '../extras.js';
@@ -183,9 +184,9 @@ function pipe(c, a, b, r, { pitch = PITCH, ring = () => 0, glow = () => 0, air, 
 const AIR_PATHS = AIRWAY.map(({ lung, paths }) => paths.filter((_, i) => i % 2 === 0).map((p) => ({ lung, before: [[148, -8], [148, 40], SPLIT, lung.root], rest: p })));
 
 // Little gusts that run in while the lungs fill and out again while they empty.
-function breeze(c, b, air) {
+function breeze(c, b, air, fill = () => b) {
   AIR_PATHS.forEach((list) => list.forEach(({ lung, before, rest }, i) => {
-    const pts = [...before.slice(0, 3), ...rest.map(swell(lung, b))], at = [0]; for (let k = 1; k < pts.length; k++) at.push(at[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]));
+    const pts = [...before.slice(0, 3), ...rest.map(swell(lung, fill(lung)))], at = [0]; for (let k = 1; k < pts.length; k++) at.push(at[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]));
     for (let n = 0; n < 3; n++) { const s = turn(n / 3 + noise(i, 4, 72) + b * 0.85) * at.at(-1); let k = 1; while (k < at.length - 1 && at[k] < s) k++; const f = (s - at[k - 1]) / (at[k] - at[k - 1] || 1), late = s > 130, side = late ? 0 : (noise(i, n, 73) - 0.5) * 11, x = lerp(pts[k - 1][0], pts[k][0], f) + side, y = lerp(pts[k - 1][1], pts[k][1], f); if (!late) { if (n || i % 2) continue; for (let q = 0; q < 7; q++) c.blend(x, y - q, q < 2 ? WHITE : air[9], 0.75 * (1 - q / 7)); } else { c.blend(x, y, WHITE, 0.95); c.blend(x + 1, y, air[9], 0.75); c.blend(x, y + 1, air[8], 0.75); c.blend(x - 1, y, air[8], 0.5); c.blend(x, y - 1, air[8], 0.5); } }
   }));
 }
@@ -301,19 +302,21 @@ function golden(c, extra, t, b) { drawEach(GOLDEN, extra, (at, i, bright) => {
   const [x, y] = swell(at[0] < 148 ? RIGHT : LEFT, b)(at).map(Math.round), r = 3.3 + 0.7 * noise(i, 5, 71) + 0.25 * b; halo(c, x, y, bright ? 9 : 6.5, P.gold[8], (bright ? 0.5 : 0.28) + 0.12 * wave(t + i * 0.37)); sphere(c, x, y, r, P.gold); if (bright) c.set(x - 1, y - 1, WHITE);
 }); }
 
-export function draw(level, { t = 0.2, air = 'calm', extra = 0 } = {}) {
-  const c = copy(room()), b = wave(t), breath = AIR[air], storm = done(level, 21, 24) / 4, beat = turn(t * BEATS[air]), thump = squeeze(beat);
+export function draw(level, { t = 0.2, air = 'calm', extra = 0, lesson = false, burst = 0 } = {}) {
+  const c = copy(room()), b = wave(t), fill = (lung) => (burst && lung === LEFT ? lerp(b, -7.4 + 0.5 * b, burst) : b), breath = AIR[air], storm = done(level, 21, 24) / 4, beat = turn(t * BEATS[air]), thump = squeeze(beat);
   for (const p of NECK_FLOW) flow(c, p, 1 - t, { gap: 16, k: 0.35, trips: 2 }); for (const p of JUGULAR_FLOW) flow(c, p, t, { colors: P.vein, gap: 18, k: 0.3, trips: 2 });
-  diaphragm(c, b); put(c, heart(Math.round(thump * 4)));
+  if (burst) looseAir(c, b, t, burst); diaphragm(c, b); put(c, heart(Math.round(thump * 4)));
 
   // The lungs: a pale skin over many small lobules, with the light of what grows inside.
   const skin = between(LUNG, STORM, clamp(storm * 1.25)), lit = done(level, 1, 4);
-  for (const lung of [RIGHT, LEFT]) lungs(c, lung, b, skin, { storm, t, glow: storm ? mix(P.vein[8], P.cyan[8], storm) : mix(P.blood[7], SAC[8], done(level, 5, 8) / 4), power: 0.06 + lit * 0.035 + storm * 0.3 });
+  for (const lung of [RIGHT, LEFT]) lungs(c, lung, fill(lung), skin, { storm, t, glow: storm ? mix(P.vein[8], P.cyan[8], storm) : mix(P.blood[7], SAC[8], done(level, 5, 8) / 4), power: 0.06 + lit * 0.035 + storm * 0.3 });
+
+  if (lesson || burst) for (const lung of [RIGHT, LEFT]) seams(c, lung, fill(lung), b);
 
   // Levels 1 to 4: blood vessels light up, branch by branch. Blue runs out from the heart, red runs back.
   const shown = lit ? 0.4 + lit * 1.4 : 0, size = ({ gen }) => [[3.1, 2.4], [2.4, 1.9], [1.9, 1.5], [1.5, 1.15], [1.15, 0.95], [0.95, 0.8]][gen];
   for (const [trees, colors] of [[BLUE, P.vein], [RED, P.blood]]) for (const { lung, out, paths } of trees) {
-    const move = swell(lung, b), on = (s) => clamp(shown - s.gen + 0.2);
+    const move = swell(lung, fill(lung)), on = (s) => clamp(shown - s.gen + 0.2);
     tubes(c, out.filter((s) => s.gen < 4 && on(s) < 1), move, size, (i, v) => mix(c.data[i], skin[Math.round(clamp(v * 0.42, 0, 12))], 0.5), 0.12);
     if (lit > 2.5) tubes(c, out.filter((s) => s.gen < 3), move, (s) => size(s).map((r) => r + 2.4), (i) => mix(c.data[i], colors[7], 0.17 * (lit - 2)), 0);
     if (shown) { tubes(c, out, move, size, (i, v) => mix(colors[2], tone(colors, v + 0.6, i % FW, (i / FW) | 0), 0.9), 0.6, on); if (lit > 3) paths.forEach((p, n) => { if (n % 3 === 0) flow(c, track(p.filter((_, q) => q % 3 === 0 || q === p.length - 1).map(move)), colors === P.vein ? t : 1 - t, { colors, gap: 24, k: 0.7 * (lit - 3), trips: 2 }); }); }
@@ -321,7 +324,7 @@ export function draw(level, { t = 0.2, air = 'calm', extra = 0 } = {}) {
 
   // The airways, filled with the color of the breath. The wide ones are held open by small rings.
   const inner = between(WALL, breath, 0.5), wide = ({ gen }) => [[5.2, 4.2], [4.1, 3.2], [3, 2.4], [2.2, 1.7], [1.6, 1.25], [1.2, 0.95]][gen].map((r) => r * (0.97 + 0.07 * b));
-  for (const { lung, out } of AIRWAY) tubes(c, out, swell(lung, b), wide, (i, v, s, far) => { const x = i % FW, y = (i / FW) | 0, ring = s.gen < 3 && turn(far / (5.4 - s.gen * 0.7)) < 0.42; return tone(ring ? GRISTLE : inner, ring ? v * 0.9 + 0.6 : v * 0.84, x, y); });
+  for (const { lung, out } of AIRWAY) tubes(c, out, swell(lung, fill(lung)), wide, (i, v, s, far) => { const x = i % FW, y = (i / FW) | 0, ring = s.gen < 3 && turn(far / (5.4 - s.gen * 0.7)) < 0.42; return tone(ring ? GRISTLE : inner, ring ? v * 0.9 + 0.6 : v * 0.84, x, y); });
 
   // Levels 5 to 8: air sacs bloom, from the bottom up.
   const bloom = (done(level, 5, 8) / 4) * SACS.length, grapes = between(SAC, SPARKSAC, storm);
@@ -331,7 +334,7 @@ export function draw(level, { t = 0.2, air = 'calm', extra = 0 } = {}) {
   const metal = (done(level, 9, 10) / 2) * RINGS, sleeve = amount(level, 11), core = amount(level, 12), gauge = amount(level, 16);
   for (const lung of [RIGHT, LEFT]) pipe(c, SPLIT, lung.root, lung === RIGHT ? 8.2 : 7.6, { pitch: 6.6, air: breath, breeze: b, ring: (n) => (sleeve > (n + 1) / 7 ? 1 : 0) });
   pipe(c, [148, -4], [148, 101], PIPE, { air: breath, breeze: b, ring: (n) => (metal - n >= 0.5 ? 1 : 0), glow: (n) => core * wave(t * 2 - n / 8) });
-  breeze(c, b, breath);
+  breeze(c, b, breath, fill);
 
   // Levels 13 to 20: tanks, hoses, pressure, then the turbos with their ducts.
   const duct = amount(level, 19), speed = amount(level, 20);
@@ -350,6 +353,23 @@ export function draw(level, { t = 0.2, air = 'calm', extra = 0 } = {}) {
 // The crown: a line of light that runs around the edge of both lungs.
 const EDGES = [RIGHT, LEFT].map((lung) => once(() => track([...lung.pts, lung.pts[0]])));
 function rim(c, k, t, b) { [RIGHT, LEFT].forEach((lung, n) => { const p = EDGES[n](), move = swell(lung, b), m = Math.ceil(p.len * 1.1); for (let i = 0; i < m; i++) { const s = i / m, [x, y] = move(p.at(s)), a = k * (0.5 + 0.5 * wave(s * 5 - t * 2 * lung.way)), j = (noise(i >> 2, 5, 92) - 0.5) * 1.6; ray(c, x + j, y, mix(P.cyan[9], WHITE, a * 0.7), 0.4 + 0.6 * a); for (const [o, h, g] of [[1, 0, 0.5], [-1, 0, 0.5], [0, 1, 0.5], [0, -1, 0.5], [2, 0, 0.22], [-2, 0, 0.22], [0, 2, 0.22], [0, -2, 0.22]]) ray(c, x + j + o, y + h, P.cyan[8], g * a); } }); }
+
+// For the lessons: the fissures as clear lines, and the outer pleura, which lines the chest wall. It stays where it is when the lung shrinks.
+const lines = (lung) => (lung.lines ??= { cuts: lung.fissures.map((f) => { const l = track(f); return Array.from({ length: 401 }, (_, i) => l.at(i / 400)).filter(([x, y]) => surface(lung).far[Math.round(y) * FW + Math.round(x)] > 1); }), edge: track([...lung.pts, lung.pts[0]]) });
+function seams(c, lung, fill, b) {
+  const { cuts, edge } = lines(lung), move = swell(lung, fill), wall = swell(lung, b), cx = lung === RIGHT ? 90 : 210, cy = 150;
+  for (const cut of cuts) for (const q of cut) { const [x, y] = move(q); c.blend(x, y - 1, LUNG[1], 0.55); c.blend(x, y, LUNG[0], 0.9); c.blend(x, y + 1, LUNG[9], 0.35); }
+  const n = Math.ceil(edge.len * 1.5); for (let i = 0; i < n; i++) {
+    const p = edge.at(i / n), q = edge.at(((i + 2) % n) / n), l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; let nx = (q[1] - p[1]) / l, ny = -(q[0] - p[0]) / l; if (nx * (p[0] - cx) + ny * (p[1] - cy) < 0) { nx = -nx; ny = -ny; }
+    if ((p[0] - lung.root[0]) * lung.way < 6 || ny > 0.55 || (nx * lung.way < -0.1 && ny > -0.3)) continue; const [x, y] = wall(p); c.blend(x + nx * 5, y + ny * 5, P.cyan[8], 0.75); c.blend(x + nx * 6, y + ny * 6, P.vein[4], 0.5);
+  }
+}
+const DRIFT = Array.from({ length: 34 }, (_, i) => [noise(i, 1, 96), noise(i, 2, 96), noise(i, 3, 96)]);
+function looseAir(c, b, t, k) { // the air between the two layers of the pleura
+  const { far } = surface(LEFT), [rx, ry] = LEFT.root, at = (x, y) => far[Math.round(ry + (y - ry) / growY(b, y > ry)) * FW + Math.round(rx + (x - rx) / growX(b))] ?? -99;
+  for (let y = 40; y < FH; y++) for (let x = 160; x < FW; x++) if (at(x, y) > -4) c.blend(x, y, tone(AIR.calm, 2.2 + (soft(x, y, 26, 97) - 0.5) * 2.4, x, y), 0.72 * k);
+  for (const [i, [u, v, w]] of DRIFT.entries()) { const x = 200 + u * 58 + 3 * Math.sin((t + w) * TAU), y = 66 + v * 190 + 2.4 * Math.cos((t + u) * TAU); if (at(x, y) < 2) continue; c.blend(x, y, AIR.calm[9], 0.85 * k); c.blend(x + 1, y, AIR.calm[7], 0.6 * k); c.blend(x, y + 1, AIR.calm[7], 0.6 * k); if (i % 3 === 0) c.blend(x - 1, y, AIR.calm[6], 0.5 * k); }
+}
 
 function lungs(c, lung, b, colors, { glow, power, storm, t }) {
   const [ex, ey] = lung === RIGHT ? [84, 186] : [218, 186];

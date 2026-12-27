@@ -5,6 +5,7 @@ import { HEART_STAGES, FOODS } from '../data/heart.js';
 import { drawTableHeart } from '../art/table.js';
 import { glowing } from '../art/scan.js';
 import { blit, calm, cycle, fitWide, loop, show } from './stage.js';
+import { learnMode } from './learn.js';
 
 const GLOW = 30, NAMES = Object.fromEntries(FOODS.map(([id, name]) => [id, name]));
 let art = null; // the large pictures, loaded once the app is running
@@ -17,24 +18,26 @@ export function heartScreen({ $, el, store, change, ask, whenClosed, count, day,
   const latest = () => { const d = Heart.lastMeal(store.events); return d && (d.date === store.today() || Log.localDate(new Date(d.at)) === Log.localDate()) ? d : null; }; // can be taken back on the day it was entered
   const said = (list) => list.map((k, i) => (i ? NAMES[k].toLowerCase() : NAMES[k])).join(', ');
 
+  const learn = learnMode({ $, el, id: 'heart', places: ['organ', 'near'], load: () => import('../data/learn-heart.js'), at: () => (zooming || busy ? null : Number(inside)), stop: () => { stop(); stop = () => {}; }, back: () => { inside = true; render(); } });
+
   // ---- the button on the table ------------------------------------------------
   function renderButton() {
     const h = now(), b = $('open-heart');
     if (h.points !== logo) { logo = h.points; blit($('heart-logo'), drawTableHeart(h.part)); }
     b.style.setProperty('--part', `${100 - h.part * 100}%`); b.setAttribute('aria-label', `Heart: ${HEART_STAGES[h.stage].name}, ${h.points} of ${Heart.FULL} plaque points`);
   }
-  $('open-heart').onclick = () => { picked = null; kinds.clear(); inside = false; $('heart').showModal(); $('heart').querySelector('.scroll').scrollTop = 0; render(); };
-  whenClosed('heart', () => { stop(); stop = () => {}; zooming = false; });
+  $('open-heart').onclick = () => { picked = null; kinds.clear(); inside = false; learn.off(); $('heart').showModal(); $('heart').querySelector('.scroll').scrollTop = 0; render(); };
+  whenClosed('heart', () => { stop(); stop = () => {}; zooming = false; learn.off(); });
 
   // ---- the pictures ------------------------------------------------------------------
   async function picture() {
-    const art = await loadHeart(); if (!$('heart').open || busy || zooming) return;
+    const art = await loadHeart(); if (!$('heart').open || busy || zooming || learn.on) return;
     const h = now(), canvas = $('heart-art'); stop(); fitWide(canvas, art.whole, 430); words(h, art);
     canvas.setAttribute('aria-label', inside ? `Inside a heart artery: ${HEART_STAGES[h.stage].name}. ${HEART_STAGES[h.stage].text}` : `The beating heart. Its arteries: ${HEART_STAGES[h.stage].name}`);
     stop = inside ? cycle(canvas, 60, (t) => art.artery.draw(h.part, { t }), 16, 0) : cycle(canvas, 48, (t) => art.whole.draw(h.part, { t }), 16, GLOW); // three beats in three seconds
   }
   function words(h, art = null) {
-    const s = HEART_STAGES[h.stage]; $('heart-lens').textContent = inside ? 'Zoom out' : 'Look inside';
+    const s = HEART_STAGES[h.stage]; learn.zoomed(inside); $('heart-lens').textContent = inside ? 'Zoom out' : 'Look inside';
     $('heart-stage').textContent = s.name; $('heart-text').textContent = s.text;
     $('heart-note').textContent = [inside ? s.see : '', art && h.stage > 1 && h.stage < 8 ? `In this picture, about ${Math.max(1, Math.round(art.artery.narrowing(h.part) * 100))}% of the opening is blocked.` : '', inside ? '' : heals(h)].filter(Boolean).join(' ');
   }

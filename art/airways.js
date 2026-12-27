@@ -42,13 +42,13 @@ export const oxygen = (level) => Math.round(lerp(12, 36, clamp(level / 24)));
 const breath = (t) => (t < 0.44 ? smooth(t / 0.44) : 1 - smooth((t - 0.44) / 0.5)); // in, a little slower out, and a short rest
 
 const kept = new Map();
-function still(level) {
-  const key = Math.round(clamp(level, 0, 24) * 10); if (kept.has(key)) return kept.get(key);
-  const u = key / 240, c = new Canvas(W, H), p = pen(c), { b, px, s, g, e } = WALLS, wide = 1.6 * u; // the muscle is a little more relaxed
+function still(level, tight = false, worn = false) {
+  const key = Math.round(clamp(level, 0, 24) * 10) + (tight ? 1000 : 0) + (worn ? 2000 : 0); if (kept.has(key)) return kept.get(key);
+  const u = (key % 1000) / 240, c = new Canvas(W, H), p = pen(c), { b, px, s, g, e } = WALLS, wide = tight ? (k) => -1 - 2.2 * clamp(k * 2) : worn ? (k) => -0.6 - 1.3 * clamp(k * 2) : () => 1.6 * u; // the muscle is a little more relaxed
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) c.data[y * W + x] = tone(BACK, 5 + (soft(x, y, 60, 141) - 0.5) * 4 + (soft(x + y, y, 18, 142) - 0.5) * 1.1, x, y);
   const vessel = new Uint8Array(W * H); for (const v of VESSELS) for (const [extra, f] of [[1, null], [0, 1]]) for (let l = 0; l <= v.line.len; l += 0.6) { const [x, y, dx, dy] = v.line.at(l), r = lerp(v.r[0], v.r[1], l / v.line.len) * (0.94 + 0.14 * u) + extra; for (let o = -r; o <= r; o += 0.6) { const X = x - dy * o, Y = y + dx * o; if (f && X >= 0 && Y >= 0 && X < W && Y < H) vessel[Math.floor(Y) * W + Math.floor(X)] = 1; p(X, Y, f ? tone(v.col, 6 - (o / r) * (-dy * 0.6 + dx * 0.8) * 3.4, Math.floor(X), Math.floor(Y)) : v.col[0]); } }
   for (let i = 0; i < W * H; i++) {
-    const w = b[i], out = px[i] - wide; if (w > 1 && px[i] > 0) { if (w < 1.4 && px[i] < 24 && w * 1 < 1 + 0.09) p(i % W, (i / W) | 0, COAT[0], 0.8); continue; }
+    const w = b[i], out = px[i] - wide(g[i]); if (w > 1 && px[i] > 0) { if (w < 1.4 && px[i] < 24 && w * 1 < 1 + 0.09) p(i % W, (i / W) | 0, COAT[0], 0.8); continue; }
     vessel[i] = 0; const x = i % W, y = (i / W) | 0, G = g[i], lit = e[i] < 0 ? 0.9 : -0.7; let v;
     if (out < 0) v = tone(AIR, 4.6 + (soft(x, y, 20, 143) - 0.5) * 2 + out * 0.12, x, y);
     else {
@@ -61,6 +61,8 @@ function still(level) {
         else { v = tone(COAT, 6 + lit + (soft(x, y, 5, 146) - 0.5) * 2, x, y); if (G < 0.5) { const m = turn(s[i] / 27 + (e[i] > 0 ? 0.45 : 0)), cart = Math.min(m, 1 - m) * 27 - 3.4, inn = Math.min(cart, (deep - band) * 9, (1 - deep) * 9); if (inn > 0) { v = inn < 0.9 ? PLATE[3] : tone(PLATE, 8.4 + lit * 1.4, x, y); if (noise(x >> 1, y >> 1, 147) < 0.1 && inn > 1.4) v = PLATE[4]; } } } // plates of cartilage keep the bronchus open
       }
     }
+    if (tight && out < 0 && out > -1.5 && G > 0.15 && soft(x, y, 7, 199) > 0.52) v = SLIME[6]; // extra mucus
+    if (worn && out < 0 && out > -2.8 && G < 0.9 && soft(x, y, 9, 198) > 0.4 + 0.25 * G) v = tone(SLIME, 6.6 + out, x, y);
     c.data[i] = v;
   }
   const made = { c, u, wide, vessel }; kept.set(key, made); if (kept.size > 6) kept.delete(kept.keys().next().value); return made;
@@ -92,14 +94,18 @@ function drawCluster(p, q, n, full, u) {
 // ---- what moves ----------------------------------------------------------------------------------------------------------------------------------------
 const ROUTES = [[0, 1, 2, 0], [0, 3, 5, 1], [0, 3, 4, 2]].map(([a, b, d, end]) => { const legs = [a, b, d].map((n) => PIPES[n].line).concat(CLUSTERS[end].duct), all = legs.reduce((n, l) => n + l.len, 0); return { end, at(v) { let s = clamp(v) * all; for (const l of legs) { if (s <= l.len || l === legs.at(-1)) return l.at(s); s -= l.len; } } }; });
 const dot = (p, x, y, col, k = 1) => { for (const [a, b, n, w] of [[0, 0, 12, 1], [1, 0, 9, 1], [0, 1, 8, 1], [1, 1, 5, 1], [-1, 0, 7, 0.7], [0, -1, 9, 0.7], [2, 0, 5, 0.6], [0, 2, 5, 0.6]]) p(x + a, y + b, col[n], k * w); };
-export function draw(level, { t = 0 } = {}) {
-  const { c: base, u, wide, vessel } = still(level), c = new Canvas(W, H); c.data.set(base.data); const p = pen(c), full = breath(t), inside = (x, y, v, k) => { x = Math.floor(x); y = Math.floor(y); if (x >= 0 && y >= 0 && x < W && y < H && vessel[y * W + x]) p(x, y, v, k); }, { px, s, g, e } = WALLS;
+// The same three clusters after emphysema: the walls between the sacs are gone, so there are fewer and larger ones.
+const WORN = [[[46, 204, 19], [87, 212, 18], [42, 244, 21], [82, 254, 20]], [[142, 206, 20], [187, 214, 19], [136, 252, 22], [179, 262, 21]], [[233, 184, 18], [263, 190, 18], [234, 220, 19], [264, 226, 17]]].map((spots, n) => { const q = CLUSTERS[n]; return { ...q, sacs: spots.map(([x, y, r], i) => { let to = null, least = 1e9; for (let l = 6; l <= q.duct.len; l += 2) { const [X, Y] = q.duct.at(l), d = Math.hypot(X - x, Y - y); if (d < least) { least = d; to = [X, Y]; } } return { x, y, r, i, to }; }) }; });
+export { PIPES, WALLS, CLUSTERS, WORN, VESSELS, SAC };
+// Only for the lessons, all off by default. tight: the muscle around the airways has squeezed them, as in asthma. worn: COPD, narrow airways with mucus and merged alveoli. lesson: more gas to see
+export function draw(level, { t = 0, tight = false, worn = false, lesson = false } = {}) {
+  const { c: base, u, wide, vessel } = still(level, tight, worn), c = new Canvas(W, H); c.data.set(base.data); const p = pen(c), full = breath(t) * (tight || worn ? 0.6 : 1), inside = (x, y, v, k) => { x = Math.floor(x); y = Math.floor(y); if (x >= 0 && y >= 0 && x < W && y < H && vessel[y * W + x]) p(x, y, v, k); }, { px, s, g, e } = WALLS;
   for (const [n, v] of VESSELS.entries()) { const count = Math.round((v.line.len / 26) * (0.7 + 0.5 * u)); for (let j = 0; j < count; j++) { const l = turn(j / count + t * Math.max(1, Math.round(90 / v.line.len)) + n * 0.21) * v.line.len, [x, y, dx, dy] = v.line.at(l); disc(inside, x, y, Math.min(3.4, lerp(v.r[0], v.r[1], l / v.line.len) * 0.64), 0.7, Math.atan2(dy, dx), 0.95); } }
-  for (let i = 0; i < W * H; i++) { const out = px[i] - wide; if (out > 0 || out < -3.4 || g[i] > 0.8) continue; const wave = Math.sin(s[i] * 0.42 - t * TAU * 6), tall = 2.7 + wave * 0.6; if (out > -tall && Math.floor(s[i] * 0.9 + (wave * out) / 4) % 2 === 0) c.data[i] = mix(c.data[i], LINING[9], 0.75); else if (out > -tall - 0.8 && out <= -tall && g[i] < 0.5) c.data[i] = mix(c.data[i], SLIME[8], 0.4); } // the cilia beat in waves and carry the mucus up
-  for (let j = 0; j < Math.round(7 - 5 * u); j++) { const q = PIPES[j % 3 ? 0 : 1 + 2 * (j % 2)], l = (1 - turn(j / 7 + t)) * q.line.len, [x, y, dx, dy] = q.line.at(l), r = lerp(q.r[0], q.r[1], l / q.line.len) + wide - 3.6, m = j % 2 ? 1 : -1, k = clamp((q.line.len - l) / 10) * clamp(l / 10); p(x - dy * r * m, y + dx * r * m, hex('#5a4a3a'), k); p(x - dy * r * m + 1, y + dx * r * m, hex('#8a7458'), k); } // dust, stuck in the mucus, on its way out
-  CLUSTERS.forEach((q, n) => drawCluster(p, q, n, full, u));
-  const many = oxygen(level); for (let j = 0; j < 36; j++) { // oxygen comes in with the breath, carbon dioxide goes out with it
-    if (j >= many) break; const q = ROUTES[j % 3], sac = CLUSTERS[q.end].sacs[(j * 5) % CLUSTERS[q.end].sacs.length], off = (noise(j, 1, 151) - 0.5) * 0.5, inside = t < 0.5, v = inside ? t / 0.5 : (t - 0.5) / 0.5, go = clamp(v * 1.35 - 0.35 * noise(j, 2, 151)), way = inside ? smooth(go) : 1 - smooth(go), deep = clamp((way - 0.8) / 0.2), [x, y, dx, dy] = q.at(clamp(way / 0.92)), k = clamp(go * 8) * clamp((1 - go) * 6), o = off * 13 * (1 - 0.62 * way);
+  for (let i = 0; i < W * H; i++) { const out = px[i] - wide(g[i]); if (out > 0 || out < -3.4 || g[i] > 0.8) continue; const wave = Math.sin(s[i] * 0.42 - t * TAU * 6), tall = 2.7 + wave * 0.6; if (out > -tall && Math.floor(s[i] * 0.9 + (wave * out) / 4) % 2 === 0) c.data[i] = mix(c.data[i], LINING[9], 0.75); else if (out > -tall - 0.8 && out <= -tall && g[i] < 0.5) c.data[i] = mix(c.data[i], SLIME[8], 0.4); } // the cilia beat in waves and carry the mucus up
+  for (let j = 0; j < Math.round(7 - 5 * u); j++) { const q = PIPES[j % 3 ? 0 : 1 + 2 * (j % 2)], l = (1 - turn(j / 7 + t)) * q.line.len, [x, y, dx, dy] = q.line.at(l), r = lerp(q.r[0], q.r[1], l / q.line.len) + wide(0.1) - 3.6, m = j % 2 ? 1 : -1, k = clamp((q.line.len - l) / 10) * clamp(l / 10); p(x - dy * r * m, y + dx * r * m, hex('#5a4a3a'), k); p(x - dy * r * m + 1, y + dx * r * m, hex('#8a7458'), k); } // dust, stuck in the mucus, on its way out
+  const groups = worn ? WORN : CLUSTERS; groups.forEach((q, n) => drawCluster(p, q, n, full, u));
+  const many = lesson ? 28 : oxygen(level); for (let j = 0; j < 36; j++) { // oxygen comes in with the breath, carbon dioxide goes out with it
+    if (j >= many) break; const q = ROUTES[j % 3], sac = groups[q.end].sacs[(j * 5) % groups[q.end].sacs.length], off = (noise(j, 1, 151) - 0.5) * 0.5, inside = t < 0.5, v = inside ? t / 0.5 : (t - 0.5) / 0.5, go = clamp(v * 1.35 - 0.35 * noise(j, 2, 151)), way = inside ? smooth(go) : 1 - smooth(go), deep = clamp((way - 0.8) / 0.2), [x, y, dx, dy] = q.at(clamp(way / 0.92)), k = clamp(go * 8) * clamp((1 - go) * 6), o = off * (tight || worn ? 6 : 13) * (1 - 0.62 * way);
     if (q.end === 2 && way > 0.86) continue; dot(p, lerp(x - dy * o, sac.x + off * 8, smooth(deep)), lerp(y + dx * o, sac.y + off * 6, smooth(deep)), inside ? OXY : WASTE, k);
   }
   return c;

@@ -1,0 +1,36 @@
+// One chemical synapse, step by step. draw({ sec, on, pick }): on = excitatory (glutamate lets sodium in), off = inhibitory (GABA lets chloride in). phase(sec, on): what happens now
+import { Canvas, hex, mix, noise } from '../pixel.js'; import { soft, turn, glow } from '../gut-kit.js'; import { shades, smooth, tone, pen, orb, oval, clamp, lerp } from '../micro-kit.js'; import { dimmer, around } from './map.js';
+export const W = 332, H = 296; const LOOP = 11, MX = 166, PRE = 126, POST = 152;
+// a mitochondrion, with its folds
+const BEAN = shades('#4a1c10', '#8c3c1c', '#c86c34', '#f0a45c', '#ffe0b0'), bean = (p, x, y, a, size) => oval(p, x, y, 13 * size, 6.6 * size, a, (d, u, v, dx, dy) => (d > 0.86 ? BEAN[2] : d > 0.72 ? BEAN[9] : Math.abs(Math.sin(u * 7.5)) > 0.72 && Math.abs(v) < 0.62 ? BEAN[10] : BEAN[Math.round(clamp(5 - (dx * 0.4 + dy) * 0.25, 2, 8))]));
+const sup = (x, y, cx, cy, rx, ry, n = 3) => (Math.abs((x - cx) / rx) ** n + Math.abs((y - cy) / ry) ** n) ** (1 / n);
+const pre = (x, y) => (1 - sup(x, y, MX, 80, 86, 46)) > 0 ? (1 - sup(x, y, MX, 80, 86, 46)) * 46 : y < 60 ? 15 + clamp((y - 20) / 40) * 6 - Math.abs(x - MX - Math.sin(y / 20) * 3) : -9;
+const post = (x, y) => Math.max((1 - sup(x, y, MX, 208, 94, 56)) * 56, y > 230 ? 30 + clamp((280 - y) / 40) ** 2 * 34 - Math.abs(x - MX) : -9), glia = (x, y) => (1 - sup(x, y, 14, 140 + Math.sin(x / 9) * 4, 52 + Math.sin(y / 11) * 4, 92, 2.2)) * 50;
+const A = shades('#1c2c5c', '#345090', '#5c80c4', '#90b0e4', '#cce0fc', '#f4faff'), B = shades('#3c1c44', '#68386c', '#985c94', '#c48cb8', '#ecc4dc', '#fff0f8'), G = shades('#1c3c34', '#30604e', '#549078', '#88bca0', '#c4e4d0', '#f0fff4'), OUT = shades('#0e1424', '#172038', '#22304e', '#304264', '#42587c'), SAC = shades('#4a3c14', '#8c7428', '#ccb050', '#f0dc94', '#fffae0');
+const GLU = shades('#7a2008', '#cc4c1c', '#ff8848', '#ffbc90', '#fff0e4'), GABA = shades('#241878', '#4c3cc0', '#8474f0', '#b8acff', '#eeeaff'), CA = shades('#205a50', '#3c9c88', '#7ce0c8', '#b8f8e8', '#ffffff'), NA = shades('#8a5a08', '#d09018', '#f8c43c', '#ffe48c', '#fffbe4'), CL = shades('#2c5a10', '#549c24', '#90dc50', '#c4f49c', '#f8ffec');
+const CHANNEL = [129, 166, 203], DOCK = [111, 147, 185, 221], RECEPTOR = [108, 131, 154, 178, 201, 224], STORE = Array.from({ length: 17 }, (_, i) => [100 + (i % 6) * 26 + (noise(i, 1, 4) - 0.5) * 10, 60 + Math.floor(i / 6) * 17 + (noise(i, 2, 4) - 0.5) * 7]).filter(([x, y]) => Math.hypot(x - 208, (y - 66) * 1.2) > 24);
+const STEPS = (on) => [[0, '1. Signal arrives'], [0.16, '2. Calcium flows in'], [0.3, '3. Vesicles open'], [0.42, `4. ${on ? 'Glutamate' : 'GABA'} crosses`], [0.56, `5. ${on ? 'Sodium' : 'Chloride'} flows in`], [0.76, '6. Cleared away']];
+export const phase = (sec, on = true) => STEPS(on).findLast(([u]) => turn(sec / LOOP) >= u)[1];
+const STILL = (() => { const c = new Canvas(W, H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const a = pre(x, y), b = post(x, y), g = glia(x, y), grain = (soft(x, y, 9, 81) - 0.5) * 1.6; let v; if (a > 0) v = a < 2.6 ? tone(A, 9.6 - a, x, y) : tone(A, 4.4 + grain - clamp((a - 3) / 40) * 0.8, x, y); else if (b > 0) v = b < 2.6 ? tone(B, 9.6 - b, x, y) : y < POST + 8 && Math.abs(x - MX) < 80 ? tone(B, 2.6 + grain, x, y) : tone(B, 4.6 + grain, x, y); else if (g > 0) v = g < 2.4 ? tone(G, 9 - g, x, y) : tone(G, 4.2 + grain, x, y); else v = tone(OUT, 5 + (soft(x, y, 30, 82) - 0.5) * 3, x, y); c.data[y * W + x] = v; } return c; })();
+const part = (u, a, b) => clamp((u - a) / (b - a));
+export function draw({ sec = 0, on = true, pick = null } = {}) {
+  const c = new Canvas(W, H); c.data.set(STILL.data); const p = pen(c), u = turn(sec / LOOP), T = on ? GLU : GABA, ION = on ? NA : CL, felt = Math.sin(part(u, 0.56, 0.92) * Math.PI);
+  if (felt > 0) for (let y = POST; y < H; y++) for (let x = 60; x < 272; x++) if (post(x, y) > 0) { const i = y * W + x; c.data[i] = mix(c.data[i], on ? hex('#ffb050') : hex('#3c60d8'), felt * 0.32 * clamp(1.2 - (y - POST) / 130)); } // more or less likely to fire
+  if (u < 0.2) { const y0 = lerp(-20, 104, u / 0.2); for (let y = 0; y < 126; y++) for (let x = 78; x < 254; x++) { const d = Math.abs(y - y0), a = pre(x, y); if (d < 16 && a > 0) p(x, y, hex('#fff0a8'), (1 - d / 16) * (a < 4 ? 0.8 : 0.3)); } }
+  bean(p, 208, 66, 0.15, 1.15);
+  const vesicle = (x, y, r = 7) => { orb(p, x, y, r, SAC); for (const [a, b] of [[-2, -1], [2, 0], [0, 2.6], [0, -3]]) orb(p, x + a, y + b, 1.3, T); };
+  for (const [i, [x, y]] of STORE.entries()) vesicle(x + Math.sin(sec * 0.7 + i) * 1.2, y + Math.cos(sec * 0.6 + i * 2) * 1.2, 6.4);
+  for (const [x, col, y] of [...CHANNEL.map((x) => [x, CA, PRE]), ...RECEPTOR.map((x) => [x, T, POST + 1])]) for (let j = -6; j <= 5; j++) for (let i = -5; i <= 5; i++) if (Math.abs(i) > 1.4 && Math.hypot(i / 5.4, j / 6.4) < 1) p(x + i, y + j, col[Math.round(clamp(7 - (i + j) * 0.35, 3, 10))]);
+  for (const [n, x] of CHANNEL.entries()) for (let j = 0; j < 4; j++) { const v = part(u, 0.15 + j * 0.03, 0.31 + j * 0.03); if (v > 0 && v < 1) orb(p, x + (noise(n, j, 8) - 0.5) * 20 * v, lerp(PRE + 13, PRE - 20, v), 2, CA, clamp(v * 6) * clamp((1 - v) * 5)); }
+  for (const [n, x] of DOCK.entries()) { const late = n * 0.012, down = smooth(part(u, 0.24 + late, 0.31 + late)), open = part(u, 0.32 + late, 0.44 + late), back = part(u, 0.84, 0.98); if (open < 1) { const r = 7 * (1 - open * 0.6); vesicle(x, lerp(108, PRE - 5, down) + open * 3, r); } else if (back > 0) vesicle(x, lerp(98, 108, back), 7 * back); }
+  for (let j = 0; j < 24; j++) { // the transmitter: out, across, onto a receptor, and away into the glial cell or back into the bulb
+    const from = DOCK[j % 4], to = RECEPTOR[(j * 5 + (j >> 2)) % 6], a = smooth(part(u, 0.33 + (j % 4) * 0.012 + noise(j, 1, 9) * 0.05, 0.5 + noise(j, 2, 9) * 0.07)), b = smooth(part(u, 0.74 + noise(j, 3, 9) * 0.06, 0.9 + noise(j, 4, 9) * 0.09)); if (a <= 0 || b >= 1) continue; const x1 = lerp(from, to, a) + (noise(j, 5, 9) - 0.5) * 9, y1 = lerp(PRE, POST - 6 - noise(j, 6, 9) * 3, a), home = on ? [44, 142 + (noise(j, 7, 9) - 0.5) * 20] : [from, PRE - 12]; orb(p, lerp(x1, home[0], b), lerp(y1, home[1], b), 2, T, clamp((1 - b) * 5)); }
+  for (const [n, x] of RECEPTOR.entries()) for (let j = 0; j < 5; j++) { const v = part(u, 0.55 + j * 0.035 + noise(n, j, 12) * 0.02, 0.68 + j * 0.035 + noise(n, j, 12) * 0.02); if (v > 0 && v < 1) orb(p, x + (noise(n, j, 13) - 0.5) * 24 * v, lerp(POST - 10, POST + 34, v), 2.1, ION, clamp(v * 6) * clamp((1 - v) * 4)); }
+  return dim(c, pick, 0);
+}
+function where(x, y) {
+  if (x < 0 || y < 0 || x >= W || y >= H) return null; if (CHANNEL.some((X) => Math.hypot(X - x, PRE - y) < 8)) return 'calcium'; if (RECEPTOR.some((X) => Math.hypot(X - x, POST + 2 - y) < 8)) return 'receptor'; const a = pre(x, y);
+  if (a > 0) { if (y < 34) return 'axon'; if (Math.hypot(x - 208, (y - 66) * 1.5) < 18) return 'power'; return 'vesicle'; } if (post(x, y) > 0) return 'post'; if (glia(x, y) > 0) return 'glia'; if (y > PRE && y < POST && Math.abs(x - MX) < 84) return 'cleft'; return null;
+}
+const dim = dimmer(W, H, where); export const hit = around(where, 8);
+export const parts = { axon: [168, 16], vesicle: [120, 84], power: [208, 66], calcium: [166, 126], cleft: [144, 139], receptor: [178, 154], post: [166, 214], glia: [30, 150] };

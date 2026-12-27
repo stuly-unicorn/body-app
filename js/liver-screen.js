@@ -6,6 +6,7 @@ import { drawTableLiver } from '../art/table.js';
 import { glowing } from '../art/scan.js';
 import { blit, calm, cycle, fit, fitWide, loop, show } from './stage.js';
 import { microNames } from './micro.js';
+import { learnMode } from './learn.js';
 
 const GLOW = 30, SPENT = '#39222e', CLEAN = 14; // CLEAN: days without a drink until the blood runs completely clear again
 let art = null; // the large pictures, loaded once the app is running
@@ -20,6 +21,8 @@ export function liverScreen({ $, el, store, change, ask, whenClosed, count, day,
 
   const names = microNames({ $, el, id: 'liver' }), lobule = (l) => LOBULE.findLast(([from]) => l.part >= from);
 
+  const learn = learnMode({ $, el, id: 'liver', places: ['organ', 'near', 'cell'], load: () => import('../data/learn-liver.js'), at: () => (zooming || busy ? null : near), stop: () => { stop(); stop = () => {}; }, back: async (n) => { near = n; if (n === 2 && cell === null) cell = (await loadLiver()).whole.FIRST_CELL; names.clear(); render(); } });
+
   // ---- the button on the table ------------------------------------------------
   function renderButton() {
     const l = now(), b = $('open-liver'), look = Math.round(l.part * 60);
@@ -27,13 +30,13 @@ export function liverScreen({ $, el, store, change, ask, whenClosed, count, day,
     b.style.setProperty('--part', `${l.limit ? (l.left / l.limit) * 100 : 0}%`);
     b.setAttribute('aria-label', l.limit ? `Liver: ${l.left} of ${count(l.limit, 'drink')} left in ${l.year}` : 'Liver: no limit set');
   }
-  $('open-liver').onclick = () => { size = 1; picked = null; cell = null; near = 0; names.clear(); $('liver').showModal(); $('liver').querySelector('.scroll').scrollTop = 0; render(); };
-  whenClosed('liver', () => { stop(); stop = () => {}; zooming = false; });
+  $('open-liver').onclick = () => { size = 1; picked = null; cell = null; near = 0; names.clear(); learn.off(); $('liver').showModal(); $('liver').querySelector('.scroll').scrollTop = 0; render(); };
+  whenClosed('liver', () => { stop(); stop = () => {}; zooming = false; learn.off(); });
 
   // ---- the liver --------------------------------------------------------------------
   async function picture() {
     const canvas = $('liver-art'), art = await loadLiver();
-    if (!$('liver').open || busy || zooming) return;
+    if (!$('liver').open || busy || zooming || learn.on) return;
     const l = now(), clear = clearOf(l);
     stop(); fitWide(canvas, art.whole, 430);
     canvas.setAttribute('aria-label', near === 1 ? `A section of a liver lobule: ${lobule(l).slice(1).join('. ')}` : near === 0 ? `The liver: ${LIVER_STAGES[l.stage].name}. ${LIVER_STAGES[l.stage].text}` : `One liver cell under the microscope: ${cellNow(art, l).name}`);
@@ -45,7 +48,7 @@ export function liverScreen({ $, el, store, change, ask, whenClosed, count, day,
   // What the picture shows, in words: the whole liver or one cell.
   function words(art, l) {
     const set = Boolean(l.limit), c = near === 1 ? { name: lobule(l)[1], text: '', see: '' } : near === 2 && art ? cellNow(art, l) : null;
-    $('liver-lens').textContent = ['Microscope', 'One cell', 'Zoom out'][near]; $('liver-text').hidden = near === 1;
+    learn.zoomed(near > 0); $('liver-lens').textContent = ['Microscope', 'One cell', 'Zoom out'][near]; $('liver-text').hidden = near === 1;
     if (art || !near) names.show(near === 1 ? { key: 'lobule', list: LOBULE_PARTS, at: art.lobule.parts(), text: lobule(l)[2], W: art.whole.W, H: art.whole.H } : null);
     $('liver-stage').textContent = c ? c.name : set ? LIVER_STAGES[l.stage].name : 'Healthy and new';
     $('liver-text').textContent = c ? c.text : set ? LIVER_STAGES[l.stage].text : 'Choose how many drinks you allow yourself in a year. Every drink then darkens a small part of the liver, and every January 1 a new one starts.';

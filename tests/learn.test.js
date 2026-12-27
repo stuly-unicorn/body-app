@@ -1,0 +1,8 @@
+// The lessons under the microscope. Run with: node --test tests/learn.test.js
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { checkLessons } from './learn-shape.js'; import { LESSONS } from '../data/learn-kidneys.js'; import { fates } from '../art/learn/filter.js'; import { bores, RATE } from '../art/learn/wall.js'; import * as Nephron from '../art/learn/nephron.js'; import * as Cell from '../art/tubule-cell.js';
+checkLessons('kidneys', LESSONS);
+test('level 1: all sugar goes back, all waste stays, almost all water goes back', () => { const f = fates(); assert.ok(f.sugar.every(Number.isFinite)); assert.ok(f.waste.every((s) => s === Infinity)); assert.equal(f.water.filter((s) => s === Infinity).length, 1); });
+test('level 2: the dots of the nephron follow the textbook shares', () => { const a = Nephron.fates(true), b = Nephron.fates(false), back = (list) => list.filter(Number.isFinite).length / list.length; assert.equal(a.sodium.length, 40); assert.equal(back(a.water), 1); assert.equal(back(b.water), 0.9); assert.equal(back(a.sugar), 1); });
+test('level 3: an NSAID narrows only the vessel in, an ACE inhibitor widens only the vessel out, and both lower the filtration', () => { const o = bores(null), n = bores('nsaid'), a = bores('ace'); assert.ok(n.in < o.in && n.out === o.out && a.out > o.out && a.in === o.in && RATE.nsaid < RATE.null && RATE.ace < RATE.null); });
+test('the lessons change the colors of the cell, and leave the own cell as it was', () => { const own = Cell.draw(0, { t: 0.3 }).data, lesson = Cell.draw(0, { t: 0.3, lesson: true }).data; assert.notDeepEqual(own, lesson); assert.deepEqual(Cell.draw(0, { t: 0.3 }).data, own); });

@@ -1,6 +1,6 @@
 // The strongest view of the kidneys: one cell of the proximal tubule, where most of the sodium goes back into the blood.
 //
-//   draw(level, { t }) -> Canvas, W x H, with its own background. level: -12 to 0 to 24, t: 0 to 1, one loop without a seam
+//   draw(level, { t, lesson }) -> Canvas, W x H, with its own background. level: -12 to 0 to 24, t: 0 to 1, one loop without a seam
 //   parts(level)  where the things are that can be named: { id: [x, y] }.  PUMPS(level), DOORS(level)  how many work in the middle cell
 //
 // On the left the filtrate, on the right a capillary. Real physiology: the sodium pumps on the blood side push three sodium out for every two potassium they let in, and pay
@@ -8,10 +8,11 @@
 // sugar along. Water follows through aquaporins on both sides. Sugar leaves through GLUT2.
 import { Canvas, hex, mix, noise } from './pixel.js';
 import { soft, turn } from './gut-kit.js';
-import { N, shades, smooth, blend, tone, pen, orb, oval, disc, sugar, clamp, lerp, TAU, SEED, NA, KA, SCAR, GUARD } from './micro-kit.js';
+import { N, shades, smooth, blend, tone, pen, orb, oval, disc, sugar as hexagon, clamp, lerp, TAU, SEED, NA, KA, SCAR, GUARD } from './micro-kit.js';
 import { W, H } from './nephron.js';
 
 export { W, H };
+const SALT = NA, LESSON = { salt: shades('#8a5a08', '#d09018', '#f8c43c', '#ffe48c', '#fffbe4'), sugar: shades('#6a2454', '#a8488a', '#e07cc0', '#f8b4e0', '#fff0fa') }; // in the lessons salt is yellow and sugar pink, as in art/learn/
 const SKIN = shades('#4a1a1c', '#8a3c30', '#c46c4c', '#ec9c70', '#ffc89c', '#fff0d8'), BODY = shades('#34141c', '#582830', '#824444', '#a86458', '#cc8c74', '#ecbc9c'), SORE = shades('#400808', '#8a1c14', '#cc4422', '#f07838', '#ffb068', '#ffe4b8'), GONE = shades('#1e181c', '#40343a', '#665459', '#8c787a', '#b09c9a', '#d8c8c2');
 const FILTER = shades('#2c2a10', '#484418', '#6c6824', '#948e38', '#bcb65c', '#e4e094'), PURE = shades('#0e2a38', '#1a4658', '#2e6c80', '#54a0b0', '#94d8dc', '#e0fffc'), MURK = shades('#1e1008', '#3a2210', '#5c381a', '#805428', '#a67a44', '#ccaa78'), PLASMA = shades('#5a1420', '#7e2430', '#a43c40', '#c45c54', '#e08a74');
 const BEAN = shades('#4a1c04', '#94420c', '#d8782a', '#ffae5c', '#ffe2b0'), HOT = shades('#4a0c04', '#a02408', '#e84c18', '#ff9048', '#ffd49c'), NHE = shades('#1a2a7a', '#3450c4', '#5c80f4', '#a4bcff', '#e8f0ff'), SGLT = shades('#5a0a5a', '#9c249c', '#d850d0', '#f4a0ec', '#ffe4fc'), AQUA = shades('#0a4a6a', '#1484a8', '#3cc4e4', '#94ecff', '#e8fcff'), HYDRO = shades('#7a1e08', '#d0440c', '#ff7c2c', '#ffb478', '#ffecd8'), STEEL = shades('#1c222c', '#4c5866', '#8492a2', '#b8c4d0', '#e4ecf2', '#ffffff'), ATP = hex('#fff27a'), DROP = shades('#0e5a7c', '#2494bc', '#64d0f0', '#b4f0ff', '#ffffff');
@@ -52,7 +53,8 @@ function still(level) {
 }
 
 const drop = (p, x, y, k = 1) => { orb(p, x, y, 1.9, DROP, k); p(x, y - 2.6, DROP[9], k); }; // water
-export function draw(level, { t = 0 } = {}) {
+export function draw(level, { t = 0, lesson = false } = {}) {
+  const NA = lesson ? LESSON.salt : SALT, sugar = lesson ? (p, x, y, k, size) => hexagon(p, x, y, k, size, LESSON.sugar) : hexagon;
   const at = clamp(level, -12, 24), { c: base, skin } = still(at), { m, pumps, doors } = spots(at), { h, u, dead } = m, c = new Canvas(W, H); c.data.set(base.data); const p = pen(c);
   for (let j = 0; j < 6; j++) { const y = H + 14 - turn(j / 6 + t / 3) * (H + 28), x = 258 + 6 * dead + Math.sin(y / 21) * 5; disc(p, x, y, 12, 0.62, 1.2 + Math.sin(y / 34)); } // blood
   const loose = Math.round(8 + 14 * h); for (let j = 0; j < loose; j++) { const y = turn(noise(j, 1, 133) + t) * (H + 20) - 10, x = 8 + noise(j, 2, 133) * Math.max(24, EDGE - m.hair - 16) + Math.sin(t * TAU + j) * 2.5; if (j % 5 === 1) sugar(p, x, y, 1, 0.8); else if (j % 5 === 3) drop(p, x, y); else orb(p, x, y, 2.2, NA); } // what is not taken back floats on

@@ -7,6 +7,7 @@ import { drawTableGut } from '../art/table.js';
 import { glowing } from '../art/scan.js';
 import { blit, show, fitWide, fitPart, loop, cycle, playUpgrade, calm } from './stage.js';
 import { microNames } from './micro.js';
+import { learnMode } from './learn.js';
 
 const GUT_PART = [10, 0, 320, 360], GLOW = 30; // GUT_PART: from one side of the large intestine to the other
 let pictures = null, gutArt = null; // the large pictures, loaded once the app is running
@@ -18,6 +19,7 @@ export const gutName = (step) => (!step ? 'Sick and inflamed' : step <= Gut.HEAL
 // app: the tools of js/app.js that the screens need.
 export function gutScreen({ $, el, store, change, ask, whenClosed, count, day, range, longDay }) {
   let stopGut = () => {}, stopReveal = () => {}, near = 0, zooming = false, falling = false, gutDay = null; // near: 0 the whole gut, 1 its lining, 2 one cell. gutDay: a day picked by hand, otherwise today
+  const learn = learnMode({ $, el, id: 'gut', places: ['organ', 'near', 'cell'], load: () => import('../data/learn-gut.js'), at: () => (zooming || falling ? null : near), stop: () => { stopGut(); stopGut = () => {}; }, back: (n) => { near = n; names.clear(); renderGut(); } });
   const week = () => Log.weekOf(store.today()), gutNow = () => Gut.gut(store.events, store.today());
   blit($('gut-logo'), drawTableGut());
   function renderGutButton() {
@@ -32,15 +34,15 @@ export function gutScreen({ $, el, store, change, ask, whenClosed, count, day, r
       return cell;
     }))));
   }
-  $('open-gut').onclick = () => { near = 0; names.clear(); gutDay = null; $('gut').showModal(); $('gut').querySelector('.scroll').scrollTop = 0; renderGut(); };
-  whenClosed('gut', () => { stopGut(); stopGut = () => {}; zooming = false; });
+  $('open-gut').onclick = () => { near = 0; names.clear(); learn.off(); gutDay = null; $('gut').showModal(); $('gut').querySelector('.scroll').scrollTop = 0; renderGut(); };
+  whenClosed('gut', () => { stopGut(); stopGut = () => {}; zooming = false; learn.off(); });
   const gutDate = () => (gutDay && gutDay <= store.today() ? gutDay : store.today());
   // The last point can be tagged or taken back on the day it was entered.
   const freshPoint = () => { const p = Gut.lastPoint(store.events); return p && (p.date === store.today() || Log.localDate(new Date(p.at)) === Log.localDate()) ? p : null; };
 
   async function gutPicture() {
     const canvas = $('gut-art'), art = await loadGut();
-    if (!$('gut').open || falling || zooming) return;
+    if (!$('gut').open || falling || zooming || learn.on) return;
     const g = gutNow(), kinds = visitors(art, g.points);
     stopGut(); fitPart(canvas, art.whole, GUT_PART);
     canvas.setAttribute('aria-label', near ? `${near === 1 ? 'The lining of the small intestine' : 'One cell of the lining'} at step ${g.step}. ${microText(g.step)}` : `The gut at step ${g.step}: ${g.step ? STEP_TEXT[g.step - 1] : gutName(0)}`);
@@ -56,7 +58,7 @@ export function gutScreen({ $, el, store, change, ask, whenClosed, count, day, r
   function renderGut() {
     const g = gutNow(), w = week(), date = gutDate(), its = Log.weekOf(date), mine = Gut.pointsIn(store.events, its).length, left = Gut.GOAL - mine, now = its === w, last = freshPoint();
     gutPicture();
-    $('gut-lens').textContent = LENS[near];
+    learn.zoomed(near > 0); $('gut-lens').textContent = LENS[near];
     $('gut-step').textContent = gutName(g.step);
     gutBar($('gut-bar'), g.step);
     $('gut-text').textContent = near ? works(g.step) : g.step ? STEP_TEXT[g.step - 1] : 'Three points in a week start the healing.';

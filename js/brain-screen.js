@@ -7,6 +7,7 @@ import { drawTableBrain } from '../art/table.js';
 import { changes } from '../art/titanium.js';
 import { glowing } from '../art/scan.js';
 import { blit, calm, cycle, fitWide, loop, playUpgrade, show } from './stage.js';
+import { learnMode } from './learn.js';
 
 const GLOW = 30, OWN = 0; // OWN: the neuron has a background of its own
 let art = null; // the large pictures, loaded once the app is running
@@ -19,6 +20,8 @@ export function brainScreens({ $, el, store, change, whenClosed, count, day, ran
   const growing = (step) => Math.min(Brain.REGIONS, Math.floor(step / Brain.SIZE) + 1); // the region that gets the next neuron
   const title = (step) => (step >= Brain.TOP ? 'Fully awake' : step ? `${step} of ${Brain.TOP} neurons` : 'Healthy and ready');
 
+  const learn = learnMode({ $, el, id: 'brain', places: ['organ'], always: true, load: () => import('../data/learn-brain.js'), at: () => (busy ? null : 0), stop: () => { stopBrain(); stopBrain = () => {}; }, back: () => render() }); // no microscope here, so the switch is always there
+
   // ---- the button on the table ------------------------------------------------
   blit($('brain-logo'), drawTableBrain());
   function renderButton() {
@@ -26,13 +29,13 @@ export function brainScreens({ $, el, store, change, whenClosed, count, day, ran
     b.style.setProperty('--part', `${(step / Brain.TOP) * 100}%`);
     b.setAttribute('aria-label', `Brain: ${step} of ${Brain.TOP} neurons`);
   }
-  $('open-brain').onclick = () => { chosen = growing(now().step); week = Math.max(1, usualWeek(store.today())); $('brain').showModal(); $('brain').querySelector('.scroll').scrollTop = 0; render(); };
-  whenClosed('brain', () => { stopBrain(); stopBrain = () => {}; });
+  $('open-brain').onclick = () => { chosen = growing(now().step); week = Math.max(1, usualWeek(store.today())); learn.off(); $('brain').showModal(); $('brain').querySelector('.scroll').scrollTop = 0; render(); };
+  whenClosed('brain', () => { stopBrain(); stopBrain = () => {}; learn.off(); });
 
   // ---- the brain --------------------------------------------------------------------
   async function picture() {
     const canvas = $('brain-art'), { whole } = await loadBrain();
-    if (!$('brain').open || busy) return;
+    if (!$('brain').open || busy || learn.on) return;
     const b = now(), all = b.step >= Brain.TOP;
     stopBrain(); fitWide(canvas, whole, 330);
     canvas.setAttribute('aria-label', `The brain with ${count(b.step, 'neuron')} and ${count(b.finished.length, 'finished region')}`);

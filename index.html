@@ -240,7 +240,7 @@
 
 <dialog id="kidneys" class="sheet" aria-labelledby="kidneys-title">
   <header class="sheet-top"><h2 tabindex="-1" autofocus id="kidneys-title">Kidneys</h2><button type="button" class="plain" data-close>Close</button></header>
-  <div class="scroll">
+  <div class="scroll" id="kidneys-own">
     <div class="wide-art"><canvas id="kidneys-art" class="closeup" role="img"></canvas><i id="kidneys-ring" class="ring" aria-hidden="true" hidden></i><button type="button" id="kidneys-lens" class="mid lens">Microscope</button></div>
     <div id="kidneys-parts" class="parts" role="group" aria-label="What you can see" hidden></div>
     <p id="kidneys-part" class="dim part" aria-live="polite" hidden></p>
@@ -253,7 +253,7 @@
     <p class="dim gap">This is a score for your sodium. It is not a measurement of your real kidneys.</p>
     <label id="kidneys-jump" class="jump" hidden>Jump to level <output id="kidneys-jump-value"></output><input type="range" id="kidneys-jump-range" aria-label="Jump to level" min="-12" max="24" step="1"></label>
   </div>
-  <footer>
+  <footer id="kidneys-foot">
     <div class="points"><span id="kidneys-pips" class="pips" aria-hidden="true"></span><p id="kidneys-row" aria-live="polite"></p><button type="button" id="kidneys-undo" class="plain">Undo</button></div>
     <button type="button" id="kidneys-add" class="big"></button>
   </footer>

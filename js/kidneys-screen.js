@@ -3,6 +3,7 @@ import * as Kidneys from './kidneys-rules.js';
 import * as Log from './log.js';
 import { stageOf, MICRO, PARTS } from '../data/kidneys.js';
 import { microNames } from './micro.js';
+import { learnMode } from './learn.js';
 import { glowing } from '../art/scan.js';
 import { changes } from '../art/titanium.js';
 import { drawTableKidneys } from '../art/table.js';
@@ -22,6 +23,7 @@ export function kidneysScreen({ $, el, store, change, ask, whenClosed, day, long
   const latest = () => { const e = Kidneys.lastEntry(store.events); return e && (e.date === store.today() || Log.localDate(new Date(e.at)) === Log.localDate()) ? e : null; }; // can be taken back on the day it was entered
 
   const names = microNames({ $, el, id: 'kidneys' });
+  const learn = learnMode({ $, el, id: 'kidneys', places: ['organ', 'tube', 'cell'], load: () => import('../data/learn-kidneys.js'), at: () => (zooming || busy ? null : near), stop: () => { stop(); stop = () => {}; }, back: (n) => { near = n; names.clear(); render(); } });
 
   // ---- the button on the table ------------------------------------------------
   function renderButton() {
@@ -32,15 +34,15 @@ export function kidneysScreen({ $, el, store, change, ask, whenClosed, day, long
   }
   $('open-kidneys').onclick = async () => {
     const seen = store.kidneysSeen(), to = now().level;
-    picked = null; near = 0; names.clear(); $('kidneys').showModal(); $('kidneys').querySelector('.scroll').scrollTop = 0;
+    picked = null; near = 0; names.clear(); learn.off(); $('kidneys').showModal(); $('kidneys-own').scrollTop = 0;
     if (seen !== null && seen !== to) await move(seen, to); else render(); // a level earned overnight is shown the first time the kidneys are opened
   };
-  whenClosed('kidneys', () => { stop(); stop = () => {}; zooming = false; });
+  whenClosed('kidneys', () => { stop(); stop = () => {}; zooming = false; learn.off(); });
 
   // ---- the kidneys --------------------------------------------------------------------
   async function picture() {
     const canvas = $('kidneys-art'), pic = await loadKidneys();
-    if (!$('kidneys').open || busy || zooming) return;
+    if (!$('kidneys').open || busy || zooming || learn.on) return;
     const { level } = now();
     stop(); fitPart(canvas, { W: pic.FW, H: pic.FH }, PART);
     canvas.setAttribute('aria-label', near ? `${near === 1 ? 'One nephron' : 'One cell of a tubule'}, ${levelName(level)}. ${micro(level)}` : `The kidneys. ${stageOf(level).join('. ')}`);
@@ -48,7 +50,7 @@ export function kidneysScreen({ $, el, store, change, ask, whenClosed, day, long
   }
   const micro = (level) => MICRO[VIEWS[near]].findLast(([from]) => level >= from)[1];
   function lookUp(pic, level) { // the button and the names that belong to the view
-    $('kidneys-lens').textContent = LENS[near]; $('kidneys-text').textContent = !near ? stageOf(level)[1] : near === 1 ? `${pic.nephron.pumps(level)} pumps at work in this picture.` : `${pic.cell.DOORS(level)} doors and ${pic.cell.PUMPS(level)} sodium ${pic.cell.PUMPS(level) === 1 ? 'pump' : 'pumps'} at work.`;
+    learn.zoomed(near > 0); $('kidneys-lens').textContent = LENS[near]; $('kidneys-text').textContent = !near ? stageOf(level)[1] : near === 1 ? `${pic.nephron.pumps(level)} pumps at work in this picture.` : `${pic.cell.DOORS(level)} doors and ${pic.cell.PUMPS(level)} sodium ${pic.cell.PUMPS(level) === 1 ? 'pump' : 'pumps'} at work.`;
     names.show(near ? { key: VIEWS[near], list: PARTS[VIEWS[near]], at: pic[VIEWS[near]].parts(level), text: micro(level), W: pic.FW, H: pic.FH } : null);
   }
   // The microscope: from both kidneys to one nephron, then to one cell, and from there back out.
@@ -103,7 +105,7 @@ export function kidneysScreen({ $, el, store, change, ask, whenClosed, day, long
   function slip(pic, from, to) {
     const canvas = $('kidneys-art'), stages = []; bar($('kidneys-bar'), to, to || null);
     if (calm() || !$('kidneys').open) return;
-    fitPart(canvas, { W: pic.FW, H: pic.FH }, PART); $('kidneys').querySelector('.scroll').scrollTo({ top: 0, behavior: 'smooth' });
+    fitPart(canvas, { W: pic.FW, H: pic.FH }, PART); $('kidneys-own').scrollTo({ top: 0, behavior: 'smooth' });
     return new Promise((done) => {
       stop = loop((_, sec) => {
         if (!$('kidneys').open) { done(); return false; }

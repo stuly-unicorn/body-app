@@ -84,10 +84,10 @@ const ARTERY = [22, 152], BILEWAY = [48, 146];
 const CANALS = [0, 1, 2, 3, 4, 5].map((k) => { const pts = []; for (let x = 0; x <= W; x += 4) { const y = (TABLE[k].y[x] + TABLE[k + 1].y[x]) / 2; if (inTract(x, y, 1) > 1.02 && Math.hypot(x - VEIN[0], y - VEIN[1]) > RV + 5) pts.push([x, y]); } return pts; });
 const on = (pts, u) => { const v = clamp(u) * (pts.length - 1), a = Math.min(pts.length - 2, Math.floor(v)); return [lerp(pts[a][0], pts[a + 1][0], v - a), lerp(pts[a][1], pts[a + 1][1], v - a)]; };
 
-export function draw(part, { t = 0, clear = 1 } = {}) {
+export function draw(part, { t = 0, clear = 1, flow = 1 } = {}) { // flow: only for the lessons, below 1 with less blood
   const { c: base, room, wet, scars, half } = still(part), c = new Canvas(W, H); c.data.set(base.data); const p = pen(c), inside = (x, y, v, k) => { x = Math.floor(x); y = Math.floor(y); if (x >= 0 && y >= 0 && x < W && y < H && wet[y * W + x]) p(x, y, v, k); };
   LINES.forEach((l, n) => { // blood: from the triad to the vein. Red cells pass one by one, as they do in a real sinusoid
-    const count = Math.round((l.len / 34) * (0.35 + 0.65 * room)); for (let j = 0; j < count; j++) { const s = turn(j / count + t + n * 0.19) * l.len, [x, y, dx, dy] = l.at(s); if (n > 1 && n < 5 && s < 22) continue; disc(inside, x, y, Math.min(5, half * 0.86), 0.66, Math.atan2(dy, dx) + Math.sin(s / 30) * 0.5, clamp((l.len - s) / 14)); if (j % 2 && clear > 0.4) { const [X, Y] = l.at(s + 14); inside(X, Y, hex('#a8d8e0'), 0.7 * clear); inside(X + 1, Y, hex('#a8d8e0'), 0.4 * clear); } }
+    const count = Math.round((l.len / 34) * (0.35 + 0.65 * room) * flow); for (let j = 0; j < count; j++) { const s = turn(j / count + t + n * 0.19) * l.len, [x, y, dx, dy] = l.at(s); if (n > 1 && n < 5 && s < 22) continue; disc(inside, x, y, Math.min(5, half * 0.86), 0.66, Math.atan2(dy, dx) + Math.sin(s / 30) * 0.5, clamp((l.len - s) / 14)); if (j % 2 && clear > 0.4) { const [X, Y] = l.at(s + 14); inside(X, Y, hex('#a8d8e0'), 0.7 * clear); inside(X + 1, Y, hex('#a8d8e0'), 0.4 * clear); } }
   });
   CANALS.forEach((pts, i) => { if (pts.length < 6) return; const count = Math.max(1, Math.round(6 * room)); for (let j = 0; j < count; j++) { const [x, y] = on(pts, 1 - turn(j / count + t + i * 0.23)); for (const [a, b, k] of [[0, 0, 1], [1, 0, 0.8], [-1, 0, 0.6], [0, 1, 0.5]]) p(x + a, y + b, BILE[11], k * (1 - 0.5 * scars)); } }); // bile: the other way
   for (let j = 0; j < 7; j++) { const w = (j / 7 + t) * TAU, r = 16 + 13 * noise(j, 1, 79); disc(inside, VEIN[0] - 4 + Math.cos(w) * r, VEIN[1] + Math.sin(w) * r, 5, 0.7, w); }
@@ -99,3 +99,5 @@ export function draw(part, { t = 0, clear = 1 } = {}) {
 const home = CELLS.filter((e) => e.n > 420).reduce((a, b) => (Math.hypot(a.x - 180, a.y - 108) < Math.hypot(b.x - 180, b.y - 108) ? a : b));
 export const CELL_SPOT = [home.x, home.y]; // where the lens opens for one cell
 export const parts = () => ({ cell: CELL_SPOT, sinusoid: LINES[3].at(105).slice(0, 2), canal: on(CANALS[2], 0.4), portal: PORTAL, artery: ARTERY, duct: BILEWAY, central: [292, 108] });
+
+export { LINES, CANALS, VEIN, RV, PORTAL, ARTERY, BILEWAY, CELLS, spot, inTract, near }; // for the lessons, art/learn/liver-lobule.js

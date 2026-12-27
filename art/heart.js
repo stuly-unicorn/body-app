@@ -123,8 +123,10 @@ function bed(c, x0, y0, r, seed) { for (let y = Math.floor(y0 - r); y <= y0 + r;
 const pump = (b) => (b < 0.3 ? smooth(b / 0.3) : b < 0.62 ? 1 - smooth((b - 0.3) / 0.32) : 0); // 0 full, 1 squeezed
 const DOWN = new Float32Array(W * H), SIDE = new Float32Array(W * H); // how much each place belongs to the chambers below, and to the right atrium
 for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; DOWN[i] = smooth((y - 92 + (x - 170) * 0.05) / 58) * smooth((x - 88) / 44) * (x < 150 ? smooth((262 - y) / 22) : 1); SIDE[i] = smooth((y - 82) / 34) * smooth((232 - y) / 34) * smooth((136 - x) / 34); }
-export function draw(part, { t = 0, slug = null } = {}) {
-  const made = still(part), src = made.c.data, c = new Canvas(W, H), [pale, dead] = pain(part), b = turn(t * 3), squeeze = pump(b), fill = pump(turn(b + 0.24)), strength = 1 - 0.32 * part - 0.22 * dead;
+export { TREE, THICK, START, VENTRICLES, along };
+// over(pixels): paints on the heart at rest, so that it moves along with the beat
+export function draw(part, { t = 0, slug = null, over = null } = {}) {
+  const made = still(part), src = over ? over(made.c.data.slice()) : made.c.data, c = new Canvas(W, H), [pale, dead] = pain(part), b = turn(t * 3), squeeze = pump(b), fill = pump(turn(b + 0.24)), strength = 1 - 0.32 * part - 0.22 * dead;
   c.data.set(back.data);
   const power = (0.42 - 0.3 * part) * (0.7 + 0.3 * squeeze);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x, d = made.halo[i]; if (made.body.d[i] || d >= 30 || !TORSO.d[i]) continue; const near = (1 - d / 30) ** 1.6 * 7, band = Math.floor(near) + (near % 1 > 0.5 && (x + y) % 2 ? 1 : 0); if (band) c.data[i] = mix(c.data[i], GLOW, (band / 7) * power); }
@@ -137,7 +139,7 @@ export function draw(part, { t = 0, slug = null } = {}) {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if ((y < 20 || x < 40 || x >= 300) && src[i] >= 0) { c.data[i] = src[i]; map[i] = i; } }
   // Fresh blood runs down the arteries after every beat. Behind the plaque it arrives weaker, and at the end not at all.
   const wave = turn(b - 0.3) * 1.5;
-  for (const v of TUBES) for (let i = 0; i < map.length; i++) { const j = map[i]; if (j < 0 || !v.m.d[j]) continue;
+  if (!over) for (const v of TUBES) for (let i = 0; i < map.length; i++) { const j = map[i]; if (j < 0 || !v.m.d[j]) continue;
     const far = START[v.name] + v.far[j] * (v.name === 'lad' || v.name === 'rca' ? 1 : 0.45), beyond = v.name === 'lad' || /^[ds]\d/.test(v.name) ? passed(v, v.far[j]) : 0, k = clamp(1 - Math.abs(far - wave) / 0.2) * (1 - beyond * (0.75 * pale + 0.25 * dead)) * (1 - v.side[j] * 0.45);
     if (k > 0.03) c.data[i] = mix(c.data[i], BRIGHT, k * 0.62);
     if (slug !== null && v.side[j] < 0.95) { const s = clamp(1 - Math.abs(far - slug * 1.7 + 0.2) / 0.26); if (s > 0 && noise(j % W, (j / W) | 0, 90) < 0.35 + s * 0.5) c.data[i] = mix(c.data[i], DROP, s * 0.95); } }

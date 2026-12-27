@@ -8,6 +8,7 @@ import * as Sports from './sports-rules.js';
 import { SPORTS, BELT_NAMES, sportById, sportName, stageName } from '../data/sports.js';
 import { STAGES, stageOf, LEVEL_TEXT, MICRO, PARTS as LUNG_PARTS } from '../data/lungs.js';
 import { microNames } from './micro.js';
+import { learnMode } from './learn.js';
 import { Canvas } from '../art/pixel.js';
 import { glowing } from '../art/scan.js';
 import * as Gut from './gut-rules.js';
@@ -405,24 +406,25 @@ function renderLungsButton() {
   b.style.setProperty('--part', `${Math.min(100, (l.minutes / l.goal) * 100)}%`);
   b.setAttribute('aria-label', `Lungs: level ${l.level} of ${Lungs.TOP}, ${l.minutes} of ${l.goal} minutes this week`);
 }
-$('open-lungs').onclick = async () => { await loadLungs(); if ($('lungs').open) return; seenLevel = store.lungsSeen(); lungsNear = 0; lungNames.clear(); $('lungs').showModal(); $('lungs').querySelector('.scroll').scrollTop = 0; renderLungs(); };
-whenClosed('lungs', () => { stopLungs(); lungsZoom = false; });
+$('open-lungs').onclick = async () => { await loadLungs(); if ($('lungs').open) return; seenLevel = store.lungsSeen(); lungsNear = 0; lungNames.clear(); learnLungs.off(); $('lungs').showModal(); $('lungs').querySelector('.scroll').scrollTop = 0; renderLungs(); };
+whenClosed('lungs', () => { stopLungs(); lungsZoom = false; learnLungs.off(); });
 const resumeLungs = () => { if ($('lungs').open && !document.querySelector('#log[open], #reveal[open]')) renderLungs(); };
 whenClosed('log', () => { resumeLungs(); sportsArea.resume(); });
 
 // The microscope: from the lungs to a bronchus with its alveoli, then to one alveolus, and from there back out.
 let lungsNear = 0, lungsZoom = false, lungArt = null; // lungsNear: 0 the lungs, 1 the airways, 2 one alveolus
 const LUNG_VIEWS = [null, 'airways', 'alveolus'], lungNames = microNames({ $, el, id: 'lungs' });
+const learnLungs = learnMode({ $, el, id: 'lungs', places: ['organ', 'near', 'cell'], load: () => import('../data/learn-lungs.js'), at: () => (lungsZoom ? null : lungsNear), stop: () => { stopLungs(); stopLungs = () => {}; }, back: (n) => { lungsNear = n; lungNames.clear(); renderLungs(); } });
 const loadLungArt = () => (lungArt ??= Promise.all([import('../art/airways.js'), import('../art/alveolus.js'), import('../art/micro-kit.js')]).then(([airways, alveolus, { lens }]) => ({ airways, alveolus, lens })).catch((e) => { lungArt = null; throw e; }));
 function lungWords(art, level) {
   const id = LUNG_VIEWS[lungsNear], text = id && MICRO[id].findLast(([from]) => level >= from)[1];
-  $('lungs-lens').textContent = ['Microscope', 'One alveolus', 'Zoom out'][lungsNear];
+  learnLungs.zoomed(lungsNear > 0); $('lungs-lens').textContent = ['Microscope', 'One alveolus', 'Zoom out'][lungsNear];
   $('lungs-text').textContent = !id ? LEVEL_TEXT[level] : lungsNear === 1 ? `Here ${art.airways.blood(level)}% of the capillaries carry blood.` : `Here ${art.alveolus.crossing(level)} bits of oxygen cross with each breath.`;
   if (id) $('lungs-art').setAttribute('aria-label', `${lungsNear === 1 ? 'A bronchus and its alveoli' : 'One alveolus'} at level ${level}. ${text}`);
   lungNames.show(id ? { key: id, list: LUNG_PARTS[id], at: art[id].parts(), text, W: art.airways.W, H: art.airways.H } : null);
 }
 async function lungMicro(level) {
-  const art = await loadLungArt(), id = LUNG_VIEWS[lungsNear]; if (!$('lungs').open || !id || lungsZoom) return;
+  const art = await loadLungArt(), id = LUNG_VIEWS[lungsNear]; if (!$('lungs').open || !id || lungsZoom || learnLungs.on) return;
   stopLungs(); fitPart($('lungs-art'), art.airways, [0, 0, art.airways.W, art.airways.H]); lungWords(art, level);
   stopLungs = cycle($('lungs-art'), 72, (t) => art[id].draw(level, { t }), 14, 0);
 }
@@ -447,6 +449,7 @@ function lungBar(box, level, fresh) {
   box.replaceChildren(row);
 }
 function renderLungs() {
+  if (learnLungs.on) return; // drawn again when the lessons close
   const l = lungsNow(), w = week(), canvas = $('lungs-art'), left = l.goal - l.minutes, pic = lungPicture(l.air, l.extra);
   if (!lungsZoom) stopLungs();
   if (lungsZoom) ; else if (lungsNear) lungMicro(l.level);

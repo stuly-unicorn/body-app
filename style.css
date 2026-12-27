@@ -259,6 +259,25 @@ select { padding-right: 44px; background: var(--panel) linear-gradient(var(--dim
 .liver-year canvas { flex: none; }
 .liver-year h3 { font-size: 22px; }
 
+/* ---- lessons under the microscope ---- */
+.learn-tabs { display: flex; background: var(--panel); clip-path: var(--notch); } .learn-tabs[hidden] { display: none; }
+.learn-tabs button { flex: 1; min-height: 44px; padding: 0 4px; color: var(--dim); white-space: nowrap; } dialog .learn-tabs button:not(.entry), dialog .learn-places button:not(.entry) { font-size: 14px; }
+.learn-tabs [aria-pressed=true] { background: var(--bone); color: var(--ink-on-bone); }
+.learn-mode { flex: 0 1 170px; margin-left: auto; } .learn-mode + .plain { padding-right: 0; }
+.learn-box { padding-top: 0; padding-bottom: max(20px, var(--low)); }
+.learn-places { display: flex; } .learn-places button { flex: 1; min-height: 44px; padding: 0 2px; color: var(--dim); white-space: nowrap; } .learn-places [aria-pressed=true] { color: var(--bone); box-shadow: inset 0 -3px 0 var(--bone); }
+.learn-stage { position: relative; margin: 0 auto; overflow: hidden; } .learn-stage canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; cursor: pointer; }
+.learn-marks { position: absolute; inset: 0; pointer-events: none; }
+.learn-marks > * { position: absolute; min-height: 0; white-space: pre; text-align: center; font: 600 12px/1.1 system-ui, -apple-system, sans-serif; padding: 3px 5px; background: rgb(8 14 24 / 0.84); transform: translate(-50%, -50%); } dialog .learn-marks button:not(.entry) { font-size: 12px; pointer-events: auto; }
+dialog .learn-marks.large > :not(.entry) { font-size: 14px; padding: 4px 6px; }
+.learn-marks .l { transform: translate(-100%, -50%); } .learn-marks .r { transform: translate(0, -50%); } .learn-marks .dull { opacity: 0.7; } .learn-marks .chosen { background: var(--bone); color: var(--ink-on-bone); z-index: 1; }
+.learn-legend { display: flex; flex-wrap: wrap; gap: 2px 14px; padding-top: 8px; color: var(--dim); font-size: 13px; } .learn-legend[hidden] { display: none; } .learn-legend i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; }
+.learn-switch { display: flex; align-items: center; gap: 10px; margin-top: 8px; color: var(--dim); } .learn-switch[hidden], .learn-switch span:empty { display: none; } .learn-switch .learn-tabs { flex: 1; }
+.learn-switch + .learn-tabs { margin-top: 8px; }
+.learn-card { padding-top: 12px; } .learn-card h3 { font-size: 17px; line-height: 1.25; } .learn-card p { margin-top: 6px; color: #c9d4e6; } .learn-card .ask-it { color: var(--bone); } .learn-card .right { color: #8fe0a8; } .learn-card .wrong { color: var(--hurt); } .learn-card .pair { margin-top: 12px; }
+.learn-card dl { display: grid; grid-template-columns: minmax(auto, 40%) 1fr; gap: 6px 14px; margin: 12px 0 0; } .learn-card dt { color: var(--dim); } .learn-card dd { margin: 0; font-weight: 600; }
+.learn-sources { margin-top: 14px; color: var(--dim); font-size: 13px; } .learn-sources summary { min-height: 44px; display: flex; align-items: center; text-decoration: underline; cursor: pointer; } .learn-sources ul { margin: 8px 0; padding-left: 18px; } .learn-sources li { margin-bottom: 8px; } .learn-sources a { color: #a4d0ff; }
+
 /* ---- kidneys ---- */
 #kidneys .wide-art { margin-bottom: 12px; }
 .wide-art #kidneys-art { margin-top: 0; margin-bottom: 0; }

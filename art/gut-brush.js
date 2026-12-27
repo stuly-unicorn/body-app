@@ -1,6 +1,7 @@
 // The strongest view of the gut microscope: one absorbing cell (enterocyte) of a villus and its brush border.
 //
 //   draw(step, { t }) -> Canvas, W x H, with its own background. step 0 to 48, t 0 to 1 is one loop without a seam
+//          lesson: true gives sodium, sugar and amino acids the colors that all lessons share. sodium: false leaves the sodium out of the gut, so that SGLT1 stands still
 //   parts(step)   where the things are that can be named: { id: [x, y] }
 //   PUMPS(step), DOORS(step)   how many sodium pumps and transporters work in the middle cell
 //
@@ -17,6 +18,7 @@ const SKIN = shades('#4a1630', '#8a3450', '#c4607a', '#ec9a9c', '#ffc9ba', '#ffe
 const LUMEN = shades('#100612', '#1e0c1e', '#321628', '#4a2432', '#683a3c', '#84523e'), SEED = shades('#1e0c3e', '#3c2070', '#6440a4', '#9068cc', '#c0a0ea'), BEAN = shades('#4a1c04', '#94420c', '#d8782a', '#ffae5c', '#ffe2b0');
 const RED = shades('#4a0410', '#8c101c', '#cc2a2c', '#f05a48', '#ffa890'), PLASMA = shades('#5a1420', '#7e2430', '#a43c40', '#c45c54', '#e08a74'), LYMPH = shades('#6a5a1c', '#a8943c', '#dcca74', '#f6ecb0', '#fffce6');
 const SUGAR = shades('#7a4a00', '#c88810', '#ffc52e', '#ffe680', '#fffbe0'), AMINO = shades('#6a0a4a', '#b82484', '#f054b4', '#ff9ad6', '#ffe0f4'), FAT = shades('#8a7440', '#c8b070', '#f0dea0', '#fdf4cc', '#ffffff');
+const TAUGHT = { SUGAR: shades('#6a2454', '#a8488a', '#e07cc0', '#f8b4e0', '#fff0fa'), AMINO: shades('#241878', '#4c3cc0', '#8474f0', '#b8acff', '#eeeaff'), NA: shades('#8a5a08', '#d09018', '#f8c43c', '#ffe48c', '#fffbe4') };
 const NA = shades('#063c6a', '#1070b8', '#30a8f0', '#8cd8ff', '#e6f8ff'), K = shades('#3a5a08', '#6c9c14', '#a8d83c', '#d8f890', '#f8ffe0'), PUMP = shades('#0a4a44', '#128478', '#26c4ac', '#7cf0d8', '#e0fff8'), DOOR = shades('#1a2a7a', '#3450c4', '#5c80f4', '#a4bcff', '#e8f0ff'), GATE = shades('#5a0a5a', '#9c249c', '#d850d0', '#f4a0ec', '#ffe4fc');
 const ATP = hex('#fff27a');
 
@@ -30,8 +32,8 @@ const bend = (h, y, t) => Math.sin(t * TAU + h.i * 0.5) * 1.6 * clamp((TOP - y) 
 
 const orb = (p, x0, y0, r, col, k = 1) => { for (let y = Math.floor(y0 - r - 1); y <= y0 + r + 1; y++) for (let x = Math.floor(x0 - r - 1); x <= x0 + r + 1; x++) { const dx = x + 0.5 - x0, dy = y + 0.5 - y0, d = Math.hypot(dx, dy); if (d <= r) p(x, y, col[Math.round(clamp(8 - ((dx * 0.62 + dy * 0.78) / r) * 4.6, 1, N - 1))], k); else if (d < r + 0.8) p(x, y, col[0], 0.6 * k); } };
 const oval = (p, x0, y0, rx, ry, a, fn) => { const m = Math.max(rx, ry) + 1, c = Math.cos(a), s = Math.sin(a); for (let y = Math.floor(y0 - m); y <= y0 + m; y++) for (let x = Math.floor(x0 - m); x <= x0 + m; x++) { const dx = x + 0.5 - x0, dy = y + 0.5 - y0, u = (dx * c + dy * s) / rx, v = (dy * c - dx * s) / ry, d = Math.hypot(u, v); if (d <= 1) p(x, y, fn(d, u, v, dx, dy)); } };
-const sugar = (p, x, y, k = 1) => { for (let j = -5; j <= 5; j++) for (let i = -5; i <= 5; i++) { const d = Math.max(Math.abs(i) * 0.87 + Math.abs(j) * 0.5, Math.abs(j)); if (d <= 4.4) p(x + i, y + j, d > 3.4 ? SUGAR[2] : SUGAR[Math.round(clamp(9 - (i + j) * 0.7, 5, 12))], k); } };
-const amino = (p, x, y, k = 1, a = 0.5) => { for (const i of [-1, 0, 1]) orb(p, x + Math.cos(a) * i * 4.2, y + Math.sin(a) * i * 4.2, 2.5, AMINO, k); };
+const sugar = (p, x, y, k = 1, col = SUGAR) => { for (let j = -5; j <= 5; j++) for (let i = -5; i <= 5; i++) { const d = Math.max(Math.abs(i) * 0.87 + Math.abs(j) * 0.5, Math.abs(j)); if (d <= 4.4) p(x + i, y + j, d > 3.4 ? col[2] : col[Math.round(clamp(9 - (i + j) * 0.7, 5, 12))], k); } };
+const amino = (p, x, y, k = 1, a = 0.5, col = AMINO) => { for (const i of [-1, 0, 1]) orb(p, x + Math.cos(a) * i * 4.2, y + Math.sin(a) * i * 4.2, 2.5, col, k); };
 
 function bean(p, x, y, a, size) { oval(p, x, y, 13 * size, 6.6 * size, a, (d, u, v, dx, dy) => d > 0.86 ? BEAN[2] : d > 0.72 ? BEAN[9] : Math.abs(Math.sin(u * 7.5)) > 0.72 && Math.abs(v) < 0.62 ? BEAN[10] : BEAN[Math.round(clamp(5 - (dx * 0.4 + dy) * 0.25, 2, 8))]); } // a mitochondrion, with its folds
 const spots = (step) => { // where the pumps and doors sit
@@ -67,21 +69,23 @@ function still(step) {
   const made = { c, s, skin }; kept.set(key, made); if (kept.size > 6) kept.delete(kept.keys().next().value); return made;
 }
 
-export function draw(step, { t = 0 } = {}) {
+export { spots, TOP, FOOT, LEFT, RIGHT, hairs };
+export function draw(step, { t = 0, lesson = false, sodium = true } = {}) {
+  const ION = lesson ? TAUGHT.NA : NA, sweet = lesson ? TAUGHT.SUGAR : SUGAR, meat = lesson ? TAUGHT.AMINO : AMINO;
   const { c: base, s, skin } = still(step), { doors, pumps, exits, way } = spots(clamp(step, 0, 48)), c = new Canvas(W, H); c.data.set(base.data);
   const p = (x, y, v, k = 1) => { x = Math.floor(x); y = Math.floor(y); if (x < 0 || y < 0 || x >= W || y >= H) return; const i = y * W + x; c.data[i] = k >= 1 ? v : mix(c.data[i], v, k); };
   // red blood cells roll along the capillary
   for (let j = 0; j < 6; j++) { const u = turn(j / 6 + t / 3), x = u * 268 - 26, y = 338 + Math.sin(u * 15) * 5; if (x < 226) oval((a, b, v) => { if (a < 211 && b > FOOT + 17) p(a, b, v); }, x, y, 14, 8.4, 0.3 + u * 7, (d) => d > 0.9 ? RED[2] : RED[Math.round(d < 0.5 ? 4.6 : 7.6)]); }
   // food that nobody caught floats by
-  for (let j = 0; j < 10; j++) { const x = turn(noise(j, 1, 51) + t) * (W + 30) - 15, y = 14 + noise(j, 2, 51) * Math.max(24, TOP - s.hair - 40) + Math.sin(t * TAU + j) * 3; if (j % 5 < 2) sugar(p, x, y); else if (j % 5 === 2) amino(p, x, y, 1, j); else if (j % 5 === 3) orb(p, x, y, 5, FAT); else orb(p, x, y, 2, NA); }
+  for (let j = 0; j < 10; j++) { const x = turn(noise(j, 1, 51) + t) * (W + 30) - 15, y = 14 + noise(j, 2, 51) * Math.max(24, TOP - s.hair - 40) + Math.sin(t * TAU + j) * 3; if (j % 5 < 2) sugar(p, x, y, 1, sweet); else if (j % 5 === 2) amino(p, x, y, 1, j, meat); else if (j % 5 === 3) orb(p, x, y, 5, FAT); else if (sodium) orb(p, x, y, 2, ION); }
   // the hairs of the brush border, each with threads inside and a fuzzy coat
   for (const h of hairs) { const tall = tallOf(s, h), r = s.thick, tip = TOP - tall + r; for (let y = Math.floor(tip - r - 3); y <= TOP; y++) { const x0 = h.x + bend(h, y, t), hw = y < tip ? Math.sqrt(Math.max(0, r * r - (tip - y) ** 2)) : r + clamp((y - TOP + 5) / 5) * 1.6; for (let x = Math.floor(x0 - hw - 2); x <= x0 + hw + 2; x++) { const o = x + 0.5 - x0, a = Math.abs(o); if (a <= hw) p(x, y, a > hw - 1.1 ? skin[o < 0 ? 12 : 7] : a < 1 && y % 3 ? skin[6] : skin[Math.round(clamp(9.6 - (o / r) * 1.6, 4, 12))]); else if (s.grow > 0.3 && a <= hw + 1.6 && noise(x, y, h.i) > 0.45) p(x, y, skin[11], 0.4); } } }
   // doors in the hairs: SGLT1 (blue) takes a sugar with two sodium, PEPT1 (violet) takes a piece of protein
   for (const d of doors) {
     const x0 = d.h.x + bend(d.h, d.y, t), x = x0 + d.side * s.thick, col = d.kind ? GATE : DOOR, u = turn(t + d.i * 0.381966), from = x + d.side * PITCH * 0.3;
-    for (let j = -4; j <= 4; j++) for (const e of [-1, 1]) { p(x + e * 1.9, d.y + j, col[Math.abs(j) > 3 ? 3 : e < 0 ? 10 : 6]); p(x + e * 2.8, d.y + j * 0.8, col[4]); } p(x, d.y, col[1]); 
-    const what = d.kind ? (a, b, k) => amino(p, a, b, k, 1.3) : (a, b, k) => { sugar(p, a, b, k); };
-    if (u < 0.36) { const v = smooth(u / 0.36), y = lerp(TOP - s.hair - 26, d.y, v), xx = lerp(from + (noise(d.i, 6, 8) - 0.5) * 70, from, v); what(xx, y, clamp(u * 12)); if (!d.kind) for (const e of [0, 1]) orb(p, xx + 5 + e * 4, y - 5 - e * 3, 1.7, NA); }
+    for (let j = -4; j <= 4; j++) for (const e of [-1, 1]) { p(x + e * 1.9, d.y + j, col[Math.abs(j) > 3 ? 3 : e < 0 ? 10 : 6]); p(x + e * 2.8, d.y + j * 0.8, col[4]); } p(x, d.y, col[1]); if (!sodium && !d.kind) continue;
+    const what = d.kind ? (a, b, k) => amino(p, a, b, k, 1.3, meat) : (a, b, k) => { sugar(p, a, b, k, sweet); };
+    if (u < 0.36) { const v = smooth(u / 0.36), y = lerp(TOP - s.hair - 26, d.y, v), xx = lerp(from + (noise(d.i, 6, 8) - 0.5) * 70, from, v); what(xx, y, clamp(u * 12)); if (!d.kind) for (const e of [0, 1]) orb(p, xx + 5 + e * 4, y - 5 - e * 3, 1.7, ION); }
     else { const v = (u - 0.36) / 0.64, exit = d.kind ? way : exits[d.i % exits.length], lane = d.kind ? 211 : 124, up = clamp(v / 0.16), down = clamp((v - 0.16) / 0.5), out = clamp((v - 0.66) / 0.34); let xx = lerp(x, x0, up), y = lerp(d.y, TOP + 14, smooth(up) * 0.35); if (down > 0) { const a = lerp(d.y, TOP + 14, 0.35); y = lerp(a, FOOT - 6, down); xx = down < 0.36 ? lerp(x0, lane, smooth(down / 0.36)) : lerp(lane, exit, smooth((down - 0.78) / 0.22)); } /* around the core of the cell */ if (out > 0) { y = lerp(FOOT - 6, 332, Math.min(1, out * 2)); xx = exit - Math.max(0, out - 0.4) * 60; } what(xx, y, clamp((1 - v) * 9)); }
   }
   // the ways out into the blood: GLUT2 for sugar (green), and one for amino acids (violet)
@@ -90,7 +94,7 @@ export function draw(step, { t = 0 } = {}) {
   for (const q of pumps) {
     const u = turn(t * 2 + q.i * 0.37), open = u < 0.5 ? 1 : -1, x = q.x, lit = 0.5 + 0.5 * s.more; // open: 1 to the blood, -1 to the cell
     for (let j = -8; j <= 9; j++) for (let i = -8; i <= 8; i++) { const slit = 1 + 3 * clamp((open > 0 ? j + 2 : -j + 2) / 9), r = Math.hypot(i / 8, j / 10); if (r <= 1 && Math.abs(i) > slit) p(x + i, FOOT + j, r > 0.88 ? PUMP[2] : PUMP[Math.round(clamp(6 + lit * 2 - (i + j) * 0.24, 3, 12))]); }
-    if (u < 0.5) { const v = u / 0.5; for (const e of [-1, 0, 1]) orb(p, x + e * lerp(2, 7, v), lerp(FOOT - 4, FOOT + 26, v) + Math.abs(e) * 2, 2.2, NA, clamp((1 - v) * 5)); const a = clamp(1 - v * 3); if (a) { for (let j = -4; j <= 4; j++) p(x + (j < 0 ? 1 : -1) + j * -0.4, FOOT - 15 + j, ATP, a); for (let i = -2; i <= 2; i++) p(x + i, FOOT - 15, ATP, a); } }
+    if (u < 0.5) { const v = u / 0.5; for (const e of [-1, 0, 1]) orb(p, x + e * lerp(2, 7, v), lerp(FOOT - 4, FOOT + 26, v) + Math.abs(e) * 2, 2.2, ION, clamp((1 - v) * 5)); const a = clamp(1 - v * 3); if (a) { for (let j = -4; j <= 4; j++) p(x + (j < 0 ? 1 : -1) + j * -0.4, FOOT - 15 + j, ATP, a); for (let i = -2; i <= 2; i++) p(x + i, FOOT - 15, ATP, a); } }
     else { const v = (u - 0.5) / 0.5; for (const e of [-1, 1]) orb(p, x + e * lerp(6, 2.4, Math.min(1, v * 2)), lerp(FOOT + 22, FOOT - 24, v), 2.2, K, clamp((1 - v) * 5)); }
   }
   // fat: slips in through the top, gets packed, leaves as a large chylomicron through the lacteal
