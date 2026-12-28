@@ -13,7 +13,7 @@ export function lessonsIn({ el, box, organ, lessons, sources, medicine }) {
   const levels = group('Level'), places = group('Zoom', 'learn-places'), canvas = el('canvas'), marks = el('div', { className: 'learn-marks' }), ring = el('i', { className: 'ring', hidden: true }), stage = el('div', { className: 'learn-stage' }, canvas, marks, ring), legend = el('div', { className: 'learn-legend' }), choices = group('Condition'), before = el('span'), change = el('div', { className: 'learn-switch' }, before, choices), modes = group('View'), card = el('section', { className: 'learn-card' }), list = el('div'), more = el('details', { className: 'learn-sources' }, el('summary', { textContent: 'Sources' }), list);
   canvas.setAttribute('role', 'img'); card.setAttribute('aria-live', 'polite'); box.append(levels, places, stage, legend, change, modes, card, more);
 
-  let view = null, art = null, mode = 'look', pick = null, step = 0, quiz = null, clock = 4, turn = 0, heading = null, stop = () => {}; const switches = {};
+  let view = null, art = null, mode = 'look', pick = null, step = 0, quiz = null, clock = 4, turn = 0, heading = null, going = null, stop = () => {}; const switches = {};
   const views = () => lessons[saved.level], idOf = (v = view) => `${organ}/${saved.level}/${v.place}`, state = (v = view) => (v.key ? (switches[idOf(v)] ??= v.start) : null), part = (id) => view.parts.find(([p]) => p === id), read = (thing) => (typeof thing === 'function' ? thing(state()) : thing);
   const fresh = () => { quiz = { n: 0, score: 0, shown: null, tapped: null, good: false, done: false }; }, place = (node, x, y) => { node.style.left = `${(x / art.W) * 100}%`; node.style.top = `${(y / art.H) * 100}%`; return node; };
   const lit = () => (mode === 'quiz' ? quiz.shown : mode === 'look' ? pick : null), frame = (v, a, s, chosen = null) => a.draw({ sec: clock, pick: chosen, ...(v.key ? { [v.key]: s } : {}) });
@@ -24,8 +24,8 @@ export function lessonsIn({ el, box, organ, lessons, sources, medicine }) {
   function show() {
     const simple = !!view.steps, at = lit(); size(); card.replaceChildren(); marks.replaceChildren(); marks.classList.toggle('large', simple);
     levels.replaceChildren(...LEVELS.map(([n, name]) => pressed(button(name, () => setLevel(n)), n === saved.level)));
-    places.replaceChildren(...views().map((v) => pressed(button(v.tab, () => open(v)), v === view)));
-    modes.replaceChildren(...[['look', simple ? 'Step by step' : 'Names'], ...(view.chips ? [['middle', view.middle]] : []), ['quiz', 'Quiz']].map(([id, name]) => pressed(button(name, () => { mode = id; pick = simple && id === 'look' ? view.steps[step][0] : null; fresh(); show(); }), id === mode)));
+    places.replaceChildren(...views().map((v) => pressed(button(v.tab, () => open(near(v.place))), v === view)));
+    modes.replaceChildren(...[['look', simple ? 'Step by step' : 'Names'], ...(view.chips ? [['middle', view.middle]] : []), ['quiz', 'Quiz']].map(([id, name]) => pressed(button(name, () => setMode(id)), id === mode)));
     legend.hidden = !view.legend.length; legend.replaceChildren(...view.legend.map(([name, color]) => { const dot = el('i'); dot.style.background = color; return el('span', {}, dot, name); }));
     change.hidden = !view.choices || mode === 'quiz'; if (view.choices) { before.textContent = view.before ?? ''; choices.replaceChildren(...view.choices.map(([v, name]) => pressed(button(name, () => { switches[idOf()] = v; show(); }), v === state()))); }
     ring.hidden = !at || !!view.dims; if (!ring.hidden) place(ring, ...art.parts[at]);
@@ -53,25 +53,31 @@ export function lessonsIn({ el, box, organ, lessons, sources, medicine }) {
   }
   function choose(id) { if (view.steps) { const n = view.steps.findIndex(([p]) => p === id); if (n < 0) return; step = n; pick = id; } else pick = id === pick ? null : id; show(); }
   canvas.onclick = (e) => {
-    if (!view) return; const at = canvas.getBoundingClientRect(), id = art.hit(((e.clientX - at.left) / at.width) * art.W, ((e.clientY - at.top) / at.height) * art.H, state());
+    if (!view || going) return; const at = canvas.getBoundingClientRect(), id = art.hit(((e.clientX - at.left) / at.width) * art.W, ((e.clientY - at.top) / at.height) * art.H, state());
     if (mode !== 'quiz') { if (mode === 'middle') mode = 'look'; if (id) choose(id); else if (!view.steps) { pick = null; show(); } return; }
     if (!id || quiz.shown || quiz.done) return; const right = view.quiz[quiz.n][1]; quiz.good = right.includes(id); quiz.tapped = id; quiz.shown = quiz.good ? id : right[0]; if (quiz.good) quiz.score++; show();
   };
+  // going: on the way to another place or level. Its picture is still loading, or, once it has land, the lens is opening. Until it is there, only the level, the zoom and the tabs can be tapped.
+  const travel = (to) => { going = to; card.inert = change.inert = Boolean(to); };
+  function setMode(id) {
+    if (going && !going.land) { mode = id; going.keep = true; return; } // shown as soon as the picture is here
+    going?.land(); mode = id; pick = view.steps && id === 'look' ? view.steps[step][0] : null; fresh(); show();
+  }
   async function open(to, keep = false) {
-    const mine = ++turn; heading = to.place; const next = await to.load(); if (mine !== turn) return; const old = view, was = art, a = views().indexOf(old), b = views().indexOf(to);
-    const finish = () => { view = to; art = next; if (!keep) mode = 'look'; if (mode === 'middle' && !to.chips) mode = 'look'; step = 0; pick = to.steps && mode === 'look' ? to.steps[0][0] : null; fresh(); show(); };
+    const mine = ++turn, trip = { keep, land: null }; heading = to.place; travel(trip); let next; try { next = await to.load(); } catch (e) { if (mine === turn) travel(null); throw e; } if (mine !== turn) return; const old = view, was = art, a = views().indexOf(old), b = views().indexOf(to);
+    const finish = () => { travel(null); view = to; art = next; if (!trip.keep) mode = 'look'; if (mode === 'middle' && !to.chips) mode = 'look'; step = 0; pick = to.steps && mode === 'look' ? to.steps[0][0] : null; fresh(); show(); };
     if (calm() || a < 0 || Math.abs(a - b) !== 1 || was.W !== next.W || was.H !== next.H) return finish();
-    stop(); marks.replaceChildren(); ring.hidden = true; const deep = b > a, one = frame(old, was, state(old)), two = frame(to, next, state(to)), spot = (deep ? old : to).spot; // a lens opens on the spot, and closes the same way
+    trip.land = finish; stop(); marks.replaceChildren(); ring.hidden = true; const deep = b > a, one = frame(old, was, state(old)), two = frame(to, next, state(to)), spot = (deep ? old : to).spot; // a lens opens on the spot, and closes the same way
     stop = loop((_, sec) => { if (mine !== turn) return false; const p = Math.min(1, sec / 1.1); blit(canvas, deep ? lens(one, two, p, spot) : lens(two, one, 1 - p, spot)); if (p < 1) return true; finish(); return false; }, 24);
   }
   const near = (at) => views().find((v) => v.place === at) ?? views()[1];
-  function setLevel(n) { if (n === saved.level) return; const at = view?.place ?? heading; saved.level = n; save(); stop(); view = null; open(near(at), true); }
+  function setLevel(n) { if (n === saved.level) return; const at = heading; saved.level = n; save(); stop(); view = null; open(near(at), true); }
   addEventListener('resize', () => { if (!box.hidden) size(); });
 
   return {
-    get place() { return view?.place ?? null; },
+    get place() { return heading; },
     open(at) { box.hidden = false; stop(); view = null; return open(near(at)); },
-    close() { turn++; stop(); stop = () => {}; box.hidden = true; },
+    close() { turn++; travel(null); stop(); stop = () => {}; box.hidden = true; },
   };
 }
 
