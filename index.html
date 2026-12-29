@@ -392,8 +392,23 @@
       <button type="button" id="open-sessions" class="mid">See and edit sessions</button>
     </section>
     <section>
+      <h3>Workout app</h3>
+      <div id="link-off">
+        <p>See these levels in the Rehab part of your workout app. In the workout app, open Rehab, tap Connect my body app, and paste the code here.</p>
+        <textarea id="link-code" rows="2" aria-label="Code from the workout app" placeholder="Paste the code" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+        <button type="button" id="link-connect" class="mid">Connect</button>
+      </div>
+      <div id="link-on" hidden>
+        <p>Connected. New levels are sent by themselves.</p>
+        <p id="link-sent" class="dim"></p>
+        <button type="button" id="link-stop" class="mid">Disconnect</button>
+      </div>
+      <p id="link-trouble" role="alert" hidden></p>
+      <p class="dim gap">Only the level of each body part is sent, and it is locked. Only your two apps can read it.</p>
+    </section>
+    <section>
       <h3>Backup</h3>
-      <p>Your progress is stored only on this device. Save a backup file now and then, somewhere like iCloud Drive.</p>
+      <p>Your full progress is stored only on this device. Save a backup file now and then, somewhere like iCloud Drive.</p>
       <p id="last-backup" class="dim"></p>
       <div class="pair"><button type="button" id="backup-save" class="mid">Save a backup</button><button type="button" id="backup-load" class="mid">Restore a backup</button></div>
       <input type="file" id="backup-file" accept=".json,application/json" hidden>

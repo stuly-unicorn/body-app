@@ -40,9 +40,10 @@ In Settings, tap the version number five times. Test mode works on a copy of you
 | `js/heart-rules.js`, `js/heart-screen.js` | The heart: plaque from fatty and processed food |
 | `js/checkin-rules.js`, `js/checkin-screen.js` | The weekly check-in: one tap for each yes, saved as ordinary sessions and gut points |
 | `js/app.js` | The main screen, the body sections, lungs, logging and settings |
+| `js/link-rules.js`, `js/link.js` | The connection to the workout app: the code, the lock, and sending |
 | `js/store.js`, `js/saved.js` | Saving, test mode, backups, and upgrading older saved data |
 | `js/stage.js` | The animations |
 | `sw.js` | Offline use. Every file the app needs is listed here |
 | `tools/`, `samples/` | Helpers that make the font, icons and sample images |
 
-Progress is saved only on the phone. It is never sent anywhere.
+Progress is saved only on the phone. The one exception is off until you turn it on: after connecting the workout app in Settings, the level of each body part (nothing else) is sent, locked, to a private storage that both apps use.

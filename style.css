@@ -363,7 +363,9 @@ dialog .learn-marks.large > :not(.entry) { font-size: 14px; padding: 4px 6px; }
 
 /* ---- settings ---- */
 #settings section { margin-bottom: 32px; }
-#settings section > p { margin: 6px 0 10px; }
+#settings section > p, #link-off > p, #link-on > p { margin: 6px 0 10px; }
+#link-connect { margin-top: 10px; }
+#link-trouble { color: #ffb4a0; }
 .levels-head, .level-row { display: grid; grid-template-columns: 1fr repeat(4, 58px); align-items: center; }
 .levels-head { position: sticky; top: -4px; z-index: 1; padding: 8px 0; background: var(--sheet); font-size: 12px; text-align: center; color: var(--dim); }
 .levels-head span:first-child { grid-column: 2; }

@@ -13,6 +13,7 @@ import { Canvas } from '../art/pixel.js';
 import { glowing } from '../art/scan.js';
 import * as Gut from './gut-rules.js';
 import { openStore } from './store.js';
+import { openLink, levelsOf } from './link.js';
 import { loadArt, loadOne, loadLungs, hasArt, detailed, chooseDetailed, picture, lungs as lungPicture, sportChange } from './pictures.js';
 import { changes } from '../art/titanium.js';
 import { drawTableLungs } from '../art/table.js';
@@ -41,6 +42,8 @@ import { W, H } from '../art/tissue.js';
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 const store = openStore();
+// Sends the levels to the workout app, once connected. On this computer a pretend storage can stand in for tests
+const link = openLink({ levels: () => levelsOf(store.real), changed: () => { if ($('settings').open) renderLink(); }, api: (location.protocol === 'http:' && localStorage.getItem('body-app.link-test')) || undefined });
 // How far the body is turned, in degrees. 0 is the front, 180 the back. view: the side that faces us more.
 let angle = 0, view = 'front', turning = false;
 // The body on the main screen: the detailed one, or the first one when Settings asks for the original pictures.
@@ -79,6 +82,7 @@ const week = () => Log.weekOf(store.today());
 const noRoom = () => { ask({ title: 'Not saved', text: 'This device would not store the change. Free up some space, then try again.', yes: 'OK' }); return false; };
 function change(events) {
   try { store.save(events); } catch { return noRoom(); }
+  link.sync();
   render();
   return true;
 }
@@ -740,6 +744,7 @@ function renderSettings() {
   $('backup-save').disabled = $('backup-load').disabled = store.testing;
   $('test-start').disabled = store.testing;
   if (store.testing) $('test-section').hidden = false;
+  renderLink();
   $('screen-info').textContent = `Screen ${screen.width} x ${screen.height}, window ${innerWidth} x ${innerHeight}, app ends at ${Math.round($('home').getBoundingClientRect().bottom)}${standalone ? ', Home Screen' : ', browser'}`;
 }
 $('set-target').onchange = () => {
@@ -770,6 +775,23 @@ $('backup-file').onchange = async (e) => {
   const n = data.events.filter((x) => x.type === 'session').length, points = data.events.filter((x) => x.type === 'point').length, nights = data.events.filter((x) => x.type === 'sleep').length, drinks = data.events.filter((x) => x.type === 'drink').length, sodium = data.events.filter((x) => x.type === 'sodium').length, meals = data.events.filter((x) => x.type === 'fat').length, when = data.savedAt ? ` from ${day(Log.localDate(new Date(data.savedAt)))}` : '';
   if (await ask({ title: 'Replace your progress?', text: `This backup${when} has ${listed([count(n, 'session'), ...(points ? [count(points, 'gut point')] : []), ...(nights ? [count(nights, 'sleep rating')] : []), ...(drinks ? [count(drinks, 'drink')] : []), ...(sodium ? [`${sodium} sodium ${sodium === 1 ? 'entry' : 'entries'}`] : []), ...(meals ? [count(meals, 'meal')] : [])])}. It replaces everything on this device.`, yes: 'Replace', no: 'Cancel' })) change(data.events);
 };
+
+function renderLink(trouble = link.trouble) {
+  $('link-off').hidden = link.on; $('link-on').hidden = !link.on;
+  $('link-sent').textContent = link.sentAt ? `Last sent: ${day(Log.localDate(new Date(link.sentAt)))}, ${new Date(link.sentAt).toLocaleTimeString('en', { hour: 'numeric', minute: '2-digit' })}` : '';
+  $('link-trouble').textContent = trouble; $('link-trouble').hidden = !trouble;
+}
+$('link-connect').onclick = async () => {
+  const b = $('link-connect'); b.disabled = true; b.textContent = 'Connecting'; let trouble = ''; renderLink('');
+  try { await link.connect($('link-code').value); $('link-code').value = ''; } catch (e) { trouble = e.message; }
+  b.disabled = false; b.textContent = 'Connect'; renderLink(trouble);
+};
+$('link-stop').onclick = async () => {
+  if (!(await ask({ title: 'Disconnect the workout app?', text: 'Your levels are taken out of the private storage. Your progress here stays as it is.', yes: 'Disconnect', no: 'Stay connected' }))) return;
+  $('link-stop').disabled = true; const gone = await link.disconnect(); $('link-stop').disabled = false;
+  if (!gone) ask({ title: 'Disconnected', text: 'Nothing new is sent. The last levels could not be removed from the storage right now, but they stay locked.', yes: 'OK' });
+};
+addEventListener('online', () => link.sync(true));
 
 // Five taps on the version number bring up test mode.
 let taps = 0;
@@ -803,7 +825,7 @@ new ResizeObserver(() => renderBody()).observe($('stage'));
 
 let width = 0;
 addEventListener('resize', () => { if (innerWidth !== width || !$('section').open) { width = innerWidth; render(); } });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { remeasure(); render(); } }); // the week may have changed while the app was asleep
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { remeasure(); render(); link.sync(true); } }); // the week may have changed while the app was asleep
 navigator.storage?.persist?.();
 if ('serviceWorker' in navigator) {
   // A new version is downloaded completely in the background. Then the app restarts itself once, when nothing is open.
@@ -815,6 +837,7 @@ if ('serviceWorker' in navigator) {
 }
 
 render();
+setTimeout(() => link.sync(true), 1500);
 setTimeout(loadArt, 1000); // the section pictures come in quietly. One that is opened earlier jumps the line
 loadGut().catch((e) => console.error('Could not load the gut pictures', e));
 loadBrain().catch((e) => console.error('Could not load the brain pictures', e));
