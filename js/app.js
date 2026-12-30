@@ -13,7 +13,7 @@ import { Canvas } from '../art/pixel.js';
 import { glowing } from '../art/scan.js';
 import * as Gut from './gut-rules.js';
 import { openStore } from './store.js';
-import { openLink, levelsOf } from './link.js';
+import { openLink, levelsOf, receive } from './link.js';
 import { loadArt, loadOne, loadLungs, hasArt, detailed, chooseDetailed, picture, lungs as lungPicture, sportChange } from './pictures.js';
 import { changes } from '../art/titanium.js';
 import { drawTableLungs } from '../art/table.js';
@@ -43,7 +43,7 @@ const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 const store = openStore();
 // Sends the levels to the workout app, once connected. On this computer a pretend storage can stand in for tests
-const link = openLink({ levels: () => levelsOf(store.real), changed: () => { if ($('settings').open) renderLink(); }, api: (location.protocol === 'http:' && localStorage.getItem('body-app.link-test')) || undefined });
+const link = openLink({ levels: () => levelsOf(store.real), changed: () => { if ($('settings').open) renderLink(); }, work: takeWork, api: (location.protocol === 'http:' && localStorage.getItem('body-app.link-test')) || undefined });
 // How far the body is turned, in degrees. 0 is the front, 180 the back. view: the side that faces us more.
 let angle = 0, view = 'front', turning = false;
 // The body on the main screen: the detailed one, or the first one when Settings asks for the original pictures.
@@ -85,6 +85,18 @@ function change(events) {
   link.sync();
   render();
   return true;
+}
+
+// Workouts finished in the workout app become sessions here, as soon as no window is open. Test mode is left alone
+let work = null;
+function takeWork(w, sha) { const idle = !work; work = { w, sha }; if (idle) logWork(); }
+function logWork() {
+  if (store.testing || !link.on) { work = null; return; }
+  if (document.querySelector('dialog[open]') || document.hidden) { setTimeout(logWork, 1500); return; }
+  const { w, sha } = work, before = store.events, r = receive(before, w, link.got); work = null;
+  if (r.events !== before && !change(r.events)) return;
+  link.keepGot(r.got, sha);
+  if (r.parts.length) reveal(Body.compare(before, r.events, r.parts, r.week), r.week === week());
 }
 
 function ask({ title, text, yes, no }) {
@@ -773,7 +785,7 @@ $('backup-file').onchange = async (e) => {
   let data;
   try { data = readBackup(await file.text(), PARTS); } catch (err) { return ask({ title: 'Could not restore', text: err.message, yes: 'OK' }); }
   const n = data.events.filter((x) => x.type === 'session').length, points = data.events.filter((x) => x.type === 'point').length, nights = data.events.filter((x) => x.type === 'sleep').length, drinks = data.events.filter((x) => x.type === 'drink').length, sodium = data.events.filter((x) => x.type === 'sodium').length, meals = data.events.filter((x) => x.type === 'fat').length, when = data.savedAt ? ` from ${day(Log.localDate(new Date(data.savedAt)))}` : '';
-  if (await ask({ title: 'Replace your progress?', text: `This backup${when} has ${listed([count(n, 'session'), ...(points ? [count(points, 'gut point')] : []), ...(nights ? [count(nights, 'sleep rating')] : []), ...(drinks ? [count(drinks, 'drink')] : []), ...(sodium ? [`${sodium} sodium ${sodium === 1 ? 'entry' : 'entries'}`] : []), ...(meals ? [count(meals, 'meal')] : [])])}. It replaces everything on this device.`, yes: 'Replace', no: 'Cancel' })) change(data.events);
+  if (await ask({ title: 'Replace your progress?', text: `This backup${when} has ${listed([count(n, 'session'), ...(points ? [count(points, 'gut point')] : []), ...(nights ? [count(nights, 'sleep rating')] : []), ...(drinks ? [count(drinks, 'drink')] : []), ...(sodium ? [`${sodium} sodium ${sodium === 1 ? 'entry' : 'entries'}`] : []), ...(meals ? [count(meals, 'meal')] : [])])}. It replaces everything on this device.`, yes: 'Replace', no: 'Cancel' }) && change(data.events)) { try { link.forgetGot(); } catch { /* only recent workouts would be missing */ } link.sync(true); }
 };
 
 function renderLink(trouble = link.trouble) {
@@ -783,11 +795,11 @@ function renderLink(trouble = link.trouble) {
 }
 $('link-connect').onclick = async () => {
   const b = $('link-connect'); b.disabled = true; b.textContent = 'Connecting'; let trouble = ''; renderLink('');
-  try { await link.connect($('link-code').value); $('link-code').value = ''; } catch (e) { trouble = e.message; }
+  try { await link.connect($('link-code').value); $('link-code').value = ''; link.sync(true); } catch (e) { trouble = e.message; }
   b.disabled = false; b.textContent = 'Connect'; renderLink(trouble);
 };
 $('link-stop').onclick = async () => {
-  if (!(await ask({ title: 'Disconnect the workout app?', text: 'Your levels are taken out of the private storage. Your progress here stays as it is.', yes: 'Disconnect', no: 'Stay connected' }))) return;
+  if (!(await ask({ title: 'Disconnect the workout app?', text: 'Your levels and workouts are taken out of the private storage. Your progress here stays as it is.', yes: 'Disconnect', no: 'Stay connected' }))) return;
   $('link-stop').disabled = true; const gone = await link.disconnect(); $('link-stop').disabled = false;
   if (!gone) ask({ title: 'Disconnected', text: 'Nothing new is sent. The last levels could not be removed from the storage right now, but they stay locked.', yes: 'OK' });
 };
