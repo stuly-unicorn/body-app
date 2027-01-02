@@ -41,7 +41,7 @@ function everything() {
   e = Brain.rateSleep(e, 'good', D, next()); e = Brain.jumpBrain(e, 9, D, next());
   e = Sports.setBelt(e, BELT_NAMES[1][0], 2, D, next()); e = Sports.setUnit(e, 'mi', D, next()); e = Sports.jumpSport(e, 'running', 5, D, next());
   e = Liver.setLimit(e, 52, D, next()); e = Liver.setGrams(e, 14, D, next()); e = Liver.addDrink(e, 1.5, D, next(), 'd1');
-  e = Kidneys.addSodium(e, 2300, D, next(), 'k1'); e = Kidneys.jumpKidneys(e, 4, D, next());
+  e = [...e, { type: 'sodium', id: 'k0', date: D, at: next(), mg: 2300 }]; e = Kidneys.answerDay(e, true, D, next(), 'k1'); e = Kidneys.jumpKidneys(e, 4, D, next());
   e = Heart.addFat(e, ['saturated', 'processed'], D, next(), 'h1'); e = Heart.jumpHeart(e, 20, D, next());
   return [...e, { type: 'course', id: 'c1', semester: 1, spot: 0, name: 'Invented', kind: 'percent', date: D, at: next() }, { type: 'result', id: 'r1', course: 'c1', part: 'branches', name: 'Midterm', grade: { kind: 'percent', value: 80 }, date: D, at: next() }];
 }
@@ -164,7 +164,7 @@ test('a year of random taps always gives progress that opens again', () => {
         () => (all.length ? Log.editSession(e, of(all).id, { parts: [], ...cardio, date: some }) : e), () => (all.length ? Log.editSession(e, of(all).id, { parts: ['neck'], sport: null, date: some }) : e), () => (all.length ? Log.deleteSession(e, of(all).id) : e),
         () => Gut.addPoint(e, some, of([...Gut.TAGS, undefined]), at), () => Brain.rateSleep(e, of([...Brain.RATINGS, null]), some, at), () => Lungs.setTarget(e, 1 + r(1440), date, at), () => Lungs.setFreeze(e, Boolean(r(2)), date, at),
         () => Liver.setLimit(e, 1 + r(999), date, at), () => Liver.addDrink(e, (1 + r(99)) / 2, some, at), () => Sports.setBelt(e, of(BELT_NAMES)[0], r(5), date, at), () => Sports.setUnit(e, of(['km', 'mi']), date, at),
-        () => Heart.addFat(e, Object.keys(Heart.KINDS).filter((_, k) => k === i % 4 || r(2)), some, at), () => Heart.deleteFat(e, Heart.lastMeal(e)?.id), () => Kidneys.addSodium(e, 1 + r(4000), some, at), () => Kidneys.deleteSodium(e, Kidneys.lastEntry(e)?.id),
+        () => Heart.addFat(e, Object.keys(Heart.KINDS).filter((_, k) => k === i % 4 || r(2)), some, at), () => Heart.deleteFat(e, Heart.lastMeal(e)?.id), () => Kidneys.answerDay(e, of([true, false, null]), some, at), () => Kidneys.deleteSodium(e, Kidneys.lastEntry(e)?.id),
       ];
       e = of(taps)();
     }

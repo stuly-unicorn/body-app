@@ -281,9 +281,24 @@ dialog .learn-marks.large > :not(.entry) { font-size: 14px; padding: 4px 6px; }
 /* ---- kidneys ---- */
 #kidneys .wide-art { margin-bottom: 12px; }
 .wide-art #kidneys-art { margin-top: 0; margin-bottom: 0; }
+/* One answer a day: a check or a cross. */
+.mark { display: block; flex: none; width: 20px; height: 20px; background: currentColor; }
+.mark.yes { clip-path: polygon(0 50%, 16% 34%, 38% 56%, 84% 10%, 100% 26%, 38% 88%); }
+.mark.no { clip-path: polygon(0 16%, 16% 0, 50% 34%, 84% 0, 100% 16%, 66% 50%, 100% 84%, 84% 100%, 50% 66%, 16% 100%, 0 84%, 34% 50%); }
+.answers { display: flex; gap: 10px; }
+.answers .big { flex: 1; width: auto; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 8px 10px; background: var(--hollow); color: var(--bone); text-align: left; line-height: 1.2; }
+.answers .big:active { background: #24506e; }
+.answers .yes { color: #55d07b; } .answers .no { color: #ff8a6a; }
+.answers #sodium-yes[aria-pressed='true'] { background: #55d07b; } .answers #sodium-no[aria-pressed='true'] { background: #ff8a6a; }
+.answers [aria-pressed='true'], .answers [aria-pressed='true'] .mark { color: #04050c; }
+.week-strip { display: flex; gap: 4px; margin: 16px 0 10px; }
+.week-strip button { flex: 1; min-width: 0; min-height: 58px; padding: 6px 0 8px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; color: var(--dim); border-bottom: 3px solid transparent; }
+.week-strip button[aria-pressed='true'] { color: var(--bone); border-color: var(--bone); background: #0d1c2a; }
+dialog .week-strip button:not(.entry) { font-size: 14px; }
+.week-strip .yes { color: #55d07b; } .week-strip .no { color: #ff8a6a; }
+.week-strip .none { width: 20px; height: 20px; background: none; border: 2px solid #2f536b; }
 .bars .both-ways { grid-template-columns: repeat(12, 1fr) 4px repeat(24, 1fr); }
 .both-ways .start { height: 18px; margin-top: -4px; background: var(--bone); }
-.meter.over i { background: #ff6a4a; }
 .over { color: #ff8a6a; }
 .quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
 .quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }

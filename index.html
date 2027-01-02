@@ -247,29 +247,16 @@
     <p id="kidneys-level" class="step"></p>
     <div id="kidneys-bar" class="bars" aria-hidden="true"></div>
     <p id="kidneys-text"></p>
-    <div class="week-minutes"><p id="kidneys-today" class="step small"></p><div class="meter" aria-hidden="true"><i id="kidneys-meter"></i></div></div>
-    <p id="kidneys-note" class="dim"></p>
+    <div id="kidneys-week" class="week-strip" role="group" aria-label="The last days. Tap one to answer for it"></div>
+    <p id="kidneys-note" class="dim" aria-live="polite"></p>
     <button type="button" id="open-sodium" class="mid wide">See all entries</button>
-    <p class="dim gap">This is a score for your sodium. It is not a measurement of your real kidneys.</p>
+    <p class="dim gap">2,000 mg of sodium is about 5 g of salt. This is a score for your sodium. It is not a measurement of your real kidneys.</p>
     <label id="kidneys-jump" class="jump" hidden>Jump to level <output id="kidneys-jump-value"></output><input type="range" id="kidneys-jump-range" aria-label="Jump to level" min="-12" max="24" step="1"></label>
   </div>
   <footer id="kidneys-foot">
-    <div class="points"><span id="kidneys-pips" class="pips" aria-hidden="true"></span><p id="kidneys-row" aria-live="polite"></p><button type="button" id="kidneys-undo" class="plain">Undo</button></div>
-    <button type="button" id="kidneys-add" class="big"></button>
+    <div class="points"><p id="kidneys-today"></p><span id="kidneys-pips" class="pips" aria-hidden="true"></span></div>
+    <div class="answers"><button type="button" id="sodium-yes" class="big"><i class="mark yes" aria-hidden="true"></i><span>2,000 mg or less</span></button><button type="button" id="sodium-no" class="big"><i class="mark no" aria-hidden="true"></i><span>More than 2,000 mg</span></button></div>
   </footer>
-</dialog>
-
-<dialog id="salt" class="sheet" aria-labelledby="salt-title">
-  <header class="sheet-top"><h2 tabindex="-1" autofocus id="salt-title">Add sodium</h2><button type="button" class="plain" data-close>Cancel</button></header>
-  <form id="salt-form" class="scroll" novalidate>
-    <label class="number"><span>Sodium in mg</span><input type="number" id="salt-amount" inputmode="numeric" min="1" max="20000" step="1" enterkeyhint="done"></label>
-    <div id="salt-quick" class="quick" role="group" aria-label="Add a round amount"></div>
-    <p id="salt-sum" class="step small gap" aria-live="polite"></p>
-    <label class="day"><span>Day</span><input type="date" id="salt-date"></label>
-    <p class="dim gap">Add each food as you eat, or the whole day at once. The app adds it up.</p>
-    <p class="dim gap">If a label lists salt instead: 1 g of salt is about 400 mg of sodium.</p>
-  </form>
-  <footer><button type="submit" form="salt-form" id="salt-save" class="big">Add</button></footer>
 </dialog>
 
 <dialog id="heart" class="sheet" aria-labelledby="heart-title">

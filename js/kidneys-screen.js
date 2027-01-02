@@ -1,4 +1,4 @@
-// The screens of the kidneys: the kidneys themselves, adding sodium, and the list of what was entered.
+// The screens of the kidneys: the kidneys themselves, one answer a day about sodium, and the list of what was entered.
 import * as Kidneys from './kidneys-rules.js';
 import * as Log from './log.js';
 import { stageOf, MICRO, PARTS } from '../data/kidneys.js';
@@ -9,8 +9,8 @@ import { changes } from '../art/titanium.js';
 import { drawTableKidneys } from '../art/table.js';
 import { blit, calm, cycle, fitPart, fitWide, loop, playUpgrade, show } from './stage.js';
 
-const GLOW = 17, PART = [8, 2, 288, 292], QUICK = [50, 100, 250, 500, 750, 1000]; // PART: from one kidney to the other
-const mg = (n) => `${n.toLocaleString('en-US')} mg`, levelName = (l) => (l === 0 ? stageOf(0)[0] : `Level ${l > 0 ? '+' : '-'}${Math.abs(l)}: ${stageOf(l)[0]}`);
+const GLOW = 17, PART = [8, 2, 288, 292], DAYS = 7; // DAYS: how many days back can be answered. PART: from one kidney to the other
+const mg = (n) => `${n.toLocaleString('en-US')} mg`, said = (ok) => (ok ? '2,000 mg or less' : 'More than 2,000 mg'), levelName = (l) => (l === 0 ? stageOf(0)[0] : `Level ${l > 0 ? '+' : '-'}${Math.abs(l)}: ${stageOf(l)[0]}`);
 const color = (l) => (l < 0 ? ['#ffb03a', '#f4702a', '#d8402a', '#a03038'][Math.floor((-l - 1) / 3)] : ['#ffd65e', '#93f5ff', '#25cdea', '#d8e6ff'][l <= 8 ? 0 : l <= 16 ? 1 : l <= 20 ? 2 : 3]);
 let art = null; // the large picture, loaded once the app is running
 export const loadKidneys = () => (art ??= Promise.all([import('../art/fine/kidneys.js'), import('../art/nephron.js'), import('../art/tubule-cell.js'), import('../art/micro-kit.js')]).then(([whole, nephron, cell, { lens }]) => ({ FW: whole.FW, FH: whole.FH, draw: whole.draw, nephron, cell, lens })).catch((e) => { art = null; throw e; }));
@@ -20,7 +20,6 @@ const VIEWS = [null, 'nephron', 'cell'], LENS = ['Microscope', 'One cell', 'Zoom
 export function kidneysScreen({ $, el, store, change, ask, whenClosed, day, longDay }) {
   let stop = () => {}, busy = false, logo = null, picked = null, near = 0, zooming = false; // near: 0 both kidneys, 1 one nephron, 2 one cell of it. picked: a day chosen by hand, otherwise today
   const now = () => Kidneys.kidneys(store.events, store.today()), date = () => (picked && picked <= store.today() ? picked : store.today());
-  const latest = () => { const e = Kidneys.lastEntry(store.events); return e && (e.date === store.today() || Log.localDate(new Date(e.at)) === Log.localDate()) ? e : null; }; // can be taken back on the day it was entered
 
   const names = microNames({ $, el, id: 'kidneys' });
   const learn = learnMode({ $, el, id: 'kidneys', places: ['organ', 'tube', 'cell'], load: () => import('../data/learn-kidneys.js'), at: () => (zooming || busy ? null : near), stop: () => { stop(); stop = () => {}; }, back: (n) => { near = n; names.clear(); render(); } });
@@ -29,8 +28,8 @@ export function kidneysScreen({ $, el, store, change, ask, whenClosed, day, long
   function renderButton() {
     const k = now(), b = $('open-kidneys');
     if (k.level !== logo) { logo = k.level; blit($('kidneys-logo'), drawTableKidneys(k.level < 0 ? k.level / -Kidneys.LOWEST : k.level / Kidneys.TOP)); }
-    b.style.setProperty('--part', `${(k.left / Kidneys.LIMIT) * 100}%`);
-    b.setAttribute('aria-label', `Kidneys: ${levelName(k.level)}. ${k.over ? `${mg(k.over)} of sodium over the limit today` : `${mg(k.left)} of sodium left today`}`);
+    b.style.setProperty('--part', `${(k.row / Kidneys.ROW) * 100}%`);
+    b.setAttribute('aria-label', `Kidneys: ${levelName(k.level)}. ${k.row} of ${Kidneys.ROW} good days. ${k.today === null ? 'No answer for today yet' : `Today: ${said(k.today)}`}`);
   }
   $('open-kidneys').onclick = async () => {
     const seen = store.kidneysSeen(), to = now().level;
@@ -68,28 +67,34 @@ export function kidneysScreen({ $, el, store, change, ask, whenClosed, day, long
     });
     box.replaceChildren(el('div', { className: 'both-ways' }, ...cells));
   }
-  function note(k) {
+  const when = (d) => (d === store.today() ? 'today' : d === Log.addDays(store.today(), -1) ? 'yesterday' : `on ${longDay(d)}`);
+  function note(k, d) {
     if (Log.weekOf(store.today()) < 1) return `Week 1 starts ${day(Log.WEEK_ONE)}.`;
-    if (k.over) return `${mg(k.over)} over today. ${k.days.at(-1).change ? 'That cost one level, and the' : 'The'} 3 days start again tomorrow.`;
-    if (!k.mg) return 'Nothing added yet today. A day without entries changes nothing.';
-    return k.row + 1 === Kidneys.ROW ? (k.level === Kidneys.TOP ? 'Stay under the limit today to keep the kidneys at their best.' : 'Stay under the limit today, and the kidneys go up one level tomorrow.') : `Stay under the limit today, and it counts as day ${k.row + 1} of ${Kidneys.ROW}.`;
+    const ok = k.answers.get(d) ?? null, change = k.days.find((x) => x.date === d)?.change ?? 0, row = `${k.row} of ${Kidneys.ROW} good days in a row.`, again = Kidneys.saidOn(store.events, d) === null ? '' : ' Tap it again to take it back.';
+    if (ok === null) return `No answer ${when(d)}, so nothing changes. ${row}`;
+    return `${change > 0 ? 'Up one level.' : change < 0 ? 'Down one level.' : ok ? 'A good day.' : 'Over the limit.'} ${row}${again}`;
+  }
+  // The last seven days, each with its answer. The chosen one is the day the two buttons are about.
+  function strip(k) {
+    const list = Array.from({ length: DAYS }, (_, i) => Log.addDays(store.today(), i - DAYS + 1)).filter((d) => d >= Log.WEEK_ONE), chosen = date();
+    $('kidneys-week').replaceChildren(...list.map((d) => {
+      const ok = k.answers.get(d) ?? null, b = el('button', { type: 'button' }, el('span', { textContent: d === store.today() ? 'Today' : Log.weekday(d).slice(0, 3) }), el('i', { className: `mark ${ok === null ? 'none' : ok ? 'yes' : 'no'}` }));
+      b.dataset.date = d; b.setAttribute('aria-pressed', d === chosen); b.setAttribute('aria-label', `${longDay(d)}: ${ok === null ? 'no answer' : said(ok)}`);
+      b.onclick = () => { if (busy) return; picked = d === store.today() ? null : d; render(); $('kidneys-week').querySelector(`[data-date="${d}"]`)?.focus({ preventScroll: true }); };
+      return b;
+    }));
   }
   function render() {
-    const k = now(), last = latest(), early = Log.weekOf(store.today()) < 1;
+    const k = now(), d = date(), early = Log.weekOf(store.today()) < 1;
     if (!busy) { picture(); store.noteKidneysSeen(k.level); }
     $('kidneys-level').textContent = levelName(k.level); bar($('kidneys-bar'), k.level);
     if (!near) $('kidneys-text').textContent = stageOf(k.level)[1];
-    $('kidneys-today').textContent = `${k.mg.toLocaleString('en-US')} of ${mg(Kidneys.LIMIT)} sodium today`;
-    $('kidneys-meter').style.setProperty('--part', `${Math.min(100, (k.mg / Kidneys.LIMIT) * 100)}%`); $('kidneys-meter').parentElement.classList.toggle('over', k.over > 0);
-    $('kidneys-note').textContent = note(k);
+    strip(k); $('kidneys-note').textContent = note(k, d); $('kidneys-today').textContent = `Sodium ${when(d)}`;
     $('kidneys-pips').replaceChildren(...Array.from({ length: Kidneys.ROW }, (_, i) => el('i', { className: i < k.row ? 'on' : '' })));
-    $('kidneys-row').textContent = `${k.row} of ${Kidneys.ROW} good days`;
-    $('kidneys-undo').hidden = !last; if (last) $('kidneys-undo').setAttribute('aria-label', `Undo the last entry: ${mg(last.mg)}, ${longDay(last.date)}`);
-    $('kidneys-add').textContent = early ? `Starts ${day(Log.WEEK_ONE)}` : 'Add sodium'; $('kidneys-add').disabled = early;
+    for (const [id, ok] of [['sodium-yes', true], ['sodium-no', false]]) { $(id).setAttribute('aria-pressed', k.answers.get(d) === ok); $(id).disabled = early; }
     $('open-sodium').hidden = !Kidneys.lastEntry(store.events);
     $('kidneys-jump').hidden = !store.testing; $('kidneys-jump-range').value = k.level; $('kidneys-jump-value').textContent = k.level;
   }
-  $('kidneys-undo').onclick = () => { const e = latest(); if (e && !busy) change(Kidneys.deleteSodium(store.events, e.id)); };
   $('kidneys-jump-range').addEventListener('input', (e) => { $('kidneys-jump-value').textContent = e.target.value; });
   $('kidneys-jump-range').addEventListener('change', (e) => change(Kidneys.jumpKidneys(store.events, Number(e.target.value), store.today())));
 
@@ -127,42 +132,31 @@ export function kidneysScreen({ $, el, store, change, ask, whenClosed, day, long
     still(); if (box.open) box.close();
   }
 
-  // ---- adding sodium ------------------------------------------------------------------------
-  const typed = () => { const v = $('salt-amount').value.trim(); return v === '' ? NaN : Number(v); };
-  $('kidneys-add').onclick = () => {
-    if (busy) return; picked = null; $('salt-amount').value = '';
-    $('salt-quick').replaceChildren(...QUICK.map((n) => { const b = el('button', { type: 'button', className: 'mid', textContent: `+${n.toLocaleString('en-US')}` }); b.setAttribute('aria-label', `Add ${mg(n)}`); b.onclick = () => { $('salt-amount').value = (typed() || 0) + n; check(); }; return b; }));
-    const field = $('salt-date'); field.min = Log.WEEK_ONE; field.max = store.today(); field.value = store.today();
-    check(); $('salt').showModal(); $('salt-form').scrollTop = 0;
-  };
-  function check() {
-    const n = typed(), good = Kidneys.goodMg(n), d = date(), sum = Kidneys.sodiumOn(store.events, d) + (good ? n : 0), when = d === store.today() ? 'Today' : day(d);
-    $('salt-save').disabled = !good; $('salt-save').textContent = good ? `Add ${mg(n)}` : 'Add';
-    $('salt-sum').textContent = $('salt-amount').value.trim() && !good ? 'Type a whole number from 1 to 20,000.' : `${when}: ${sum.toLocaleString('en-US')} of ${mg(Kidneys.LIMIT)}${sum > Kidneys.LIMIT ? `, ${(sum - Kidneys.LIMIT).toLocaleString('en-US')} over the limit` : ''}`;
-    $('salt-sum').classList.toggle('over', sum > Kidneys.LIMIT);
-  }
-  $('salt-amount').addEventListener('input', check);
-  $('salt-date').onchange = (e) => { const d = e.target.value; picked = Log.isDate(d) && d >= Log.WEEK_ONE && d < store.today() ? d : null; e.target.value = date(); check(); };
-  $('salt-form').addEventListener('submit', async (e) => {
-    e.preventDefault(); const n = typed(); if (!Kidneys.goodMg(n) || busy) return;
-    const from = now().level, after = Kidneys.addSodium(store.events, n, date()), to = Kidneys.kidneys(after, store.today()).level;
-    busy = from !== to; // the picture waits for the change to be shown
+  // ---- one answer a day ------------------------------------------------------------------------
+  // The same button again takes the answer back. Only a first answer is celebrated, a correction just shows the new level.
+  async function answer(ok) {
+    if (busy || zooming) return;
+    const d = date(), had = Kidneys.saidOn(store.events, d), first = (now().answers.get(d) ?? null) === null;
+    if (had === null && !first && now().answers.get(d) === ok) return; // old amounts already say so
+    const from = now().level, after = Kidneys.answerDay(store.events, had === ok ? null : ok, d), to = Kidneys.kidneys(after, store.today()).level, show = first && from !== to;
+    busy = show; // the picture waits for the change to be shown
     if (!change(after)) { busy = false; return; }
-    $('salt').close(); if (from !== to) await move(from, to); else render();
-  });
+    if (show) await move(from, to);
+  }
+  $('sodium-yes').onclick = () => answer(true); $('sodium-no').onclick = () => answer(false);
 
   // ---- what was entered ------------------------------------------------------------------------
   $('open-sodium').onclick = () => { renderList(); $('sodium').showModal(); $('sodium-days').scrollTop = 0; };
   function renderList() {
     const all = Kidneys.entries(store.events), days = [...new Set(all.map((e) => e.date))], k = now();
     $('sodium-days').replaceChildren(...(all.length ? days.map((d) => {
-      const sum = Kidneys.sodiumOn(store.events, d), move = k.days.find((x) => x.date === d)?.change ?? 0;
-      return el('section', { className: 'week-group' }, el('h3', {}, longDay(d), el('span', { className: sum > Kidneys.LIMIT ? 'over' : '', textContent: `${mg(sum)}${move ? `, ${move > 0 ? 'up' : 'down'} one level` : ''}` })), ...all.filter((e) => e.date === d).map((e) => {
-        const b = el('button', { type: 'button', className: 'entry' }, el('span', { textContent: mg(e.mg) }), el('b', { textContent: 'Remove' }));
-        b.onclick = async () => { if (await ask({ title: 'Remove this entry?', text: `${mg(e.mg)} on ${longDay(d)}. The levels are worked out again without it.`, yes: 'Remove', no: 'Keep it' })) change(Kidneys.deleteSodium(store.events, e.id)); };
+      const now = k.days.find((x) => x.date === d), move = now?.change ?? 0, name = (e) => (e.mg === undefined ? said(e.ok) : mg(e.mg));
+      return el('section', { className: 'week-group' }, el('h3', {}, longDay(d), el('span', { className: now?.ok === false ? 'over' : '', textContent: move ? `${move > 0 ? 'Up' : 'Down'} one level` : '' })), ...all.filter((e) => e.date === d).map((e) => {
+        const b = el('button', { type: 'button', className: 'entry' }, el('span', { textContent: name(e) }), el('b', { textContent: 'Remove' }));
+        b.onclick = async () => { if (await ask({ title: 'Remove this entry?', text: `${name(e)}, ${longDay(d)}. The levels are worked out again without it.`, yes: 'Remove', no: 'Keep it' })) change(Kidneys.deleteSodium(store.events, e.id)); };
         return b;
       }));
-    }) : [el('p', { textContent: 'Nothing yet. Everything you add shows up here.' })]));
+    }) : [el('p', { textContent: 'Nothing yet. Your answers show up here.' })]));
   }
 
   return { renderButton, resume() { if ($('kidneys').open && !busy) render(); if ($('sodium').open) renderList(); } };

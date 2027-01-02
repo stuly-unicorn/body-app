@@ -51,7 +51,7 @@ test('sleep is kept in backups, and damaged entries are refused', () => {
 
 test('courses and results from before stay in the list, untouched, and do not grow anything', () => {
   const old = [{ type: 'course', id: 'a', semester: 1, spot: 0, name: 'Example', kind: 'percent', date: weekStart(1), at: 1 }, { type: 'result', id: 'a-1', course: 'a', part: 'branches', name: 'Midterm', grade: { kind: 'percent', value: 80 }, date: weekStart(1), at: 2 }];
-  const text = JSON.stringify({ format: 'body-app-backup', version: 7, savedAt: '2026-12-25T00:00:00Z', events: old }); assert.equal(VERSION, 10);
+  const text = JSON.stringify({ format: 'body-app-backup', version: 7, savedAt: '2026-12-25T00:00:00Z', events: old }); assert.equal(VERSION, 11);
   assert.deepEqual(readBackup(text, PARTS).events, old); assert.deepEqual(upgrade(old, 7), old); assert.equal(Brain.brain(old).step, 0); assert.deepEqual(Brain.rateSleep(old, 'good', weekStart(1), 3).slice(0, 2), old);
   assert.ok(!valid([{ ...old[1], course: 'gone' }], PARTS));
 });

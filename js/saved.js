@@ -11,6 +11,7 @@
 // Version 8: the brain grows with sleep. Courses and results from before stay in the list, but nothing uses them.
 // Version 9: sodium for the kidneys. Version 8 data needs no changes.
 // Version 10: fatty and processed food for the heart. Version 9 data needs no changes.
+// Version 11: one answer a day for sodium instead of amounts. Amounts from before stay and still count. Version 10 data needs no changes.
 import { isDate, weekOf, localDate, WEEK_ONE, goodMinutes, goodHeartRate, goodDistance, NOTE_LENGTH } from './log.js';
 import { levelById, TOTAL } from './body-rules.js';
 import { TOP } from './lungs-rules.js';
@@ -18,12 +19,12 @@ import { TAGS, TOP as CITY } from './gut-rules.js';
 import { goodSleep, goodJump } from './brain-rules.js';
 import { goodCourse, goodResult } from './old-grades.js';
 import { goodAmount, goodLimit, goodYear, STANDARDS } from './liver-rules.js';
-import { goodMg, goodLevel } from './kidneys-rules.js';
+import { goodSodium, goodLevel } from './kidneys-rules.js';
 import { goodKinds, goodPoints } from './heart-rules.js';
 import { SPORTS, CHARACTERS, BELT_NAMES, sportById } from '../data/sports.js';
 import { SPLIT, FRESH } from '../data/sections.js';
 
-export const VERSION = 10, FORMAT = 'body-app-backup';
+export const VERSION = 11, FORMAT = 'body-app-backup';
 
 export function upgrade(events, version) {
   if (version < 2) events = addDates(events);
@@ -67,7 +68,7 @@ export function valid(events, knownParts) {
     || (e.type === 'plaque' && goodPoints(e.points))
     || (e.type === 'limit' && goodLimit(e.amount) && goodYear(e.year))
     || (e.type === 'standard' && STANDARDS.includes(e.grams))
-    || (e.type === 'sodium' && typeof e.id === 'string' && !ids.has(e.id) && ids.add(e.id) && weekOf(e.date) >= 1 && goodMg(e.mg))
+    || (e.type === 'sodium' && typeof e.id === 'string' && !ids.has(e.id) && ids.add(e.id) && weekOf(e.date) >= 1 && goodSodium(e))
     || (e.type === 'kidneys' && goodLevel(e.level))
     || (e.type === 'gut' && Number.isInteger(e.step) && e.step >= 0 && e.step <= CITY)
     || (e.type === 'target' && goodMinutes(e.minutes))
